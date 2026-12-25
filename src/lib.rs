@@ -3,6 +3,7 @@
 mod bag;
 mod bank;
 mod chat;
+mod craft;
 mod feeds;
 mod items;
 mod live;
@@ -17,6 +18,8 @@ mod settings;
 mod styled;
 mod tooltip;
 mod waypoints;
+mod words;
+mod work;
 mod world;
 
 use map::{Scene, Seen};
@@ -30,6 +33,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
+    LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -49,6 +53,7 @@ const IMPORTED: &str = "waypoints_import.tsv";
 const GATHER: &str = "gathering.txt";
 const LOCKS: &str = "locked_slots.txt";
 const RAIDS: &str = "raids.tsv";
+const WORDS: &str = "words.tsv";
 const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -69,10 +74,12 @@ struct State {
     seen: Seen,
     live: live::Live,
     silent: bool,
+    sorrow_heard: bool,
     /// The tick the open menu was last looked at for the bank.
     looked: u32,
     raids: raid::Raids,
     channel: chat::Channel,
+    words: words::Words,
     /// The next words are an answer to the server.
     asked: bool,
     /// The trade market has asked for a price in chat.
@@ -127,6 +134,7 @@ impl Wynntils {
             state.files_read = true;
             state.waypoints = read(host, WAYPOINTS).map(|t| waypoints::load(&t)).unwrap_or_default();
             state.bag.load(&read(host, LOCKS).unwrap_or_default(), &read(host, FAVOURITES).unwrap_or_default());
+            state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
             state.raids.load(&read(host, RAIDS).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
             let resources = world::resources();
@@ -195,6 +203,16 @@ impl Wynntils {
     fn live_tick(&self, host: &mut dyn ClientHost, state: &mut State) {
         const HOLD_TICKS: u32 = 40;
         let now = host.millis();
+        if std::mem::take(&mut state.sorrow_heard) {
+            state.live.hear_sorrow(now);
+        }
+        if let Some(warning) = state.bag.warning.take() {
+            state.live.say(warning.to_owned(), now);
+            tell(host, warning);
+        }
+        if std::mem::take(&mut state.words.changed) {
+            write(host, WORDS, &state.words.save());
+        }
         if state.live.look(host, now)
             && on(host, "death_place")
             && let Some((at, _)) = player(host)
@@ -594,10 +612,17 @@ impl Hooks for Wynntils {
             state.live.shout(word, now);
             ping(host, "alert_sound");
         }
+        state.live.work.hear(&line, now);
+        let alert = state.words.alert(&line).map(str::to_owned);
+        if let Some(word) = alert {
+            state.live.shout(&word, now);
+            ping(host, "alert_sound");
+        }
         if chat::is_direct(event.message, &own) {
             ping(host, "message_sound");
         }
-        if on(host, "hide_greetings") && chat::is_greeting(&line)
+        if state.words.hides(&line)
+            || on(host, "hide_greetings") && chat::is_greeting(&line)
             || on(host, "hide_level_ups") && chat::is_level_up(&line)
             || on(host, "hide_party_adverts") && chat::is_party_advert(&line)
         {
@@ -662,6 +687,12 @@ impl Hooks for Wynntils {
             }
             return Flow::Continue;
         }
+        if let Some(order) = event.command.strip_prefix(chat::COMMAND).filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+            let answer = state.words.order(order).unwrap_or_else(|| words::USAGE.to_owned());
+            tell(host, &answer);
+            event.cancelled = true;
+            return Flow::Continue;
+        }
         // Sending comes back here, so the state is let go first.
         drop(state);
         if on(host, "aliases")
@@ -688,6 +719,28 @@ impl Hooks for Wynntils {
         Flow::Continue
     }
 
+    fn render_player_pre(&self, host: &dyn ClientHost, event: &mut RenderPlayerPreEvent<'_>) -> Flow {
+        // Wynncraft's NPCs are players too, with names no player can have.
+        if event.who.local || !party::is_player_name(event.who.name) {
+            return Flow::Continue;
+        }
+        let state = self.state();
+        event.cancelled |= (state.on_wynncraft || testing(host))
+            && match settings::chosen(host, "hide_players") {
+                0 => state.words.hides_player(event.who.name),
+                1 => state.words.hides_player(event.who.name) || state.live.in_war(),
+                2 => true,
+                _ => false,
+            };
+        Flow::Continue
+    }
+
+    fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
+        if event.starting && event.original.identifier.contains("wither_skeleton.hurt") {
+            self.state().sorrow_heard = true;
+        }
+    }
+
     fn client_player_logging_out(&self, host: &mut dyn ClientHost, _: &mut ClientPlayerLoggingOutEvent) {
         let mut state = self.state();
         let mut old = std::mem::take(&mut *state);
@@ -706,6 +759,7 @@ impl Hooks for Wynntils {
             silent: old.silent,
             raids: old.raids,
             channel: old.channel,
+            words: old.words,
             ..State::default()
         };
     }

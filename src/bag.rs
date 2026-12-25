@@ -1,6 +1,7 @@
 //! What Wynntils adds to item slots: tiers and charges on the icons, locks, favourites, an
 //! emerald count and a search box.
 use crate::MOD_ID;
+use crate::{craft, feeds};
 use crate::items;
 use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
@@ -215,6 +216,9 @@ fn pages(title: &str) -> Option<(usize, &'static str)> {
     }
 }
 
+const TRADES: &str = "\u{CFFE8}\u{E013}";
+const PARTY_FINDER: &str = "\u{CFFE1}\u{E00C}";
+
 pub struct Bag {
     menu: Option<MenuRef>,
     slots: Vec<Option<(ItemStack, Look)>>,
@@ -232,6 +236,9 @@ pub struct Bag {
     paged: Option<(usize, &'static str)>,
     turn_page: bool,
     search: Form,
+    title: String,
+    craft: Option<Result<Vec<String>, String>>,
+    pub warning: Option<&'static str>,
 }
 
 impl Default for Bag {
@@ -249,6 +256,9 @@ impl Default for Bag {
             closes: 0,
             paged: None,
             turn_page: false,
+            title: String::new(),
+            craft: None,
+            warning: None,
             search: Form::new(&[(40, "Search")]),
         }
     }
@@ -362,7 +372,18 @@ impl Bag {
         let Some(menu) = host.screen_menu() else { return };
         self.drawn = true;
         if std::mem::take(&mut self.due) || self.menu != Some(menu) {
+            self.title = screen.title.map(|title| title.plain()).unwrap_or_default();
             self.refresh(host, Some(menu));
+            self.craft = if craft::is_table(&self.title) && on(host, "craft_preview") {
+                let held = |slot: &Option<(ItemStack, Look)>| {
+                    let (stack, _) = slot.as_ref()?;
+                    let lore = stack.lore(host).iter().map(|line| line.plain()).collect();
+                    Some((stack.display_name_plain(host).unwrap_or_default(), stack.count(), lore))
+                };
+                craft::preview(&self.slots.iter().map(held).collect::<Vec<_>>())
+            } else {
+                None
+            };
         }
         let Some(boxes) = menu.slot_boxes(host) else { return };
         let level = host.modifiers().bits & CONTROL != 0;
@@ -372,6 +393,12 @@ impl Bag {
             }
         }
         self.draw_emeralds(host, draw, screen.rect);
+        if let Some(preview) = &self.craft {
+            craft::draw(draw, preview, screen.rect[0], screen.rect[1]);
+        }
+        if self.title.contains(TRADES) && on(host, "trade_totals") {
+            self.draw_trades(host, draw, screen.rect);
+        }
         self.paged = screen.title.and_then(|title| pages(&title.plain())).filter(|_| on(host, "container_search"));
         if self.paged.is_some() {
             let [x, y, w, _] = screen.rect;
@@ -439,6 +466,31 @@ impl Bag {
             }
         }
         paint.draw(draw);
+    }
+
+    /// What the player's own trades have brought and may still bring.
+    fn draw_trades(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, ..]: [f32; 4]) {
+        let mut sums = [0; 4];
+        for (stack, _) in self.slots.iter().flatten() {
+            let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
+            if let Some([gone, all, each]) = feeds::sale(&lore) {
+                for (sum, more) in sums.iter_mut().zip([gone * each, all * each, gone, all.saturating_sub(gone)]) {
+                    *sum += more;
+                }
+            }
+        }
+        let [got, total, sold, left] = sums;
+        let money = |sum: u64| {
+            let [e, eb, le, stx] = units(u32::try_from(sum).unwrap_or(u32::MAX));
+            format!("{stx}stx {le}le {eb}eb {e}e")
+        };
+        let lines = [format!("Sold: {}", money(got)), format!("All: {}", money(total)), format!("{sold} gone, {left} waiting")];
+        let width = lines.iter().map(|line| draw.text_width(line)).fold(0.0, f32::max);
+        let left = (x - width - 40.0).max(4.0);
+        draw.fill([left - 4.0, y, width + 8.0, 36.0], 0xE010_1218);
+        for (i, line) in lines.iter().enumerate() {
+            draw.text(line, [left, y + 4.0 + i as f32 * 10.0], if i == 0 { GOLD } else { WHITE }, true);
+        }
     }
 
     fn draw_emeralds(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, _, h]: [f32; 4]) {
@@ -570,7 +622,16 @@ impl Bag {
                 return true;
             }
         }
-        let Some(slot) = menu.hovered_slot(host).filter(|slot| self.locked(*slot)) else { return false };
+        let hovered = menu.hovered_slot(host);
+        if self.title.contains(PARTY_FINDER)
+            && modifiers & SHIFT == 0
+            && on(host, "guild_raid_guard")
+            && hovered.and_then(|slot| self.look(slot)).is_some_and(|look| look.name.to_lowercase().contains("guild raid"))
+        {
+            self.warning = Some("Hold Shift to change the guild raid setting");
+            return true;
+        }
+        let Some(slot) = hovered.filter(|slot| self.locked(*slot)) else { return false };
         let allowed = button == RIGHT && self.look(slot).is_some_and(|look| look.opens);
         on(host, "lock_all") && !allowed
     }

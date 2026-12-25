@@ -214,7 +214,9 @@ impl Sheet {
         let mut lines = vec![name.clone()];
         lines.extend(stack.lore(host));
         adorn(host, &name, &mut lines);
-        lines.insert(0, text(tag, "#ffff55"));
+        if !tag.is_empty() {
+            lines.insert(0, text(tag, "#ffff55"));
+        }
         Self::new(host, lines, Some(stack))
     }
 

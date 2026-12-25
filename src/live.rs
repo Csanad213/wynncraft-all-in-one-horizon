@@ -4,7 +4,8 @@ use crate::paint::{GOLD, GREY, WHITE, faded, outlined};
 use crate::rules::{Effect, Stat};
 use crate::settings::{number, on};
 use crate::styled::coded;
-use mod_api::{ClientHost, DrawContext, GuiDraw};
+use crate::work::Work;
+use mod_api::{ClientHost, DrawContext, GuiDraw, Hand};
 use std::collections::{BTreeMap, VecDeque};
 
 const MINUTE: u64 = 60_000;
@@ -33,6 +34,12 @@ pub struct Live {
     /// Effects already warned about.
     warned: Vec<String>,
     worn_out: Option<u32>,
+    pub work: Work,
+    /// The blood pool's last share, when it last fell far, and when Blood Sorrow was heard.
+    blood: Option<f32>,
+    spilt: Option<u64>,
+    sorrow_heard: Option<u64>,
+    sorrow: Option<u64>,
 }
 
 /// A stopwatch of the player's own.
@@ -68,7 +75,7 @@ pub fn clock(seconds: u64) -> String {
 impl Live {
     /// What outlives a change of world.
     pub fn kept(self) -> Self {
-        Self { bombs: self.bombs, watch: self.watch, ..Self::default() }
+        Self { bombs: self.bombs, watch: self.watch, work: self.work, ..Self::default() }
     }
 
     pub fn say(&mut self, line: String, now: u64) {
@@ -87,6 +94,7 @@ impl Live {
                 self.curse = Some((seconds, now));
             }
         }
+        self.work.label(entity, text, now);
         match feeds::label(text, own) {
             Some(Label::Totem { name, seconds }) => {
                 self.totems.insert(entity, (name, seconds, now));
@@ -121,6 +129,31 @@ impl Live {
         (level > before.unwrap_or(0)).then_some(level == 2)
     }
 
+    pub fn hear_sorrow(&mut self, now: u64) {
+        self.sorrow_heard = Some(now);
+    }
+
+    /// Blood Sorrow begins when its sound comes with the blood pool emptying. How long it lasts
+    /// depends on the weapon and the Acolyte aspect.
+    fn sorrow(&mut self, host: &dyn ClientHost, now: u64) {
+        const TOGETHER: u64 = 500;
+        let pool = self.gauges.iter().find(|(gauge, _)| gauge.name == "Blood Pool").map(|(gauge, bar)| gauge.share.unwrap_or(*bar));
+        if self.blood.is_some_and(|before| before - pool.unwrap_or(0.0) > 0.5) {
+            self.spilt = Some(now);
+        }
+        self.blood = pool;
+        let recent = |at: Option<u64>| at.is_some_and(|at| at + TOGETHER >= now);
+        if recent(self.spilt) && recent(self.sorrow_heard) {
+            (self.spilt, self.sorrow_heard) = (None, None);
+            let resonance = host
+                .local_held_stack(Hand::Main)
+                .and_then(|stack| stack.display_name_plain(host))
+                .is_some_and(|name| name.contains("Resonance"));
+            let bonus = [0, 250, 250, 500][(number(host, "acolyte") as usize).min(3)];
+            self.sorrow = Some(now + if resonance { 1250 + bonus } else { 5000 + 4 * bonus });
+        }
+    }
+
     /// Reads the boss bars and tab list. True when the player has just died.
     pub fn look(&mut self, host: &dyn ClientHost, now: u64) -> bool {
         let session = host.client_session();
@@ -146,6 +179,7 @@ impl Live {
                 dead |= feeds::is_death(&title);
             }
         }
+        self.sorrow(host, now);
         self.bombs.forget_old(now);
         self.totems.retain(|_, (_, seconds, seen)| now < *seen + u64::from(*seconds) * 1000 + 1000);
         self.kills.retain(|(at, _)| at + MINUTE > now);
@@ -187,6 +221,12 @@ impl Live {
             if left > 0.0 {
                 line(draw, &format!("Curse {left:.1}s"), if left < 2.0 { 0xFFFF_7070 } else { 0xFF80_FF80 });
             }
+        }
+        if let Some(left) = self.sorrow.and_then(|end| end.checked_sub(now)).filter(|_| on(host, "sorrow")) {
+            line(draw, &format!("Blood Sorrow {:.1}s", left as f32 / 1000.0), 0xFFFF_7070);
+        }
+        if let Some(work) = self.work.status(now).filter(|_| on(host, "work")) {
+            line(draw, &work, 0xFFB0_E890);
         }
         if let Some(time) = self.watch.shown(now) {
             line(draw, &format!("{}.{}", clock(time / 1000), time / 100 % 10), GOLD);
@@ -232,6 +272,10 @@ impl Live {
             outlined(draw, &line, [width / 2.0, y + 5.0], 1.0, colour, 1.0);
             y -= STEP;
         }
+    }
+
+    pub fn in_war(&self) -> bool {
+        self.tower.is_some()
     }
 
     pub fn replaces(&self, host: &dyn ClientHost, title: &str) -> bool {

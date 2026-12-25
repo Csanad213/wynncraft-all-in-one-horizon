@@ -50,3 +50,8 @@ Item data is in `src/items.tsv` and `src/ingredients.tsv`. After a Wynncraft upd
 | War start and curse timers, ending effects, low durability | WynnExtras source, unit tests | not yet seen live |
 | `/chat a`, `/chat p`, `/chat g` | switching tested in a local world | sending to party or guild not yet tried on Wynncraft |
 | WynnExtras: skill point assignment, quick repair, requeue, aspect scanning, starting crafts, skipping dialogue, bank paging | wynncraft.com/rules, rule 2 | left out: they act for the player |
+| Crafting preview | WynnExtras source, ingredients and recipes from the public API; a made-up crafting table in a local world | coded, tested; menu layout and material stars not yet seen live. Weapon damage is for normal speed, powders are not known |
+| Trade totals | WynnExtras source; a made-up trade in a local world | not yet seen live |
+| Profession XP, from chat and labels | WynnExtras source; made-up chat in a local world | not yet seen live |
+| Alert words, hidden words | tested in a local world | done |
+| Hidden players, guild raid click guard, Blood Sorrow timer | WynnExtras source | coded, not yet tried in game |

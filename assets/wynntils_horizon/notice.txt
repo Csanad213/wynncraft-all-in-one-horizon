@@ -11,15 +11,15 @@ Licence text: https://www.gnu.org/licenses/lgpl-3.0.txt
 
 WynnExtras, Copyright (c) JulianH06 and contributors, GPL-3.0-only
 https://github.com/JulianH06/WynnExtras (commit c8c9dd288cd760c332e3bf5ebd7dca672f2433a2)
-Used here, changed 2026-12-25: the raid timing, alert, bank memory, war, curse, warning and chat
-channel behaviour, rewritten in Rust. None of its pictures.
+Used here, changed 2026-12-25: the raid timing, alert, bank memory, war, curse, warning, chat
+channel, crafting preview, trade total, profession, word list and player hiding behaviour, rewritten in Rust. None of its pictures.
 Licence text: https://www.gnu.org/licenses/gpl-3.0.txt
 
 Wynntils Static-Storage, MIT, text below
 https://github.com/Wynntils/Static-Storage
 Used here: the map pictures, places, services, combat locations, caves and gathering nodes.
 
-Quests and territories: Wynncraft's public API, https://docs.wynncraft.com
+Quests, territories, items, ingredients and recipes: Wynncraft's public API, https://docs.wynncraft.com
 
 MIT License
 

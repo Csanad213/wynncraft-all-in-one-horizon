@@ -100,6 +100,32 @@ pub fn amount(text: &str) -> Option<f64> {
     digits.starts_with(|c: char| c.is_ascii_digit()).then(|| digits.parse::<f64>().ok())?.map(|v| v * times)
 }
 
+/// What one of the player's trades sells: how many are gone, of how many, and the price of each.
+pub fn sale(lore: &[String]) -> Option<[u64; 3]> {
+    let first = clean(lore.first()?);
+    let (state, rest) = first.split_once(" - Sold ")?;
+    if !["Pending", "Fulfilled"].iter().any(|word| state.ends_with(word)) {
+        return None;
+    }
+    let (gone, all) = rest.split(' ').next()?.split_once('/')?;
+    // `clean` drops the currency signs, so only the colour codes go here.
+    let line = lore.iter().map(|line| bare(line)).find(|line| line.contains("each") && line.contains('('))?;
+    let (_, inner) = line.split_once('(')?;
+    let mut each = 0.0;
+    for part in inner.split_once(')')?.0.split_whitespace() {
+        let end = part.find(|c: char| !c.is_ascii_digit() && c != '.').unwrap_or(part.len());
+        let unit = match &part[end..] {
+            "stx" => 262_144.0,
+            "¼" | "¼²" => 4096.0,
+            "²½" => 64.0,
+            "²" => 1.0,
+            _ => continue,
+        };
+        each += part[..end].parse::<f64>().ok()? * unit;
+    }
+    Some([gone.parse().ok()?, all.parse().ok()?, each as u64])
+}
+
 pub fn short(value: f64) -> String {
     match value {
         v if v >= 1e9 => format!("{:.2}b", v / 1e9),
@@ -435,6 +461,13 @@ pub fn price(text: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_trade_tells_its_price() {
+        let lore = |lines: &[&str]| lines.iter().map(|l| (*l).to_owned()).collect::<Vec<_>>();
+        assert_eq!(sale(&lore(&["§ePending - Sold §f2/§f5 items", "", "§a4,160² §7(1¼ 1²½) each"])), Some([2, 5, 4160]));
+        assert_eq!(sale(&lore(&["Pending - Bought 2/5 items", "1² (1²) each"])), None);
+    }
 
     #[test]
     fn class_bars_are_read() {
