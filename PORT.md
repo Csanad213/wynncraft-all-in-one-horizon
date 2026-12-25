@@ -1,4 +1,4 @@
-# Wynntils for Horizon: what is known
+# All-in-One Wynncraft Mod for Horizon: what is known
 
 Unofficial. Since 0.4.0 the map, waypoints and party menu, since 0.5.0 the inventory and since 0.6.0 the tooltip features, are ported from Wynntils (LGPL-3.0, commit `97106f9`), and since 0.8.0 raids and bank from WynnExtras (GPL-3.0, commit `c8c9dd2`), with Wynntils'
 map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
@@ -97,7 +97,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Wynnventory: loot pools | public API | done with `/lootpools` |
 | Dialogue Skip | it presses the key for you | left out: Wynncraft's rule on automation |
 | WynnVista | its place outlines (MIT); all four seen in a local world | drawn anew with plain see-through faces; not yet seen on Wynncraft |
-| WynnHandScale, WynnAnimated | only their public descriptions; written anew, seen in a local world | done with other looks. Only your own spells cast with a key get a pose |
+| WynnHandScale, WynnAnimated | only their public descriptions; written anew, seen in a local world | done with other looks, for your own attacks and spells |
 | WynnMounts | | the mount feeding helper does this part |
 | WynnLODGrabber | it fetches data for Voxy and Distant Horizons, which Horizon doesn't have | left out |
 | WynnIris | a change to Iris; Horizon has its own shaders | left out |

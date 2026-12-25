@@ -1,6 +1,21 @@
-# Wynntils for Horizon (unofficial)
+# All-in-One Wynncraft Mod for Horizon (unofficial)
 
-[Wynntils](https://github.com/Wynntils/Wynntils) features for [Wynncraft](https://wynncraft.com) as a mod for Horizon, the Minecraft client written in Rust. It also has a growing part of [WynnExtras](https://github.com/JulianH06/WynnExtras). Not made or supported by either team.
+One mod for [Wynncraft](https://wynncraft.com) on Horizon, the Minecraft client written in Rust, in place of a folder full of them. It brings the features of these mods together:
+
+| Mod | What is here | How |
+|---|---|---|
+| [Wynntils](https://github.com/Wynntils/Wynntils) | Map, minimap, waypoints, quests, party, inventory, tooltips, overlays, chat, lists over Wynncraft's menus | ported to Rust (LGPL-3.0) |
+| [WynnExtras](https://github.com/JulianH06/WynnExtras) | Raid times, bank memory, wars, look up, item guide, crafter, build planner, ability trees, mount feeding | ported to Rust (GPL-3.0) |
+| [Voices of Wynn](https://github.com/Team-VoW/WynncraftVoiceProject) | Spoken dialogue, heard from the NPC | its list of recordings (AGPL-3.0); the sound comes from its own server |
+| [WynnVista](https://github.com/bob10234/WynnVista) | Mist, smoke and glow far away | its places (MIT), drawn anew |
+| [Wynntils Static-Storage](https://github.com/Wynntils/Static-Storage) | Map pictures and places | its data (MIT) |
+| WynnAnimated | Weapon and body moves for attacks and spells | same idea, written anew |
+| WynnHandScale | Size and place of the weapon in your hand | same idea, written anew |
+| Wynnventory | Prices you last saw in the trade market, loot pools | same idea, written anew |
+| Weather Changer, ItemPhysic Lite | The time and weather you see, dropped items lying flat | same idea, written anew |
+| InvMove | Walking while a menu is open | same idea, written anew |
+
+"Written anew" means that none of that mod's code or pictures are in here. Not every feature of each mod is included; [PORT.md](PORT.md) says what was left out and why. **This mod is not made or supported by any of these teams**, so please bring its bugs here and not to them.
 
 ## What it looks like
 
@@ -12,6 +27,21 @@
 
 ![The Assassin's four spells](docs/spells.jpg)
 The Assassin's four spells, in a test world
+
+## Install
+
+You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `ee172b7` (24 December 2026).
+
+1. Download `wynntils_horizon.hmod` from the [latest release](https://github.com/Csanad213/wynntils-horizon/releases/latest).
+2. Make an instance: `horizon-launcher instance create Wynncraft`
+3. Find its folder: `horizon-launcher instance list`
+4. Make a folder `horizon-native-mods` in it and put the file there. In a text file `horizon-mods.txt` beside that folder, add the line `mod.wynntils_horizon:true`.
+5. Build it: `horizon-launcher native-build --instance Wynncraft --trust-native-code`. The first time takes some minutes, since the launcher compiles the mod on your computer.
+6. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
+
+`--trust-native-code` lets the mod run without a sandbox, so read the source first if you like: it is in this repository and in the `.hmod` itself, which is a zip file. To update, replace the file and do step 5 again.
+
+Walking in menus is on by default and may trip a server's cheat checks. Turn it off under Settings, Overlays, if you don't want that risk.
 
 ## Features
 
@@ -108,4 +138,4 @@ Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-native-mods` f
 
 ## Licence
 
-GPL-3.0-only since 0.8.0, see [LICENSE-GPL-3.0](LICENSE-GPL-3.0); the raid and bank features are ported from WynnExtras (GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils ([LGPL-3.0](LICENSE-LGPL-3.0)); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).
+GPL-3.0-only since 0.8.0, see [LICENSE-GPL-3.0](LICENSE-GPL-3.0); the raid and bank features are ported from WynnExtras (GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils ([LGPL-3.0](LICENSE-LGPL-3.0)); the voices part (`src/voice.rs`, `src/table_voices.rs`) is [AGPL-3.0](LICENSE-AGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).

@@ -1,6 +1,6 @@
-Wynntils for Horizon (unofficial) - notices
+All-in-One Wynncraft Mod for Horizon (unofficial) - notices
 
-Not made or supported by the Wynntils or WynnExtras teams. Licensed under the GPL-3.0-only.
+Not made or supported by the Wynntils, WynnExtras, Voices of Wynn or WynnVista teams. Licensed under the GPL-3.0-only.
 
 Wynntils, Copyright (c) Wynntils and contributors, LGPL-3.0
 https://github.com/Wynntils/Wynntils (commit 97106f9e4fb45785cbb4884a4b3d903540cef072)
