@@ -39,6 +39,8 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Daily and weekly guild objectives, bottom left | Wynntils' DailyObjectiveOverlay, GuildObjectiveOverlay and their scoreboard parts | Wynntils has them at the bottom right |
 | Quests you can start | read from the content book pages you open, forgotten when you leave the world | coded, tested |
 | Item pictures | item API's icon and custom model numbers, drawn from Wynncraft's resource pack | 103 player-head items have none |
+| Spells cast by hand | the action bar's `… Cast!`, as Wynntils' SpellCastSegmentMatcher | the text was seen live |
+| Walking in menus | the game's `movement_input` hook | not sneaking, and not while a text box has the focus |
 | Weapon and body moves | written anew; nothing taken from WynnAnimated | attack moves seen in a local world |
 | Comparing with worn items | seen on Wynncraft with two rings | boxes are plain, not Wynncraft's own frames |
 | Unidentified items: `Unidentified <kind>`, `a-b Level Range` | Wynntils' patterns, sample item in a local world | not yet seen live; items the API marks as never dropped are left out, Wynntils uses its own source list |

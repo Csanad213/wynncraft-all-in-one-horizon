@@ -2,6 +2,14 @@
 
 [Wynntils](https://github.com/Wynntils/Wynntils) features for [Wynncraft](https://wynncraft.com) as a mod for Horizon, the Minecraft client written in Rust. It also has a growing part of [WynnExtras](https://github.com/JulianH06/WynnExtras). Not made or supported by either team.
 
+## What it looks like
+
+| | |
+|---|---|
+| ![What to do next, the quest marker and the minimap](docs/tracker.jpg) What to do next, the quest marker and the minimap | ![The content book](docs/content-book.jpg) The content book as a list you can search |
+| ![The trade market](docs/market.jpg) The trade market | ![The Seaskipper](docs/seaskipper.jpg) The Seaskipper with a map |
+| ![Quests, nearest first](docs/quests.jpg) Quests, nearest first | ![The daily objective](docs/objectives.jpg) The daily objective, bottom left |
+
 ## Features
 
 - Map and minimap with quests, services, caves, gathering nodes and guild territories
@@ -24,14 +32,15 @@
 - Daily objective and the guild's weekly one at the bottom left, with how far you are
 - Compare items side by side
 - Item guide and shopping list with Wynncraft's own item pictures
-- Your weapon and body move with attacks, spells, walking and standing, each weapon type in its own way
+- Your weapon and body move with attacks, walking and standing, each weapon type in its own way, and with each of the 20 class spells, cast by key or by hand
+- Walk, jump and sprint while your inventory, a chest or the pause menu is open. Some servers' cheat checks object to this; Wynncraft's rules don't name it as far as we found, so it is at your own risk (Settings, Overlays)
 - Wynncraft's floating activity icons give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
 - Voices of Wynn, heard from where the speaker stands (from voicesofwynn.com, can be switched off)
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
 - One-press spell keys, one spell per press
 - Scenery far away: smoke over Mount Wynn, mist over the woods, glow over the Roots of Corruption, the void under the Sky Islands
-- Weapon size and place in your hand, a pose for each spell you cast with a key, the time and weather you see, dropped items lying flat, hidden armour (off by default)
+- Weapon size and place in your hand, the time and weather you see, dropped items lying flat, hidden armour (off by default)
 - A search box for the settings
 - From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 

@@ -601,6 +601,10 @@ impl Bag {
         self.menu.and_then(|menu| menu.inventory_type(host)).is_none_or(|kind| kind == "inventory")
     }
 
+    pub fn typing(&self) -> bool {
+        self.search.widgets.focused().is_some()
+    }
+
     /// Whether the key was used here instead of by the screen.
     pub fn key(&mut self, host: &dyn ClientHost, screen: &ScreenView<'_>, key: &str, modifiers: u32) -> bool {
         const ESCAPE: &str = "key.keyboard.escape";

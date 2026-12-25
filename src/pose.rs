@@ -48,34 +48,8 @@ pub fn lie(draw: &mut dyn BlockEntityDrawContext, stack: &ItemStack, turn: f32) 
     drawn
 }
 
-/// How far the arms and the body turn at the height of a spell: x, y and z of the right arm, of the
-/// left arm, and of the body, in radians.
-const SPELLS: [[[f32; 3]; 3]; 4] = [
-    // Both hands thrust forward.
-    [[-1.7, -0.35, 0.0], [-1.7, 0.35, 0.0], [0.15, 0.0, 0.0]],
-    // Arms thrown back, as for a leap.
-    [[0.9, 0.0, 0.5], [0.9, 0.0, -0.5], [0.35, 0.0, 0.0]],
-    // The weapon goes overhead.
-    [[-2.9, 0.0, 0.15], [-0.6, 0.4, 0.0], [-0.12, 0.25, 0.0]],
-    // Arms spread wide.
-    [[-0.3, 0.0, 1.5], [-0.3, 0.0, -1.5], [0.0, 0.0, 0.0]],
-];
-const LASTS: f32 = 0.6;
-
-/// Poses a player model `seconds` after spell `spell` was cast. False once that is over.
-pub fn cast(model: &mut FrameModelPoseEdit, spell: usize, seconds: f32) -> bool {
-    let done = seconds / LASTS;
-    let Some(turns) = SPELLS.get(spell).filter(|_| (0.0..1.0).contains(&done)) else { return false };
-    // Quickly up, slowly back.
-    let much = if done < 0.25 { done / 0.25 } else { 1.0 - (done - 0.25) / 0.75 };
-    let much = much * much * (3.0 - 2.0 * much);
-    for (part, turn) in ["right_arm", "left_arm", "body"].into_iter().zip(turns) {
-        let Some(mut pose) = model.pose_by_name(part) else { continue };
-        turned(&mut pose, turn, much);
-        model.set_pose_by_name(part, pose);
-    }
-    true
-}
+/// How far the right arm, the left arm and the body turn: x, y and z, in radians.
+pub type Body = [[f32; 3]; 3];
 
 fn turned(pose: &mut PartPose, turn: &[f32; 3], much: f32) {
     pose.x_rot += turn[0] * much;
@@ -102,9 +76,9 @@ pub fn arm(lore: &[String]) -> Option<Arm> {
 
 /// When, from 0 to 1; how far turned, by pitch, yaw and roll in degrees; how far moved, in blocks
 /// to the right, up and towards the eye.
-type Key = (f32, [f32; 3], [f32; 3]);
+pub type Key = (f32, [f32; 3], [f32; 3]);
 /// Seconds a move takes, and what it passes through between rest and rest.
-type Move = (f32, &'static [Key]);
+pub type Move = (f32, &'static [Key]);
 
 const THRUST: Move = (0.45, &[(0.25, [-35.0, 6.0, 0.0], [0.05, 0.02, 0.22]), (0.5, [-72.0, 10.0, 0.0], [-0.25, 0.12, -0.55]), (0.65, [-68.0, 10.0, 0.0], [-0.22, 0.1, -0.42])]);
 const SWEEP: Move = (0.5, &[(0.25, [-20.0, -35.0, -40.0], [0.18, 0.1, 0.05]), (0.55, [-55.0, 60.0, 65.0], [-0.55, 0.0, -0.25]), (0.7, [-45.0, 55.0, 55.0], [-0.5, -0.05, -0.15])]);
@@ -136,8 +110,8 @@ impl Arm {
             Self::Relik => ([0.0, 0.0, 0.0], 2.8),
         }
     }
-    /// The arms and the body at the height of an attack, as in `SPELLS`, wound up and then let go.
-    fn body(self, second: bool) -> [[[f32; 3]; 3]; 2] {
+    /// The arms and the body at the height of an attack, wound up and then let go.
+    fn body(self, second: bool) -> [Body; 2] {
         let side = if second { -1.0 } else { 1.0 };
         match self {
             Self::Spear => [[[0.5, 0.0, 0.2], [-0.5, 0.4, 0.0], [0.0, 0.35 * side, 0.0]], [[-0.7, -0.2 * side, 0.0], [-0.9, 0.3, 0.0], [0.15, -0.35 * side, 0.0]]],
@@ -148,14 +122,6 @@ impl Arm {
         }
     }
 }
-
-/// The held weapon at the height of each spell.
-const HAND_SPELLS: [Move; 4] = [
-    (0.6, &[(0.2, [-30.0, 0.0, 0.0], [-0.1, 0.05, 0.2]), (0.45, [-78.0, 5.0, 0.0], [-0.35, 0.18, -0.6]), (0.65, [-74.0, 5.0, 0.0], [-0.33, 0.16, -0.5])]),
-    (0.6, &[(0.3, [-60.0, 20.0, 40.0], [0.1, -0.1, 0.25]), (0.6, [30.0, 10.0, 20.0], [0.05, -0.22, 0.15])]),
-    (0.7, &[(0.3, [28.0, 0.0, -8.0], [-0.1, 0.4, 0.05]), (0.55, [-80.0, 0.0, 5.0], [-0.3, -0.1, -0.45]), (0.7, [-75.0, 0.0, 5.0], [-0.28, -0.12, -0.4])]),
-    (0.7, &[(0.3, [-20.0, 0.0, 110.0], [-0.25, 0.18, -0.1]), (0.6, [-20.0, 0.0, 280.0], [-0.25, 0.18, -0.1]), (0.8, [0.0, 0.0, 360.0], [0.0, 0.05, 0.0])]),
-];
 
 fn smooth(share: f32) -> f32 {
     let share = share.clamp(0.0, 1.0);
@@ -193,6 +159,13 @@ pub struct Moves {
     swing: f32,
     /// How fast the player walks, 0 to 1.
     pace: f32,
+    /// The last spell, and when it was cast.
+    spell: Option<(usize, u64)>,
+    /// A spell cast with a key that the server hasn't told of yet.
+    told: Option<(usize, u64)>,
+    /// Whether the action bar tells of a spell now.
+    telling: bool,
+    pub body_spells: bool,
     /// Whether the body attacks and how it stands at rest, for where settings can't be read.
     pub body: bool,
     pub idle: bool,
@@ -202,6 +175,22 @@ pub struct Moves {
 const ONE_ATTACK: u64 = 200;
 
 impl Moves {
+    /// A spell key was pressed: the move starts at once.
+    pub fn cast(&mut self, spell: usize, now: u64) {
+        (self.spell, self.told) = (Some((spell, now)), Some((spell, now)));
+    }
+
+    /// The action bar tells of a spell, however it was cast, or of none.
+    pub fn told(&mut self, spell: Option<usize>, now: u64) {
+        /// The server's word on a spell comes this soon after its key.
+        const SOON: u64 = 1500;
+        let new = !std::mem::replace(&mut self.telling, spell.is_some());
+        let Some(spell) = spell.filter(|_| new) else { return };
+        if self.told.take().is_none_or(|(before, at)| before != spell || now > at + SOON) {
+            self.spell = Some((spell, now));
+        }
+    }
+
     pub fn strike(&mut self, now: u64) {
         if self.arm.is_some() && self.attack.is_none_or(|at| now > at + ONE_ATTACK) {
             self.attack = Some(now);
@@ -221,12 +210,12 @@ impl Moves {
         self.pace += ((blocks / 0.28).min(1.0) - self.pace) * 0.2;
     }
 
-    /// How the weapon is turned and moved now. `spell` was cast with a key, when.
-    pub fn weapon(&self, now: u64, spell: Option<(usize, u64)>, attacks: bool, idle: bool) -> ([f32; 3], [f32; 3]) {
+    /// How the weapon is turned and moved now.
+    pub fn weapon(&self, now: u64, spells: bool, attacks: bool, idle: bool) -> ([f32; 3], [f32; 3]) {
         let (mut turn, mut shift) = ([0.0; 3], [0.0; 3]);
         let Some(arm) = self.arm else { return (turn, shift) };
         let since = |at: u64| now.saturating_sub(at) as f32 / 1000.0;
-        let cast = spell.and_then(|(spell, at)| along(*HAND_SPELLS.get(spell)?, since(at)));
+        let cast = self.spell.filter(|_| spells).and_then(|(spell, at)| along(crate::spells::of(arm, spell)?.hand, since(at)));
         let attack = || self.attack.filter(|_| attacks).and_then(|at| along(arm.attacks()[(self.count + 1) % 2], since(at)));
         let mut add = |(t, s): ([f32; 3], [f32; 3])| {
             for i in 0..3 {
@@ -253,8 +242,8 @@ impl Moves {
     /// Poses the player's own body.
     pub fn pose(&self, model: &mut FrameModelPoseEdit, now: u64) {
         let Some(arm) = self.arm else { return };
-        let mut turns = [[0.0; 3]; 3];
-        let mut add = |by: [[f32; 3]; 3], much: f32| {
+        let mut turns: Body = [[0.0; 3]; 3];
+        let mut add = |by: Body, much: f32| {
             for (turn, by) in turns.iter_mut().zip(by) {
                 for i in 0..3 {
                     turn[i] += by[i] * much;
@@ -266,11 +255,15 @@ impl Moves {
             add([[-0.18, 0.0, 0.04], [0.0; 3], [0.0; 3]], 1.0);
             add([[0.03, 0.0, 0.02], [-0.03, 0.0, -0.02], [0.0; 3]], wave);
         }
-        if let Some(at) = self.attack.filter(|_| self.body) {
-            const LASTS: f32 = 0.5;
+        let since = |at: u64| now.saturating_sub(at) as f32 / 1000.0;
+        let spell = self.spell.filter(|_| self.body_spells).and_then(|(spell, at)| {
+            let spell = crate::spells::of(arm, spell)?;
+            Some((spell.body, since(at) / spell.hand.0))
+        });
+        const ATTACK: f32 = 0.5;
+        let attack = || self.attack.filter(|_| self.body).map(|at| (arm.body(self.count.is_multiple_of(2)), since(at) / ATTACK));
+        if let Some((peaks, done)) = spell.filter(|(_, done)| *done < 1.0).or_else(attack) {
             const PEAKS: [f32; 2] = [0.25, 0.55];
-            let done = now.saturating_sub(at) as f32 / 1000.0 / LASTS;
-            let peaks = arm.body(self.count.is_multiple_of(2));
             if done < PEAKS[0] {
                 add(peaks[0], smooth(done / PEAKS[0]));
             } else if done < PEAKS[1] {
@@ -290,7 +283,7 @@ impl Moves {
 }
 
 #[cfg(test)]
-mod tests {
+pub mod tests {
     use super::*;
 
     #[test]
@@ -303,24 +296,41 @@ mod tests {
     #[test]
     fn a_spell_poses_the_arms_and_lets_go() {
         let rest = PartPose::default();
-        let mut model = FrameModelPoseEdit::new(vec![("right_arm".to_owned(), rest, rest)]);
-        assert!(cast(&mut model, 0, LASTS * 0.25));
-        assert!((model.pose_by_name("right_arm").unwrap().x_rot + 1.7).abs() < 1e-4);
-        assert!(!cast(&mut model, 0, LASTS));
-        assert!(!cast(&mut model, 9, 0.1));
+        let mut moves = Moves { arm: Some(Arm::Spear), body_spells: true, ..Moves::default() };
+        moves.cast(0, 1000);
+        let turn = |moves: &Moves, now| {
+            let mut model = FrameModelPoseEdit::new(vec![("right_arm".to_owned(), rest, rest)]);
+            moves.pose(&mut model, now);
+            model.pose_by_name("right_arm").unwrap().x_rot
+        };
+        assert!(turn(&moves, 1163) < -2.5);
+        assert_eq!(turn(&moves, 1700), 0.0);
+    }
+
+    #[test]
+    fn a_spell_moves_once_however_it_was_cast() {
+        let mut moves = Moves::default();
+        moves.cast(1, 1000);
+        moves.told(Some(1), 1400);
+        assert_eq!(moves.spell, Some((1, 1000)));
+        moves.told(Some(1), 1900);
+        moves.told(None, 2000);
+        moves.told(Some(1), 2300);
+        assert_eq!(moves.spell, Some((1, 2300)));
+    }
+
+    pub fn rests((lasts, keys): Move) {
+        assert!(keys.windows(2).all(|pair| pair[0].0 < pair[1].0) && keys[0].0 > 0.0 && keys[keys.len() - 1].0 < 1.0);
+        let near = |seconds: f32| {
+            let (turn, shift) = along((lasts, keys), seconds).unwrap();
+            turn.iter().all(|v| v.abs() < 0.5 || (v - 360.0).abs() < 0.5) && shift.iter().all(|v| v.abs() < 0.01)
+        };
+        assert!(near(0.0) && near(lasts * 0.999) && along((lasts, keys), lasts).is_none());
     }
 
     #[test]
     fn a_move_starts_and_ends_at_rest() {
-        let all = [THRUST, SWEEP, SLASH, BACKHAND, SHOT, FLICK, SWIRL, TWIST].into_iter().chain(HAND_SPELLS);
-        for (lasts, keys) in all {
-            assert!(keys.windows(2).all(|pair| pair[0].0 < pair[1].0) && keys[0].0 > 0.0 && keys[keys.len() - 1].0 < 1.0);
-            let near = |seconds: f32| {
-                let (turn, shift) = along((lasts, keys), seconds).unwrap();
-                turn.iter().all(|v| v.abs() < 0.5 || (v - 360.0).abs() < 0.5) && shift.iter().all(|v| v.abs() < 0.01)
-            };
-            assert!(near(0.0) && near(lasts * 0.999) && along((lasts, keys), lasts).is_none());
-        }
+        [THRUST, SWEEP, SLASH, BACKHAND, SHOT, FLICK, SWIRL, TWIST].into_iter().for_each(rests);
     }
 
     #[test]
@@ -330,12 +340,13 @@ mod tests {
         moves.strike(1000);
         moves.swung(0.1, 1020);
         moves.swung(0.6, 1100);
-        let first = moves.weapon(1225, None, true, false);
+        let first = moves.weapon(1225, true, true, false);
         assert_eq!((moves.count, first), (1, along(THRUST, 0.225).unwrap()));
         moves.swung(0.0, 1400);
         moves.swung(0.2, 1500);
-        assert_eq!(moves.weapon(1750, None, true, false), along(SWEEP, 0.25).unwrap());
-        assert_eq!(moves.weapon(1750, Some((2, 1700)), true, false), along(HAND_SPELLS[2], 0.05).unwrap());
-        assert_eq!(moves.weapon(5000, None, true, false), ([0.0; 3], [0.0; 3]));
+        assert_eq!(moves.weapon(1750, true, true, false), along(SWEEP, 0.25).unwrap());
+        moves.cast(2, 1700);
+        assert_eq!(moves.weapon(1750, true, true, false), along(crate::spells::of(Arm::Spear, 2).unwrap().hand, 0.05).unwrap());
+        assert_eq!(moves.weapon(5000, true, true, false), ([0.0; 3], [0.0; 3]));
     }
 }

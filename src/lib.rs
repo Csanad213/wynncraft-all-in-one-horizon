@@ -27,6 +27,7 @@ mod rules;
 mod scenery;
 mod settings;
 mod signs;
+mod spells;
 mod sprites;
 mod styled;
 mod talk;
@@ -48,7 +49,7 @@ use menu::{Action, Lists, Menu, Tab};
 use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, RenderHandEvent, SoundRef, SoundSource, SoundAttenuation, EntityRef, RenderLevelStage, RenderLevelStageEvent,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, MovementInputEvent, RenderHandEvent, SoundRef, SoundSource, SoundAttenuation, EntityRef, RenderLevelStage, RenderLevelStageEvent,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -103,11 +104,9 @@ struct State {
     held: [bool; 4],
     caster: Caster,
     casting: bool,
-    /// The last spell cast with a key, and when.
-    cast: Option<(usize, u64)>,
     moves: pose::Moves,
-    /// Whether spells pose the body, for where settings can't be read.
-    body_spells: bool,
+    /// Whether the open screen lets the player walk, and when it was last drawn.
+    walks: (bool, u64),
     /// The player's entity as models name it.
     own_id: Option<u32>,
     now: u64,
@@ -856,6 +855,7 @@ impl Hooks for Wynntils {
                 state.edge = Some((strength, host.millis()));
             }
             state.bar_age = 0;
+            state.moves.told(spells::named(&message), host.millis());
             return Flow::Continue;
         }
         match settings::chosen(host, "nicknames") {
@@ -1134,8 +1134,7 @@ impl Hooks for Wynntils {
             if !state.casting {
                 state.moves.swung(event.render.swing, now);
             }
-            let spell = state.cast.filter(|_| on(host, "hand_spells"));
-            let pose = state.moves.weapon(now, spell, on(host, "hand_attacks"), on(host, "hand_idle"));
+            let pose = state.moves.weapon(now, on(host, "hand_spells"), on(host, "hand_attacks"), on(host, "hand_idle"));
             if pose != ([0.0; 3], [0.0; 3]) || pose::moved(host) {
                 pose::hand(host, event.render, pose);
             }
@@ -1144,15 +1143,9 @@ impl Hooks for Wynntils {
     }
 
     fn living_model_posed(&self, _: &dyn LoopContext, event: &mut LivingModelPosedEvent<'_>) {
-        let mut state = self.state();
-        if state.own_id != Some(event.entity.id) {
-            return;
-        }
-        state.moves.pose(event.model, state.now);
-        let Some((spell, at)) = state.cast.filter(|_| state.body_spells) else { return };
-        let since = state.now.saturating_sub(at) as f32 / 1000.0;
-        if !pose::cast(event.model, spell, since) {
-            state.cast = None;
+        let state = self.state();
+        if state.own_id == Some(event.entity.id) {
+            state.moves.pose(event.model, state.now);
         }
     }
 
@@ -1335,7 +1328,7 @@ impl Hooks for Wynntils {
             let lore = host.local_held_stack(Hand::Main).filter(|_| allowed).map(|stack| stack.lore(host));
             state.moves.arm = lore.and_then(|lore| pose::arm(&lore.iter().map(|line| line.plain()).collect::<Vec<_>>()));
             (state.moves.body, state.moves.idle) = (on(host, "body_attacks"), on(host, "body_idle"));
-            state.body_spells = on(host, "spell_poses");
+            state.moves.body_spells = on(host, "spell_poses");
         }
         if let Some(own) = host.local_player().map(|p| p.entity())
             && let (Some(now), Some(before)) = (own.position(host), own.previous_position(host))
@@ -1359,7 +1352,7 @@ impl Hooks for Wynntils {
             if clicked && !was_held && on(host, "spell_keys") && allowed {
                 if let Some(weapon) = held_weapon(host) {
                     if state.caster.start(i, weapon) {
-                        state.cast = Some((i, host.millis()));
+                        state.moves.cast(i, host.millis());
                     }
                 }
             }
@@ -1452,7 +1445,31 @@ impl Hooks for Wynntils {
         Some(input)
     }
 
+    /// Walks, jumps and sprints on while a menu is open.
+    fn movement_input(&self, host: &dyn ClientHost, event: &mut MovementInputEvent) {
+        /// A menu that wasn't drawn for this long is closed.
+        const STALE: u64 = 250;
+        let state = self.state();
+        let (walks, drawn) = state.walks;
+        if !walks || host.playing() || host.millis() > drawn + STALE || !on(host, "menu_walk") || !(state.on_wynncraft || testing(host)) {
+            return;
+        }
+        let held = |key: &str| matches!(host.mapping_physical_down(key), Ok(Some(true)));
+        event.forward_key = held("key.forward");
+        event.backward_key = held("key.back");
+        event.left_key = held("key.left");
+        event.right_key = held("key.right");
+        event.jump = held("key.jump");
+        event.sprint |= held("key.sprint");
+    }
+
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
+        {
+            let mut state = self.state();
+            // Letters typed into a box must not move the player.
+            let boxes = event.screen.menu == Some("minecraft:anvil") || state.panel.typing() || state.bag.typing();
+            state.walks = (matches!(event.screen.id, "inventory" | "paused") && !boxes, host.millis());
+        }
         if let Some(mut state) = self.on_items(host) {
             state.bag.draw_screen(host, event.draw, event.screen);
             let tick = state.ticks;

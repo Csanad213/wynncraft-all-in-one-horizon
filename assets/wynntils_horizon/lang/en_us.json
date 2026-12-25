@@ -1,4 +1,5 @@
 {
+  "wynntils_horizon.setting.menu_walk": "Walk while a menu is open",
   "wynntils_horizon.setting.goals": "Daily and weekly objectives, bottom left",
   "wynntils_horizon.setting.tracker": "What to do next, top right",
   "wynntils_horizon.setting.tracker_sound": "Sound when that changes",
@@ -68,7 +69,7 @@
   "wynntils_horizon.key.new_waypoint": "New waypoint here",
   "wynntils_horizon.group.minimap": "Minimap",
   "wynntils_horizon.group.looks": "Weapon and poses",
-  "wynntils_horizon.setting.spell_poses": "Pose when casting with a key",
+  "wynntils_horizon.setting.spell_poses": "Body moves when casting (F5)",
   "wynntils_horizon.setting.hand_scale": "Weapon size (%)",
   "wynntils_horizon.setting.hand_x": "Weapon right",
   "wynntils_horizon.setting.hand_y": "Weapon up",

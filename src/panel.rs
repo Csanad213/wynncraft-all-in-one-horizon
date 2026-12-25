@@ -725,6 +725,10 @@ impl Panel {
         true
     }
 
+    pub fn typing(&self) -> bool {
+        self.form.widgets.focused().is_some()
+    }
+
     /// Whether the key must not reach the menu below, where it could move an item.
     pub fn key(&mut self, host: &dyn ClientHost, key: &str, modifiers: u32, closes: bool) -> bool {
         const ESCAPE: &str = "key.keyboard.escape";
