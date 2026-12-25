@@ -16,6 +16,7 @@ pub const PARTY_KEY: &str = "party_menu";
 pub const WATCH_KEY: &str = "stopwatch";
 pub const WATCH_RESET_KEY: &str = "stopwatch_reset";
 pub const SILENCE_KEY: &str = "silence";
+pub const GUILD_KEY: &str = "guild_menu";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
 pub const GROUPS: [(&str, &[Setting]); 11] = [
@@ -37,6 +38,8 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
             Range { key: "bombs_most", min: 1.0, max: 12.0, step: 1.0, default: 4.0 },
             Toggle { key: "combat_xp", default: false },
             Toggle { key: "work", default: true },
+            Toggle { key: "mounts", default: true },
+            Range { key: "mount_food", min: 0.0, max: 115.0, step: 5.0, default: 0.0 },
             Toggle { key: "info", default: false },
             Toggle { key: "hide_sidebar", default: false },
             Range { key: "low_health_at", min: 0.0, max: 80.0, step: 5.0, default: 25.0 },
@@ -56,6 +59,8 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
             Toggle { key: "raid_alerts", default: true },
             Toggle { key: "alert_sound", default: true },
             Toggle { key: "wars", default: true },
+            Toggle { key: "war_marker", default: true },
+            Toggle { key: "aura", default: true },
             Toggle { key: "curse", default: true },
             Toggle { key: "sorrow", default: true },
             Range { key: "acolyte", min: 0.0, max: 3.0, step: 1.0, default: 0.0 },
@@ -79,6 +84,7 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
             Toggle { key: "hide_party_adverts", default: false },
             Toggle { key: "aliases", default: true },
             Toggle { key: "price_words", default: true },
+            Toggle { key: "hide_repeats", default: false },
         ],
     ),
     (
@@ -101,6 +107,7 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
         &[
             Key { id: MENU_KEY, default: "key.keyboard.m" },
             Key { id: WAYPOINT_KEY, default: "key.keyboard.n" },
+            Key { id: GUILD_KEY, default: "key.keyboard.unknown" },
             Choice {
                 key: "pointer",
                 options: &["arrow", "cursor", "narrow", "round", "straight", "triangle"],

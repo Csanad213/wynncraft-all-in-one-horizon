@@ -133,5 +133,11 @@
   "wynntils_horizon.setting.curse": "Curse timer",
   "wynntils_horizon.setting.effect_warning": "Warn when an effect ends (seconds, 0 = off)",
   "wynntils_horizon.setting.wear_warning": "Warn at low durability (%, 0 = off)",
-  "wynntils_horizon.setting.message_sound": "Sound for direct messages"
+  "wynntils_horizon.setting.message_sound": "Sound for direct messages",
+  "wynntils_horizon.setting.mounts": "Mount feeding helper",
+  "wynntils_horizon.setting.mount_food": "Mount food level (0: automatic)",
+  "wynntils_horizon.setting.war_marker": "Follow the next war",
+  "wynntils_horizon.setting.aura": "Tower aura countdown",
+  "wynntils_horizon.setting.hide_repeats": "Hide repeated messages",
+  "wynntils_horizon.key.guild_menu": "Open the guild menu"
 }

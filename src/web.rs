@@ -57,7 +57,7 @@ pub struct Web {
 }
 
 /// `text` as a part of a URL.
-fn escaped(text: &str) -> String {
+pub fn escaped(text: &str) -> String {
     text.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
@@ -272,6 +272,19 @@ pub fn weighted(name: &str, lines: &[String]) -> Option<f32> {
     crate::items::weighted(name, lines, weights)
 }
 
+/// The answer as JSON, or what to tell the player.
+pub fn parsed(outcome: &HttpOutcome) -> Result<Json, &'static str> {
+    match outcome {
+        HttpOutcome::Response { status: 200, body, .. } => Json::parse(&String::from_utf8_lossy(body)).ok_or("The answer could not be read"),
+        HttpOutcome::Response { status: 403, .. } => Err("This player keeps that hidden"),
+        HttpOutcome::Response { status: 404, .. } => Err("Nothing found under that name"),
+        HttpOutcome::Response { status: 300, .. } => Err("More than one player has had that name"),
+        HttpOutcome::Response { status: 429, .. } => Err("Wynncraft asks to wait a minute"),
+        HttpOutcome::Failed(HttpFailure::Timeout) => Err("No answer in time"),
+        _ => Err("Wynncraft did not answer"),
+    }
+}
+
 impl Web {
     pub fn ask(&mut self, host: &mut dyn ClientHost, ask: Ask) {
         self.trouble.clear();
@@ -306,15 +319,14 @@ impl Web {
         }
     }
 
+    /// Asks for something another part of the mod reads itself. Gives the token of its answer.
+    pub fn send(&mut self, host: &mut dyn ClientHost, path: &str) -> Option<u64> {
+        self.asked += 1;
+        host.http_get(&format!("{API}{path}"), self.asked).ok().map(|_| self.asked)
+    }
+
     pub fn answer(&mut self, token: u64, outcome: &HttpOutcome) {
-        let parsed = match outcome {
-            HttpOutcome::Response { status: 200, body, .. } => Json::parse(&String::from_utf8_lossy(body)).ok_or("The answer could not be read"),
-            HttpOutcome::Response { status: 404, .. } => Err("Nothing found under that name"),
-            HttpOutcome::Response { status: 300, .. } => Err("More than one player has had that name"),
-            HttpOutcome::Response { status: 429, .. } => Err("Wynncraft asks to wait a minute"),
-            HttpOutcome::Failed(HttpFailure::Timeout) => Err("No answer in time"),
-            _ => Err("Wynncraft did not answer"),
-        };
+        let parsed = parsed(outcome);
         if self.weights == Some(token) {
             if let Ok(json) = parsed {
                 let _ = WEIGHTS.set(weights(&json));

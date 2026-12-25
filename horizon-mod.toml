@@ -1,6 +1,6 @@
 id = "wynntils_horizon"
 name = "Wynntils for Horizon (unofficial)"
-version = "0.10.0"
+version = "0.11.0"
 description = "Wynntils' map, minimap and waypoints, a party menu, HUD bars, effect timers, item rolls and one-press spell keys for Wynncraft. Unofficial."
 authors = ["Csanad213", "Claude"]
 license = "GPL-3.0-only"

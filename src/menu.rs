@@ -2,6 +2,7 @@
 use crate::map::{self, Scene, Seen, Spot, Target, gold_if};
 use crate::paint::{GOLD, GREY, PANEL, Paint, WHITE, faded};
 use crate::bank::Bank;
+use crate::tools::{Stock, Tools};
 use crate::web::{Ask, Web};
 use crate::live::clock;
 use crate::raid::{KINDS, Raids, best_room};
@@ -12,7 +13,7 @@ use crate::world::{self, View, WAYPOINT_ICONS, ZOOM_LEVELS, inside, zoom_of};
 use crate::MOD_ID;
 use mod_api::client::widgets::{Outcome, TextField, WidgetId, Widgets};
 use mod_api::{ClientHost, CursorShape, DrawContext, Text};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 const ROW: f32 = 20.0;
 const SHIFT: u32 = 1;
@@ -31,9 +32,10 @@ pub enum Tab {
     Bank,
     Raids,
     Look,
+    Tools,
     Settings,
 }
-const TABS: [(Tab, &str); 8] = [
+const TABS: [(Tab, &str); 9] = [
     (Tab::Map, "Map"),
     (Tab::Quests, "Quests"),
     (Tab::Waypoints, "Waypoints"),
@@ -41,6 +43,7 @@ const TABS: [(Tab, &str); 8] = [
     (Tab::Bank, "Bank"),
     (Tab::Raids, "Raids"),
     (Tab::Look, "Look up"),
+    (Tab::Tools, "Tools"),
     (Tab::Settings, "Settings"),
 ];
 
@@ -94,12 +97,15 @@ pub struct Lists<'a> {
     pub deleted: bool,
     pub notice: Option<&'a str>,
     pub raids: &'a Raids,
+    /// How many of each item are carried, by clean name.
+    pub carried: &'a HashMap<String, u32>,
     pub now: u64,
 }
 
 pub struct Menu {
     pub bank: Bank,
     pub web: Web,
+    pub tools: Tools,
     pub tab: Tab,
     pub nearby: Vec<String>,
     pub queue: Vec<Action>,
@@ -145,6 +151,9 @@ impl Form {
     }
     pub fn rect(&self, index: usize) -> [f32; 4] {
         self.widgets.text_field(self.boxes[index].0).map_or([0.0; 4], |field| field.rect)
+    }
+    pub fn is(&self, index: usize, id: Option<WidgetId>) -> bool {
+        id == Some(self.boxes[index].0)
     }
     pub fn value(&self, index: usize) -> &str {
         self.widgets.text_field(self.boxes[index].0).map_or("", TextField::value)
@@ -215,6 +224,7 @@ impl Default for Menu {
         Self {
             bank: Bank::default(),
             web: Web::default(),
+            tools: Tools::default(),
             tab: Tab::Map,
             nearby: Vec::new(),
             queue: Vec::new(),
@@ -241,6 +251,21 @@ impl Default for Menu {
             find: Form::new(&[(40, "Search waypoints")]),
             invite: Form::new(&[(100, "Names, by spaces or commas")]),
         }
+    }
+}
+
+/// What the player has, for the shopping list.
+struct Owned<'a> {
+    carried: &'a HashMap<String, u32>,
+    bank: &'a Bank,
+}
+
+impl Stock for Owned<'_> {
+    fn carried(&self, name: &str) -> u32 {
+        self.carried.get(name).copied().unwrap_or(0)
+    }
+    fn banked(&self, name: &str) -> u32 {
+        self.bank.count(name)
     }
 }
 
@@ -304,10 +329,13 @@ impl Menu {
         self.hovered = None;
         let [width, height] = draw.size();
         draw.fill([0.0, 0.0, width, height], 0x9000_0000);
-        let each = ((width - 16.0) / TABS.len() as f32).min(100.0);
-        for (i, (tab, label)) in TABS.into_iter().enumerate() {
-            let rect = [8.0 + i as f32 * each, 6.0, each - 2.0, ROW];
-            self.button(draw, rect, label, Action::Open(tab), mouse, tab != self.tab);
+        // Long names get more room than short ones.
+        let words = TABS.map(|(_, label)| draw.text_width(label));
+        let pad = ((width - 16.0 - words.iter().sum::<f32>()) / TABS.len() as f32).clamp(4.0, 40.0);
+        let mut left = 8.0;
+        for ((tab, label), word) in TABS.into_iter().zip(words) {
+            self.button(draw, [left, 6.0, word + pad - 2.0, ROW], label, Action::Open(tab), mouse, tab != self.tab);
+            left += word + pad;
         }
         let body = [8.0, 30.0, width - 16.0, height - 38.0];
         match self.tab {
@@ -321,6 +349,7 @@ impl Menu {
             }
             Tab::Raids => self.draw_raids(lists, draw, body),
             Tab::Look => self.draw_look(host, draw, body, mouse),
+            Tab::Tools => self.tools.draw(host, draw, body, mouse, &Owned { carried: lists.carried, bank: &self.bank }),
             Tab::Settings => self.draw_settings(host, draw, body, mouse),
         }
         if self.hits.iter().any(|(rect, _)| inside(*rect, mouse)) {
@@ -877,6 +906,7 @@ impl Menu {
             Tab::Map => self.editor.as_mut().map(|e| &mut e.form),
             Tab::Bank => self.bank.search.as_mut(),
             Tab::Look => self.web.form.as_mut(),
+            Tab::Tools => self.tools.form(),
             Tab::Raids | Tab::Settings => None,
         }
     }
@@ -884,6 +914,10 @@ impl Menu {
     pub fn pressed(&mut self, host: &dyn ClientHost, at: [f32; 2], button: i32, modifiers: u32) {
         if let Some(id) = self.rebinding {
             self.finish_binding(id, mouse_name(button), modifiers);
+            return;
+        }
+        if self.tab == Tab::Tools && at[1] > 28.0 {
+            self.tools.pressed(host, at, button, modifiers);
             return;
         }
         if self.form().is_some_and(|f| f.widgets.mouse_pressed(host, at, button, modifiers).handled()) {
@@ -980,6 +1014,8 @@ impl Menu {
                 self.set_zoom(self.level + 2.0 * steps as f32);
                 self.view.zoom_at(at, zoom_of(self.level, gui_scale));
             }
+        } else if self.tab == Tab::Tools {
+            self.tools.scrolled(at, steps);
         } else {
             self.scroll = (self.scroll - steps as f32 * ROW).clamp(0.0, self.max_scroll);
         }
@@ -1000,6 +1036,9 @@ impl Menu {
         if key == "key.keyboard.escape" && (self.editor.is_some() || self.gather_panel) {
             self.queue.push(if self.editor.is_some() { Action::CancelEdit } else { Action::GatherPanel });
             return true;
+        }
+        if self.tab == Tab::Tools {
+            return self.tools.key(host, key, modifiers) || self.close_key(host, key);
         }
         let tab = self.tab;
         let Some(form) = self.form().filter(|f| f.widgets.focused().is_some()) else {
@@ -1039,6 +1078,9 @@ impl Menu {
     pub fn typed(&mut self, host: &dyn ClientHost, c: char) -> bool {
         if matches!(self.tab, Tab::Quests | Tab::Waypoints) {
             self.scroll = 0.0;
+        }
+        if self.tab == Tab::Tools {
+            return self.tools.typed(host, c);
         }
         self.form().is_some_and(|f| f.widgets.char_typed(host, c).handled())
     }

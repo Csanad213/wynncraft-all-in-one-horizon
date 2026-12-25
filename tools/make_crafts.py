@@ -2,23 +2,13 @@
 
 python3 tools/make_crafts.py [items.json recipes.json]   (downloads both when no files are given)
 """
-import json, pathlib, re, sys, urllib.request
+import json, pathlib, sys, urllib.request
+from make_labels import clean, label
 
 ITEMS = "https://api.wynncraft.com/v3/item/database?fullResult"
 RECIPES = "https://api.wynncraft.com/v3/item/recipe/database?full_result"
-PLAIN = {"manaRegen", "manaSteal", "lifeSteal", "poison"}
 SKILLS = ("strength", "dexterity", "intelligence", "defence", "agility")
 SIDES = ("left", "right", "above", "under", "touching", "notTouching")
-
-
-def label(key):
-    raw = key.startswith("raw") or key.endswith("Raw") or key in PLAIN
-    words = re.sub(r"([A-Z])", r" \1", re.sub(r"^raw|Raw$", "", key)).strip()
-    return words[0].upper() + words[1:] + ("" if raw else " %")
-
-
-def clean(name):
-    return " ".join("".join(c for c in name if " " <= c <= "~").split())
 
 
 def span(recipe, key, scale=1):

@@ -17,7 +17,7 @@
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
-- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights
+- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, tower pace and aura countdown
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.
 
@@ -47,6 +47,7 @@ All of them can be changed under Settings in the menu.
 | `/chat a`, `/chat p`, `/chat g` | Talk to all, party or guild |
 | `/pv [name]`, `/gv <guild>` | Look up a player or guild |
 | `/rankings [name]`, `/lootpools` | Rankings, loot pools |
+| `/wynntils want 12 <item>` | Put on the shopping list |
 | `/wynntils alert <words> \| <shown>` | Large alert when a message has these words |
 | `/wynntils hide <words>` | Hide messages with these words |
 | `/wynntils hideplayer <name>` | Hide a player |

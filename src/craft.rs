@@ -1,22 +1,25 @@
 //! What the ingredients on a crafting table would make, before they are used up.
 //! After WynnExtras' crafting preview (GPL-3.0).
 use crate::feeds::clean;
+use crate::gear::SKILLS;
 use crate::paint::{GOLD, GREY, WHITE};
 use mod_api::DrawContext;
 use std::collections::BTreeMap;
+use std::sync::OnceLock;
 
 /// `I name level skills durability duration charges needs sides stats` and
 /// `R kind skill lowest highest durability power duration basic`; made by tools/make_crafts.py.
 static TABLE: &str = include!("table_crafts.rs");
-const SKILLS: [&str; 5] = ["Strength", "Dexterity", "Intelligence", "Defence", "Agility"];
 const WEAPONS: [&str; 5] = ["spear", "dagger", "bow", "wand", "relik"];
 const EATEN: [&str; 3] = ["potion", "scroll", "food"];
+/// How much better materials of one, two and three stars are.
+pub const TIERS: [f64; 3] = [1.0, 1.25, 1.4];
 /// Where a crafting table has its materials, ingredients and the button to craft.
 const MATERIALS: [usize; 2] = [0, 9];
 const INGREDIENTS: [usize; 6] = [2, 3, 11, 12, 20, 21];
 const BUTTON: usize = 13;
 
-type Span = [i32; 2];
+pub type Span = [i32; 2];
 
 struct Ingredient {
     level: i32,
@@ -73,6 +76,58 @@ fn ingredient(name: &str) -> Option<Ingredient> {
             stats: stats.split(',').filter_map(|stat| stat.split_once(':')).filter_map(|(name, range)| Some((name, span(range)?))).collect(),
         })
     })
+}
+
+/// Every kind of thing that can be made.
+pub const KINDS: [&str; 15] = [
+    "helmet", "chestplate", "leggings", "boots", "spear", "dagger", "bow", "wand", "relik", "ring", "bracelet", "necklace", "potion", "scroll", "food",
+];
+
+/// The level ranges a kind can be made at, lowest first.
+pub fn levels(kind: &str) -> Vec<Span> {
+    let of = |line: &str| {
+        let mut cells = line.strip_prefix("R\t")?.split('\t');
+        (cells.next()? == kind).then_some(())?;
+        cells.next()?;
+        Some([cells.next()?.parse().ok()?, cells.next()?.parse().ok()?])
+    };
+    let mut all: Vec<Span> = TABLE.lines().filter_map(of).collect();
+    all.sort_unstable();
+    all
+}
+
+pub struct Entry {
+    pub name: &'static str,
+    pub level: i32,
+    pub skills: &'static str,
+    /// Names of its stats in small letters.
+    pub words: String,
+}
+
+pub fn ingredients() -> &'static [Entry] {
+    static ALL: OnceLock<Vec<Entry>> = OnceLock::new();
+    ALL.get_or_init(|| {
+        let row = |line: &'static str| {
+            let cells: Vec<&'static str> = line.strip_prefix("I\t")?.split('\t').collect();
+            Some(Entry { name: cells[0], level: cells[1].parse().ok()?, skills: cells[2], words: cells.get(8)?.to_lowercase() })
+        };
+        TABLE.lines().filter_map(row).collect()
+    })
+}
+
+pub fn describe(name: &str) -> Vec<String> {
+    const PLACES: [&str; 6] = ["to its left", "to its right", "above it", "under it", "touching it", "not touching it"];
+    let Some(found) = ingredient(name) else { return Vec::new() };
+    let mut out = vec![format!("Ingredient, level {}", found.level), format!("For {}", found.skills.replace(',', ", "))];
+    out.extend(found.stats.iter().map(|(name, range)| crate::gear::rolled(name, *range)));
+    out.extend(SKILLS.iter().zip(&found.needs).filter(|(_, n)| **n != 0).map(|(name, n)| format!("{name} needed: {n:+}")));
+    for (name, n) in [("Durability", found.durability), ("Duration", found.duration), ("Charges", found.charges)] {
+        if n != 0 {
+            out.push(format!("{name}: {n:+}"));
+        }
+    }
+    out.extend(PLACES.iter().zip(&found.sides).filter(|(_, n)| **n != 0).map(|(place, n)| format!("{n:+}% to ingredients {place}")));
+    out
 }
 
 fn recipe(kind: &str, level: Span) -> Option<Recipe> {
@@ -142,8 +197,6 @@ pub fn preview(slots: &[Option<Held>]) -> Option<Result<Vec<String>, String>> {
 }
 
 fn make<'a>(kind: &str, level: Span, at: impl Fn(usize) -> Option<&'a Held>) -> Result<Vec<String>, String> {
-    const TIERS: [f64; 3] = [1.0, 1.25, 1.4];
-    let recipe = recipe(kind, level).ok_or("This recipe is not known")?;
     let (mut sum, mut count) = (0.0, 0.0);
     for slot in MATERIALS {
         let (_, amount, lore) = at(slot).ok_or("Materials are missing")?;
@@ -151,13 +204,18 @@ fn make<'a>(kind: &str, level: Span, at: impl Fn(usize) -> Option<&'a Held>) -> 
         sum += TIERS[tier - 1] * f64::from(*amount);
         count += f64::from(*amount);
     }
-    let quality = sum / count;
+    plan(kind, level, sum / count, &INGREDIENTS.map(|slot| at(slot).map_or("", |(name, ..)| name)))
+}
+
+/// What six ingredients make, "" for none, with materials of `quality`.
+pub fn plan(kind: &str, level: Span, quality: f64, names: &[&str; 6]) -> Result<Vec<String>, String> {
+    let recipe = recipe(kind, level).ok_or("This recipe is not known")?;
     let mut grid = Vec::new();
-    for slot in INGREDIENTS {
-        let Some((name, ..)) = at(slot) else {
+    for name in names {
+        if name.is_empty() {
             grid.push(None);
             continue;
-        };
+        }
         let found = ingredient(name).ok_or_else(|| format!("{} is not known", crate::items::clean(name)))?;
         if found.level > level[1] || !found.skills.split(',').any(|skill| skill == recipe.skill) {
             return Err(format!("{} does not fit this recipe", crate::items::clean(name)));

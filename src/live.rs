@@ -11,6 +11,8 @@ use std::collections::{BTreeMap, VecDeque};
 const MINUTE: u64 = 60_000;
 const NOTICE: u64 = 3000;
 const BIG: u64 = 2500;
+/// From an aura's announcement to its strike.
+const AURA: u64 = 3200;
 const LINE: f32 = 10.0;
 
 #[derive(Default)]
@@ -28,6 +30,9 @@ pub struct Live {
     notices: VecDeque<(String, u64)>,
     dead: bool,
     wars: Vec<(u32, String)>,
+    siege: Siege,
+    /// When the last aura was announced.
+    aura: Option<u64>,
     curse: Option<(f32, u64)>,
     /// A large word, until when it stays.
     pub big: Option<(String, u64)>,
@@ -40,6 +45,41 @@ pub struct Live {
     spilt: Option<u64>,
     sorrow_heard: Option<u64>,
     sorrow: Option<u64>,
+}
+
+/// How fast a tower falls.
+#[derive(Default)]
+struct Siege {
+    place: String,
+    /// The tower's health over the last seconds.
+    seen: VecDeque<(u64, f64)>,
+    /// When it was first hurt, and its health then.
+    begun: Option<(u64, f64)>,
+}
+
+impl Siege {
+    fn look(&mut self, tower: Option<&Tower>, now: u64) {
+        const SPAN: u64 = 5000;
+        let Some(tower) = tower else { return };
+        if self.place != tower.place || self.seen.back().is_some_and(|(at, _)| at + 60_000 < now) {
+            *self = Self { place: tower.place.clone(), ..Self::default() };
+        }
+        if let Some((_, before)) = self.seen.back().filter(|(_, before)| tower.health < *before) {
+            self.begun.get_or_insert((now, *before));
+        }
+        self.seen.push_back((now, tower.health));
+        while self.seen.front().is_some_and(|(at, _)| at + SPAN < now) {
+            self.seen.pop_front();
+        }
+    }
+
+    /// Damage a second over the last seconds and since it began, and the seconds left.
+    fn pace(&self) -> Option<[f64; 3]> {
+        let pace = |(from, high): (u64, f64), (to, low): (u64, f64)| (high - low).max(0.0) * 1000.0 / to.saturating_sub(from).max(1000) as f64;
+        let last = *self.seen.back()?;
+        let whole = pace(self.begun?, last);
+        (whole > 0.0).then(|| [pace(self.seen[0], last), whole, last.1 / whole])
+    }
 }
 
 /// A stopwatch of the player's own.
@@ -107,6 +147,18 @@ impl Live {
 
     pub fn shout(&mut self, word: &str, now: u64) {
         self.big = Some((word.to_owned(), now + BIG));
+    }
+
+    /// A guild tower's aura is announced as a subtitle and strikes a little later.
+    pub fn subtitle(&mut self, text: &str, now: u64) {
+        if text.contains("Aura") && self.aura.is_none_or(|at| at + AURA < now) {
+            self.aura = Some(now);
+        }
+    }
+
+    /// The war that starts first.
+    pub fn next_war(&self) -> Option<&str> {
+        self.wars.iter().min_by_key(|(seconds, _)| *seconds).map(|(_, place)| place.as_str())
     }
 
     pub fn wars(&mut self, lines: &[String]) {
@@ -179,6 +231,7 @@ impl Live {
                 dead |= feeds::is_death(&title);
             }
         }
+        self.siege.look(self.tower.as_ref(), now);
         self.sorrow(host, now);
         self.bombs.forget_old(now);
         self.totems.retain(|_, (_, seconds, seen)| now < *seen + u64::from(*seconds) * 1000 + 1000);
@@ -266,6 +319,13 @@ impl Live {
         {
             let [low, high] = tower.hits.map(feeds::short);
             lines.push((format!("{}: {} health, hits {low}-{high} a second", tower.place, feeds::short(tower.health)), 0xFF_A0A0));
+            if let Some([recent, whole, left]) = self.siege.pace() {
+                let [recent, whole] = [recent, whole].map(feeds::short);
+                lines.push((format!("Team: {recent} a second now, {whole} overall, falls in {}", clock(left as u64)), 0xFF_E080));
+            }
+        }
+        if let Some(left) = self.aura.and_then(|at| (at + AURA).checked_sub(now)).filter(|_| on(host, "aura")) {
+            outlined(draw, &format!("Aura {:.1}", left as f32 / 1000.0), [width / 2.0, height * 0.36], 2.0, 0x60_FFFF, 1.0);
         }
         lines.extend(self.notices.iter().map(|(line, _)| (line.clone(), 0xFF_9060)));
         for (line, colour) in lines {
@@ -314,6 +374,21 @@ mod tests {
         watch.toggle(10_000);
         assert_eq!(watch.shown(10_500), Some(2500));
         assert_eq!((clock(65), clock(3661)), ("1:05".into(), "1:01:01".into()));
+    }
+
+    #[test]
+    fn a_tower_says_when_it_falls() {
+        let tower = |health: f64| Some(Tower { place: "Detlas".into(), health, hits: [1.0, 2.0] });
+        let mut siege = Siege::default();
+        siege.look(tower(1000.0).as_ref(), 0);
+        assert_eq!(siege.pace(), None);
+        for (at, health) in [(1000, 1000.0), (2000, 900.0), (3000, 800.0), (4000, 700.0)] {
+            siege.look(tower(health).as_ref(), at);
+        }
+        let [recent, whole, left] = siege.pace().unwrap();
+        assert!((recent - 75.0).abs() < 1.0 && (whole - 150.0).abs() < 1.0 && (left - 700.0 / 150.0).abs() < 0.1);
+        siege.look(Some(Tower { place: "Ragni".into(), health: 5.0, hits: [1.0, 2.0] }).as_ref(), 5000);
+        assert_eq!(siege.pace(), None);
     }
 
     #[test]

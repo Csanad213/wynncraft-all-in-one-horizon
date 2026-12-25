@@ -58,4 +58,13 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Look up: player, guild, rankings, loot pools | WynnExtras source; live answers seen in a local world | done; one page each, simpler than the original's screens |
 | Item weights | WynnExtras source, wynnpool.com | coded, not yet seen on an item; off by default |
 | WynnExtras: badges, achievements, aspect uploads, heartbeats | they send player data to wynnextras.com | left out |
-| WynnExtras: build planner, ability tree viewer, Tetris, class selection screen, crafting helper's recipe search, shopping list, tomes, mount helper, media preview | | not ported yet |
+| Item guide, shopping list, crafter | WynnExtras source, public API; tried in a local world | done; the shopping list copies a name for the trade market, it doesn't type or click there |
+| Build planner | WynnExtras' formulas (`BuildCalculator`), public API; tried in a local world | done for gear; no powders, tomes, aspects, set bonuses or WynnBuilder links, and one spell per class |
+| Ability trees, a player's tree | public API; live answers seen in a local world | done; 50 points, plans are kept per class |
+| Mount feeding helper | WynnExtras source; a made-up stable in a local world | not yet seen live; it only shows what to feed |
+| Tower pace, aura countdown, marker for the next war | WynnExtras source; made-up boss bar and subtitle in a local world | not yet seen live; the marker was only unit-tested as part of the wars list |
+| Tetris | written anew | done |
+| Repeated messages | WynnExtras stacks them with a count | only hiding them is possible: Horizon can't change a line already in chat. Off by default |
+| WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
+| WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |
+| WynnExtras: spell hider | it goes by hashes of the resource pack's model files, which a Horizon mod can't read | left out |

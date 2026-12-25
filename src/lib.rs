@@ -5,11 +5,13 @@ mod bank;
 mod chat;
 mod craft;
 mod feeds;
+mod gear;
 mod items;
 mod json;
 mod live;
 mod map;
 mod menu;
+mod mount;
 mod nbt;
 mod paint;
 mod party;
@@ -18,7 +20,11 @@ mod raid;
 mod rules;
 mod settings;
 mod styled;
+mod tetris;
+mod tools;
 mod tooltip;
+mod tree;
+mod ui;
 mod waypoints;
 mod web;
 mod words;
@@ -41,7 +47,7 @@ use mod_api::{
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
 use settings::{number, on};
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tooltip::Sheet;
 use waypoints::{Marker, Visibility, Waypoint};
@@ -50,6 +56,8 @@ const MOD_ID: &str = "wynntils_horizon";
 const HUD: &str = "wynntils_horizon:hud";
 const HOTBAR: &str = "minecraft:hotbar";
 const SPELLS: [&str; 4] = ["spell_1", "spell_2", "spell_3", "spell_4"];
+/// How long a message counts as said again.
+const REPEAT: u64 = 60_000;
 const WAYPOINTS: &str = "waypoints.tsv";
 const EXPORTED: &str = "waypoints_export.tsv";
 const IMPORTED: &str = "waypoints_import.tsv";
@@ -97,6 +105,12 @@ struct State {
     board: quest::Board,
     /// The step of the tracked quest, kept apart from the markers the player sets.
     quest: Option<Marker>,
+    /// Where the next war starts.
+    war: Option<Marker>,
+    /// The last message, when it came and how often in a row.
+    said: Option<(String, u64)>,
+    /// How many of each item are carried, by clean name.
+    carried: HashMap<String, u32>,
     /// A quest step the player stopped following.
     dropped: Option<[i32; 3]>,
     gather: BTreeSet<usize>,
@@ -122,12 +136,12 @@ struct Wynntils {
 impl State {
     /// The player's markers, then the tracked quest's.
     fn followed(&self) -> Vec<Marker> {
-        let quest = self.quest.iter().filter(|q| self.dropped != Some(q.at));
+        let quest = self.quest.iter().chain(&self.war).filter(|q| self.dropped != Some(q.at));
         self.markers.iter().filter(|m| quest.clone().all(|q| q.at != m.at)).chain(quest.clone()).cloned().collect()
     }
     fn unfollow(&mut self, at: [i32; 3]) {
         self.markers.retain(|m| m.at != at);
-        if self.quest.as_ref().is_some_and(|q| q.at == at) {
+        if self.quest.iter().chain(&self.war).any(|q| q.at == at) {
             self.dropped = Some(at);
         }
     }
@@ -155,6 +169,22 @@ impl Wynntils {
                 {
                     act(host, state, Action::Edit(None, at.map(|v| v.floor() as i32)));
                 }
+            }
+        }
+        if host.consume_click(MOD_ID, settings::GUILD_KEY) {
+            let _ = host.send_chat("/gu manage");
+        }
+        if host.mod_screen() == Some(MOD_ID) && state.menu.tab == Tab::Tools && state.ticks % 10 == 0 {
+            state.carried = state.bag.carried();
+        }
+        if state.ticks % 10 == 0 {
+            state.menu.tools.load(host);
+            state.bag.wanted = state.menu.tools.shop.0.iter().map(|(name, _)| name.clone()).collect();
+        }
+        if let Some(want) = state.menu.tools.trees.want.take() {
+            match state.menu.web.send(host, &want.path()) {
+                Some(token) => state.menu.tools.trees.waiting = Some((token, want)),
+                None => state.menu.tools.trees.line = "The question could not be sent".to_owned(),
             }
         }
         if on(host, "item_weights") {
@@ -240,6 +270,13 @@ impl Wynntils {
         if let Some(title) = host.client_session().client_titles().and_then(|t| t.title) {
             state.raids.title(&feeds::clean(&title.plain()), now);
         }
+        if let Some(subtitle) = host.client_session().client_titles().and_then(|t| t.subtitle) {
+            state.live.subtitle(&subtitle.plain(), now);
+        }
+        state.war = state.live.next_war().filter(|_| on(host, "war_marker")).and_then(|place| {
+            let [west, north, east, south] = world::territories().iter().find(|t| t.name == place)?.rect;
+            Some(Marker { at: [(west + east) / 2, 0, (north + south) / 2], name: format!("War: {place}"), icon: world::icon("waypoint"), colour: 0xFF_5555 })
+        });
         if let Some(told) = state.raids.sidebar(&lines, now).filter(|_| on(host, "raid_times")) {
             tell(host, &told);
         }
@@ -638,7 +675,10 @@ impl Hooks for Wynntils {
         if chat::is_direct(event.message, &own) {
             ping(host, "message_sound");
         }
+        let repeated = state.said.as_ref().is_some_and(|(old, at)| *old == line && now < at + REPEAT);
+        state.said = Some((line.clone(), now));
         if state.words.hides(&line)
+            || repeated && !line.is_empty() && on(host, "hide_repeats")
             || on(host, "hide_greetings") && chat::is_greeting(&line)
             || on(host, "hide_level_ups") && chat::is_level_up(&line)
             || on(host, "hide_party_adverts") && chat::is_party_advert(&line)
@@ -719,6 +759,14 @@ impl Hooks for Wynntils {
             return Flow::Continue;
         }
         if let Some(order) = event.command.strip_prefix(chat::COMMAND).filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+            if let Some(typed) = order.strip_prefix(" want ") {
+                state.menu.tools.load(host);
+                let answer = state.menu.tools.shop.order(typed).unwrap_or_else(|| "No item by that name".to_owned());
+                state.menu.tools.shop_changed(host);
+                tell(host, &answer);
+                event.cancelled = true;
+                return Flow::Continue;
+            }
             let answer = state.words.order(order).unwrap_or_else(|| words::USAGE.to_owned());
             tell(host, &answer);
             event.cancelled = true;
@@ -751,7 +799,12 @@ impl Hooks for Wynntils {
     }
 
     fn client_http_response(&self, _: &mut dyn ClientHost, event: &mut ClientHttpResponseEvent<'_>) {
-        self.state().menu.web.answer(event.token, event.outcome);
+        let mut state = self.state();
+        if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
+            state.menu.tools.trees.answer(event.token, web::parsed(event.outcome));
+        } else {
+            state.menu.web.answer(event.token, event.outcome);
+        }
     }
 
     fn render_player_pre(&self, host: &dyn ClientHost, event: &mut RenderPlayerPreEvent<'_>) -> Flow {
@@ -780,6 +833,8 @@ impl Hooks for Wynntils {
         let mut state = self.state();
         let mut old = std::mem::take(&mut *state);
         old.raids.world_changed(host.millis());
+        let mut menu = Menu::default();
+        menu.tools = old.menu.tools;
         // What the player chose outlives a change of world, and the pictures stay decoded.
         *state = State {
             bag: old.bag,
@@ -795,6 +850,7 @@ impl Hooks for Wynntils {
             raids: old.raids,
             channel: old.channel,
             words: old.words,
+            menu,
             ..State::default()
         };
     }
@@ -964,6 +1020,7 @@ impl Hooks for Wynntils {
                 deleted: !state.deleted.is_empty(),
                 notice: notice.map(|(line, _)| line.as_str()),
                 raids: &state.raids,
+                carried: &state.carried,
                 now: host.millis(),
             };
             state.menu.draw(&scene, &lists, &mut state.seen, host, event.draw, event.screen.mouse);

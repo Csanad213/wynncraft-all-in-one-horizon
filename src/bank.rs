@@ -70,6 +70,7 @@ fn page(next: Option<&str>, back: Option<&str>) -> u32 {
 struct Item {
     slot: usize,
     stack: ItemStack,
+    name: String,
     /// Name and lore in small letters.
     words: String,
 }
@@ -87,11 +88,12 @@ pub struct Bank {
 
 fn item(host: &dyn ClientHost, slot: usize, stack: ItemStack) -> Item {
     let mut words = stack.display_name_plain(host).unwrap_or_default();
+    let name = crate::items::clean(&words);
     for line in stack.lore(host) {
         words.push('\n');
         words.push_str(&line.plain());
     }
-    Item { slot, stack, words: words.to_lowercase() }
+    Item { slot, stack, name, words: words.to_lowercase() }
 }
 
 impl Bank {
@@ -165,6 +167,11 @@ impl Bank {
             lines.push(key.line());
         }
         put(&key.file(), &bytes) && put(INDEX, lines.join("\n").as_bytes())
+    }
+
+    /// How many of an item lie on the pages seen so far.
+    pub fn count(&self, name: &str) -> u32 {
+        self.pages.values().flatten().filter(|item| item.name == name).map(|item| item.stack.count()).sum()
     }
 
     fn label(&self, key: &Key) -> String {

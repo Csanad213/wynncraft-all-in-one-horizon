@@ -1,7 +1,7 @@
 //! What Wynntils adds to item slots: tiers and charges on the icons, locks, favourites, an
 //! emerald count and a search box.
 use crate::MOD_ID;
-use crate::{craft, feeds};
+use crate::{craft, feeds, mount};
 use crate::items;
 use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
@@ -238,6 +238,9 @@ pub struct Bag {
     search: Form,
     title: String,
     craft: Option<Result<Vec<String>, String>>,
+    mounts: Vec<mount::Plan>,
+    /// Names on the shopping list.
+    pub wanted: BTreeSet<String>,
     pub warning: Option<&'static str>,
 }
 
@@ -258,6 +261,8 @@ impl Default for Bag {
             turn_page: false,
             title: String::new(),
             craft: None,
+            mounts: Vec::new(),
+            wanted: BTreeSet::new(),
             warning: None,
             search: Form::new(&[(40, "Search")]),
         }
@@ -336,6 +341,12 @@ impl Bag {
         }
     }
 
+    /// How many of each item the player carries, by clean name.
+    pub fn carried(&self) -> HashMap<String, u32> {
+        let own = self.slots.iter().zip(&self.own).filter(|(_, own)| own.is_some());
+        crate::tools::tally(own.filter_map(|(slot, _)| slot.as_ref()).map(|(stack, look)| (items::clean(&look.name), stack.count())))
+    }
+
     pub fn stacks(&self) -> Vec<Option<ItemStack>> {
         self.slots.iter().map(|slot| slot.as_ref().map(|(stack, _)| stack.clone())).collect()
     }
@@ -374,6 +385,16 @@ impl Bag {
         if std::mem::take(&mut self.due) || self.menu != Some(menu) {
             self.title = screen.title.map(|title| title.plain()).unwrap_or_default();
             self.refresh(host, Some(menu));
+            self.mounts = if mount::is_stable(&self.title) && on(host, "mounts") {
+                let held = |slot: &Option<(ItemStack, Look)>| {
+                    let (stack, _) = slot.as_ref()?;
+                    let lore = stack.lore(host).iter().map(|line| line.plain()).collect();
+                    Some((stack.display_name_plain(host).unwrap_or_default(), lore))
+                };
+                mount::plans(&self.slots.iter().map(held).collect::<Vec<_>>(), mount::level(host))
+            } else {
+                Vec::new()
+            };
             self.craft = if craft::is_table(&self.title) && on(host, "craft_preview") {
                 let held = |slot: &Option<(ItemStack, Look)>| {
                     let (stack, _) = slot.as_ref()?;
@@ -386,6 +407,9 @@ impl Bag {
             };
         }
         let Some(boxes) = menu.slot_boxes(host) else { return };
+        if !self.mounts.is_empty() {
+            mount::draw(host, draw, &self.mounts, &boxes, screen.rect[0], screen.rect[1]);
+        }
         let level = host.modifiers().bits & CONTROL != 0;
         for (slot, place) in boxes.iter().enumerate() {
             if let Some([x, y, ..]) = place {
@@ -456,6 +480,11 @@ impl Bag {
                 let share = now as f32 / most as f32;
                 let rgb = if share > 0.5 { GREEN } else if share > 0.2 { ORANGE } else { RED };
                 outlined(draw, &format!("{:.0}%", share * 100.0), [x + 8.0, y + 13.5], 0.5, rgb, 1.0);
+            }
+            if self.own.get(slot) == Some(&None) && self.wanted.contains(&items::clean(&look.name)) {
+                for edge in [[x, y, 16.0, 1.0], [x, y + 15.0, 16.0, 1.0], [x, y, 1.0, 16.0], [x + 15.0, y, 1.0, 16.0]] {
+                    draw.fill(edge, 0xFF60_FF60);
+                }
             }
             let picked = self.slots[slot].as_ref().is_some_and(|(stack, _)| self.picked.contains(stack));
             if picked || self.matches(look) {
