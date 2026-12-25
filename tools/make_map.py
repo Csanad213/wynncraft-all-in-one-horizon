@@ -100,6 +100,9 @@ for m in load(API + "map/locations/markers"):
 write("markers", sorted(markers))
 print("quests with a level:", quests)
 
+write("ships", [(s["startX"], s["startZ"], s["endX"], s["endZ"], s["combatLevel"], s["destination"])
+                for s in load(STORAGE + "Data-Storage/seaskipper_destinations.json")])
+
 places = load(STORAGE + "Reference/places.json")
 if isinstance(places, dict):
     places = places["labels"]

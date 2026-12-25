@@ -217,7 +217,7 @@ fn territories(draw: &mut dyn DrawContext, view: &View, mouse: [f32; 2]) -> Opti
     all.iter().find(|t| view.contains(mouse) && t.contains(at))
 }
 
-fn line(draw: &mut dyn DrawContext, a: [f32; 2], b: [f32; 2], width: f32, argb: u32) {
+pub fn line(draw: &mut dyn DrawContext, a: [f32; 2], b: [f32; 2], width: f32, argb: u32) {
     let (dx, dy) = (b[0] - a[0], b[1] - a[1]);
     let length = dx.hypot(dy).max(0.01);
     let (nx, ny) = (-dy / length * width / 2.0, dx / length * width / 2.0);
@@ -230,6 +230,24 @@ fn pointer(host: &dyn ClientHost) -> usize {
         "pointer_arrow", "pointer_cursor", "pointer_narrow", "pointer_round", "pointer_straight", "pointer_triangle",
     ];
     world::icon(NAMES[chosen(host, "pointer").min(5)])
+}
+
+/// Only the ground, for other screens with a map.
+pub fn draw_ground(draw: &mut dyn DrawContext, view: &View, gui_scale: f32, seen: &mut Seen) {
+    draw.fill(view.rect, 0xFF00_0000);
+    if draw.push_clip(view.rect).is_err() {
+        return;
+    }
+    let mut paint = Paint::new();
+    ground(&mut paint, view, gui_scale, seen);
+    paint.draw(draw);
+    let _ = draw.pop_clip();
+}
+
+pub fn draw_pointer(host: &dyn ClientHost, draw: &mut dyn DrawContext, view: &View, at: [f64; 3], yaw: f32) {
+    let mut paint = Paint::new();
+    paint.icon(pointer(host), view.to_screen(at[0], at[2]), 1.5, (180.0 + yaw).to_radians(), WHITE);
+    paint.draw(draw);
 }
 
 pub struct Shown {
@@ -289,10 +307,7 @@ pub fn draw_map(host: &dyn ClientHost, draw: &mut dyn DrawContext, view: &View, 
         draw.fill([at[0] - 2.0, at[1] - 2.0, 4.0, 4.0], 0xFFFF_FF55);
         outlined(draw, name, [at[0], at[1] + 9.0], 1.0, 0xFF_FF55, 1.0);
     }
-    let mut paint = Paint::new();
-    let turn = (180.0 + scene.yaw).to_radians();
-    paint.icon(pointer(host), view.to_screen(scene.at[0], scene.at[2]), 1.5, turn, WHITE);
-    paint.draw(draw);
+    draw_pointer(host, draw, view, scene.at, scene.yaw);
     let _ = draw.pop_clip();
     shown
 }

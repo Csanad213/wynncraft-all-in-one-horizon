@@ -35,6 +35,23 @@ fn write(text: &Text, inherited: Option<char>, out: &mut String) {
     }
 }
 
+const RGB: &str = "0123456789abcdef";
+
+fn argb(code: Option<char>) -> u32 {
+    let at = code.and_then(|code| RGB.find(code)).unwrap_or(15);
+    0xFF00_0000 | u32::from_str_radix(&COLOURS[at].1[1..], 16).unwrap_or(0xFF_FFFF)
+}
+
+/// The colour of the first words of a coded text.
+pub fn first(coded: &str) -> u32 {
+    argb(coded.split('§').find(|part| part.chars().skip(1).any(|c| c.is_ascii_graphic())).and_then(|part| part.chars().next()))
+}
+
+/// The colour of the last words of a coded text.
+pub fn last(coded: &str) -> u32 {
+    argb(coded.split('§').rfind(|part| part.chars().skip(1).any(|c| c.is_ascii_graphic())).and_then(|part| part.chars().next()))
+}
+
 /// Whether `sign` stands in the text in just this colour, given as `#rrggbb`.
 pub fn has(text: &Text, colour: &str, sign: char) -> bool {
     fn look(text: &Text, inherited: Option<&str>, colour: &str, sign: char) -> bool {

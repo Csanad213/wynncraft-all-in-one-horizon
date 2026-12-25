@@ -67,6 +67,10 @@ All of them can be changed under Settings in the menu.
 
 Say one of the `/wynntils` lists again to take it back.
 
+## Screens over Wynncraft's menus
+
+The seaskipper (map and prices), the guild log, the trade market's results and the content book open as lists you can search. **Original** in the corner shows Wynncraft's menu, and each screen has its own switch in the settings. One press or wheel notch is one click in the menu. The mod never turns pages by itself, so search in the trade market and guild log covers the pages you have turned to.
+
 ## Network
 
 The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; off by default) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.

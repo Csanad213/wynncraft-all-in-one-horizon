@@ -23,6 +23,7 @@ table!(tiles, Tile, include!("table_tiles.rs"), tile_row);
 table!(markers, Marker, include!("table_markers.rs"), marker_row);
 table!(places, Place, include!("table_places.rs"), place_row);
 table!(resources, Resource, include!("table_nodes.rs"), resource_row);
+table!(ships, Ship, include!("table_ships.rs"), ship_row);
 table!(territories, Territory, include!("table_territories.rs"), territory_row);
 
 /// A picture in the icon sheet.
@@ -199,6 +200,32 @@ fn resource_row(line: &'static str) -> Option<Resource> {
         Some([x.parse().ok()?, z.parse().ok()?])
     };
     Some(Resource { profession, level, name, at: parts.next()?.split(' ').filter_map(spot).collect() })
+}
+
+/// A place the seaskipper sails to.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ship {
+    /// `[west, north, east, south]`
+    pub rect: [i32; 4],
+    pub level: i32,
+    pub name: &'static str,
+}
+
+fn ship_row(line: &'static str) -> Option<Ship> {
+    let mut parts = line.split('\t');
+    let rect = numbers(&mut parts)?;
+    Some(Ship { rect, level: parts.next()?.parse().ok()?, name: parts.next()? })
+}
+
+impl Ship {
+    pub fn centre(&self) -> [f64; 2] {
+        let [west, north, east, south] = self.rect.map(f64::from);
+        [(west + east) / 2.0, (north + south) / 2.0]
+    }
+    pub fn contains(&self, at: [f64; 2]) -> bool {
+        let [west, north, east, south] = self.rect.map(f64::from);
+        (west..=east).contains(&at[0]) && (north..=south).contains(&at[1])
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -282,6 +282,18 @@ pub fn draw_row(draw: &mut dyn DrawContext, sheets: Vec<Sheet>, screen: [f32; 2]
 }
 
 /// A tooltip too tall for the screen, shrunk and beside the mouse.
+/// Beside the mouse as the game draws tooltips, made smaller only when it wouldn't fit.
+pub fn draw_beside(draw: &mut dyn DrawContext, sheet: Sheet, mouse: [f32; 2], screen: [f32; 2]) {
+    let edge = EDGE + 1.0;
+    if sheet.size[1] as f32 + 2.0 * edge > screen[1] {
+        return draw_fitted(draw, sheet, mouse, screen);
+    }
+    let [wide, tall] = sheet.size.map(|side| side as f32);
+    let right = mouse[0] + 12.0;
+    let x = if right + wide + edge > screen[0] { (mouse[0] - 12.0 - wide).max(edge) } else { right };
+    sheet.draw(draw, [x, (mouse[1] - 12.0).clamp(edge, screen[1] - edge - tall)], 1.0);
+}
+
 pub fn draw_fitted(draw: &mut dyn DrawContext, sheet: Sheet, mouse: [f32; 2], screen: [f32; 2]) {
     let edge = EDGE + 1.0;
     let scale = (screen[1] - 2.0 * edge) / sheet.size[1] as f32;

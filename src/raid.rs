@@ -144,6 +144,10 @@ impl Raids {
         lower.contains("raid failed").then(|| self.end(false, now)).flatten()
     }
 
+    pub fn running(&self) -> bool {
+        self.run.is_some()
+    }
+
     pub fn world_changed(&mut self, now: u64) {
         self.lost = self.run.is_some().then_some(now + RESUME);
     }

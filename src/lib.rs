@@ -16,6 +16,7 @@ mod menu;
 mod mount;
 mod nbt;
 mod paint;
+mod panel;
 mod party;
 mod pose;
 mod quest;
@@ -106,6 +107,7 @@ struct State {
     now: u64,
     menu: Menu,
     bag: bag::Bag,
+    panel: panel::Panel,
     seen: Seen,
     live: live::Live,
     silent: bool,
@@ -302,9 +304,6 @@ impl Wynntils {
             let near = number(host, "reached_at");
             state.markers.retain(|m| world::distance(m.at, at) > near);
         }
-        if state.ticks % 3 == 0 {
-            state.bag.tick(host);
-        }
         if std::mem::take(&mut state.bag.changed) {
             let (locks, favourites) = state.bag.save();
             write(host, LOCKS, &locks);
@@ -330,6 +329,9 @@ impl Wynntils {
         }
         if state.ticks % 10 == 0 {
             state.rings = if on(host, "rings") { rings::of(&state.bag.worn(host)) } else { Vec::new() };
+            if on(host, "rings") && state.raids.running() {
+                state.rings.extend(rings::of_gambits(&state.panel.gambits));
+            }
             state.tokens = if on(host, "tokens") { tokens(host) } else { Vec::new() };
         }
         if std::mem::take(&mut state.words.changed) {
@@ -1248,6 +1250,13 @@ impl Hooks for Wynntils {
         if !host.playing() {
             state.caster.abort();
         }
+        // Their clicks are for an open menu, when the player isn't "playing".
+        if allowed {
+            if state.ticks % 3 == 0 {
+                state.bag.tick(host);
+            }
+            state.panel.tick(host);
+        }
         if allowed && host.playing() || host.mod_screen() == Some(MOD_ID) {
             self.menu_tick(host, &mut state);
         }
@@ -1358,7 +1367,7 @@ impl Hooks for Wynntils {
                 let state = &mut *state;
                 let title = title.plain();
                 let stacks = state.bag.stacks();
-                if title.contains("\u{CFFE8}\u{E011}") {
+                if title.contains("\u{CFFE8}\u{E011}") || title == "Search Results" {
                     for stack in stacks.iter().flatten() {
                         let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
                         if let (Some(price), Some(name)) = (market::listed(&lore), stack.display_name_plain(host)) {
@@ -1367,6 +1376,7 @@ impl Hooks for Wynntils {
                     }
                 }
                 state.menu.bank.see(host, &title, &stacks, &mut state.live);
+                state.panel.read(host, &title, stacks, &state.own, tick);
             }
         }
     }
@@ -1374,6 +1384,10 @@ impl Hooks for Wynntils {
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         self.mark_chest(host, event);
         self.count_chest(host, event);
+        if let Some(mut state) = self.on_items(host) {
+            let state = &mut *state;
+            state.panel.draw(host, event.draw, event.screen, &mut state.seen, player(host), gui_scale(host));
+        }
         self.with_menu(host, |state| {
             let Some((at, yaw)) = player(host) else { return };
             let markers = state.followed();
@@ -1406,13 +1420,18 @@ impl Hooks for Wynntils {
         });
         event.cancelled |= used.is_some();
         if let Some(mut state) = self.on_items(host) {
-            event.cancelled |= state.bag.pressed(host, event.screen.mouse, event.button, event.modifiers);
+            let now = state.ticks;
+            event.cancelled |= state.panel.pressed(host, event.screen.mouse, event.button, event.modifiers, now)
+                || state.bag.pressed(host, event.screen.mouse, event.button, event.modifiers);
         }
         Flow::Continue
     }
 
-    fn screen_mouse_button_released_pre(&self, host: &dyn ClientHost, _: &mut ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
+    fn screen_mouse_button_released_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
         self.with_menu(host, |state| state.menu.released());
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.panel.released(host);
+        }
         Flow::Continue
     }
 
@@ -1420,11 +1439,17 @@ impl Hooks for Wynntils {
         self.with_menu(host, |state| {
             state.menu.dragged(host, event.screen.mouse, event.button, event.delta);
         });
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.panel.dragged(host, event.delta);
+        }
         Flow::Continue
     }
 
     fn screen_mouse_scrolled_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseScrolledPreEvent<'_>) -> Flow {
         self.with_menu(host, |state| state.menu.scrolled(event.screen.mouse, event.scroll[1], gui_scale(host)));
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.panel.scrolled(host, event.screen.mouse, event.scroll[1], gui_scale(host));
+        }
         Flow::Continue
     }
 
@@ -1432,7 +1457,8 @@ impl Hooks for Wynntils {
         let used = self.with_menu(host, |state| state.menu.key(host, event.key, event.modifiers));
         event.cancelled |= used == Some(true);
         if let Some(mut state) = self.on_items(host) {
-            event.cancelled |= state.bag.key(host, event.screen, event.key, event.modifiers);
+            let closes = bag::game_key(host, "key.inventory", event.key);
+            event.cancelled |= state.panel.key(host, event.key, event.modifiers, closes) || state.bag.key(host, event.screen, event.key, event.modifiers);
         }
         Flow::Continue
     }
@@ -1446,7 +1472,7 @@ impl Hooks for Wynntils {
         let used = self.with_menu(host, |state| state.menu.typed(host, event.c));
         event.cancelled |= used == Some(true);
         if let Some(mut state) = self.on_items(host) {
-            event.cancelled |= state.bag.typed(host, event.c);
+            event.cancelled |= state.panel.typed(host, event.c) || state.bag.typed(host, event.c);
         }
         Flow::Continue
     }
@@ -1474,6 +1500,10 @@ impl Hooks for Wynntils {
 
     fn render_tooltip_pre(&self, host: &dyn ClientHost, event: &mut RenderTooltipPreEvent<'_>) -> Flow {
         if !(self.state().on_wynncraft || testing(host)) {
+            return Flow::Continue;
+        }
+        if self.on_items(host).is_some_and(|state| state.panel.covers(host)) {
+            event.cancelled = true;
             return Flow::Continue;
         }
         let Some(lines) = tooltip::only_text(event.elements) else { return Flow::Continue };

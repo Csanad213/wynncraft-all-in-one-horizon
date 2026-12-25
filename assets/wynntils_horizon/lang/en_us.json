@@ -177,7 +177,7 @@
   "wynntils_horizon.setting.hide_repeats": "Hide repeated messages",
   "wynntils_horizon.key.guild_menu": "Open the guild menu",
   "wynntils_horizon.setting.tokens": "Token collectors near you",
-  "wynntils_horizon.setting.rings": "Reach of major IDs on the ground",
+  "wynntils_horizon.setting.rings": "Reach of major IDs and gambits on the ground",
   "wynntils_horizon.setting.cast_edge": "Blue edge when a spell costs mana",
   "wynntils_horizon.setting.chat_tabs": "Chat tabs",
   "wynntils_horizon.setting.nicknames": "Nicknames",
@@ -201,5 +201,9 @@
   "wynntils_horizon.key.command_3": "Command 3",
   "wynntils_horizon.key.command_4": "Command 4",
   "wynntils_horizon.key.command_5": "Command 5",
-  "wynntils_horizon.key.command_6": "Command 6"
+  "wynntils_horizon.key.command_6": "Command 6",
+  "wynntils_horizon.setting.ship_screen": "Seaskipper map",
+  "wynntils_horizon.setting.log_screen": "Guild log list",
+  "wynntils_horizon.setting.market_screen": "Trade market result list",
+  "wynntils_horizon.setting.book_screen": "Content book list"
 }

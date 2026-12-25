@@ -771,7 +771,7 @@ fn gear_kind(host: &dyn ClientHost, stack: &ItemStack) -> Option<&'static str> {
     items::kind(&stack.display_name_plain(host)?)
 }
 
-fn game_key(host: &dyn ClientHost, mapping: &str, key: &str) -> bool {
+pub fn game_key(host: &dyn ClientHost, mapping: &str, key: &str) -> bool {
     host.all_keybinds().iter().any(|bind| bind.owner.is_empty() && bind.id == mapping && bind.key == key)
 }
 

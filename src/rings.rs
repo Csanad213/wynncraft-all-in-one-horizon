@@ -13,6 +13,13 @@ pub fn of(worn: &[&Gear]) -> Vec<Ring> {
     REACHES.iter().filter(|(major, ..)| has(major)).map(|(_, reach, colour)| (*reach, *colour)).collect()
 }
 
+/// How far off enemies must be, or may be, for two of the raid gambits.
+pub fn of_gambits(chosen: &[&str]) -> Vec<Ring> {
+    const RED: u32 = 0xFF_5555;
+    let reach = |name: &&str| if *name == "Farsighted" { 3.0 } else { 12.0 };
+    chosen.iter().map(|name| (reach(name), RED)).collect()
+}
+
 pub fn quads(feet: [f64; 3], rings: &[Ring]) -> Vec<WorldQuad> {
     const SIDES: usize = 96;
     const ALPHA: u32 = 0xA0 << 24;
