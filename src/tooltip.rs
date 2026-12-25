@@ -21,7 +21,7 @@ const GAP: f32 = 14.0;
 const SHIFT: u32 = 1;
 const CONTROL: u32 = 2;
 
-fn text(label: impl Into<String>, colour: &str) -> Text {
+pub fn text(label: impl Into<String>, colour: &str) -> Text {
     let mut style = TextStyle::default();
     style.color = Some(colour.to_owned());
     style.font = Some("minecraft:default".to_owned());

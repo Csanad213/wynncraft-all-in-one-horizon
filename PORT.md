@@ -68,3 +68,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
 | WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |
 | WynnExtras: spell hider | it goes by hashes of the resource pack's model files, which a Horizon mod can't read | left out |
+| Voices of Wynn | its index, public sound server; a typed-out dialogue box in a local world, and the game's own sound output compared with the recording | done, off by default; heard at the listener, not from the NPC, without its reverb. Not yet heard on Wynncraft |
+| Wynnventory: prices | its server only answers with the key built into that mod, which is not ours to use | instead the lowest price you last saw in the trade market is remembered on your computer; a made-up market in a local world |
+| Wynnventory: loot pools | public API | done with `/lootpools` |
+| Dialogue Skip | it presses the key for you | left out: Wynncraft's rule on automation |

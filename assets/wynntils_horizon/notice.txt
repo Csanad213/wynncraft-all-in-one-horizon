@@ -43,3 +43,15 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+----------------------------------------------------------------------------
+Voices of Wynn
+src/voice.rs and src/table_voices.rs (hashes of dialogue lines with the names
+of their recordings) are made after and from the Voices of Wynn project,
+https://github.com/Team-VoW/WynncraftVoiceProject, Copyright (c) Team-VoW
+2024-2026, GNU Affero General Public License version 3:
+https://www.gnu.org/licenses/agpl-3.0.html. These two files stay under that
+licence. The recordings are not part of this mod.
+
+Sound decoding: lewton (MIT or Apache-2.0), ogg (BSD-3-Clause),
+tinyvec (Zlib, Apache-2.0 or MIT), byteorder (Unlicense or MIT).

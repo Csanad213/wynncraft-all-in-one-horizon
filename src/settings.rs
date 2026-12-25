@@ -73,6 +73,8 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
     (
         "chat",
         &[
+            Toggle { key: "voices", default: false },
+            Range { key: "voice_volume", min: 0.0, max: 100.0, step: 5.0, default: 100.0 },
             Toggle { key: "message_sound", default: true },
             Toggle { key: "chat_places", default: true },
             Toggle { key: "mentions", default: true },
@@ -166,6 +168,7 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
             Key { id: SELECT_KEY, default: "key.keyboard.v" },
             Toggle { key: "item_guess", default: true },
             Toggle { key: "item_weights", default: false },
+            Toggle { key: "market_notes", default: true },
             Toggle { key: "pouch_sort", default: true },
             Toggle { key: "tooltip_fit", default: true },
             Toggle { key: "hide_technical", default: true },

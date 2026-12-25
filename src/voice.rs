@@ -1,0 +1,278 @@
+//! Plays the recorded voice of a line of dialogue, from the Voices of Wynn project's server.
+//! After Voices of Wynn (AGPL-3.0); the recordings are theirs and are only streamed.
+use lewton::inside_ogg::OggStreamReader;
+use mod_api::text::TextContent;
+use mod_api::{HttpOutcome, Text};
+use std::collections::HashMap;
+use std::io::Cursor;
+use std::sync::OnceLock;
+
+pub const FROM: &str = "https://audio.voicesofwynn.com/sounds/";
+/// A line is said once its text has stood still this long and come this often.
+const STILL: u64 = 250;
+const TIMES: u32 = 7;
+/// After this long without dialogue the same line may be said again.
+const FORGET: u64 = 3000;
+/// How much of a line tells it from all others, for the lines the table marks so.
+const EARLY: usize = 20;
+
+struct Lines {
+    whole: HashMap<u64, String>,
+    starts: HashMap<u64, String>,
+}
+
+fn lines() -> &'static Lines {
+    static LINES: OnceLock<Lines> = OnceLock::new();
+    LINES.get_or_init(|| {
+        let mut lines = Lines { whole: HashMap::new(), starts: HashMap::new() };
+        for (stem, list) in include!("table_voices.rs").lines().filter_map(|line| line.split_once('\t')) {
+            for entry in list.split(' ') {
+                let Some(at) = entry.find([':', '~']) else { continue };
+                let Ok(hash) = u64::from_str_radix(&entry[at + 1..], 16) else { continue };
+                let file = if at == 0 { stem.to_owned() } else { format!("{stem}-{}", &entry[..at]) };
+                let map = if entry.as_bytes()[at] == b':' { &mut lines.whole } else { &mut lines.starts };
+                map.insert(hash, file);
+            }
+        }
+        lines
+    })
+}
+
+/// A line as the project writes it in its index: what `URLEncoder` leaves, without its signs.
+fn key(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.trim().chars() {
+        match c {
+            '"' | '\'' | '‘' | '’' | '“' | '”' | '-' | '*' | '_' | ' ' => {}
+            c if c.is_ascii_alphanumeric() || c == '.' => out.push(c.to_ascii_lowercase()),
+            c => c.encode_utf8(&mut [0; 4]).bytes().for_each(|b| out.push_str(&format!("{b:02x}"))),
+        }
+    }
+    out
+}
+
+fn digest(key: &str) -> u64 {
+    let hash = key.bytes().fold(0xCBF2_9CE4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01B3));
+    (hash ^ hash >> 44) & ((1 << 44) - 1)
+}
+
+/// The recording of a finished line such as `Aledar: Hello!`.
+pub fn recording(line: &str) -> Option<&'static str> {
+    lines().whole.get(&digest(&key(line))).map(String::as_str)
+}
+
+fn recording_early(speaker: &str, body: &str) -> Option<&'static str> {
+    let body = key(body);
+    let start = (body.len() > EARLY).then(|| body.get(..EARLY)).flatten()?;
+    lines().starts.get(&digest(&format!("{}3a{start}", key(speaker)))).map(String::as_str)
+}
+
+/// The recording of a line of chat, such as `[2/5] Aledar: Hello!`.
+pub fn recording_in_chat(line: &str) -> Option<&'static str> {
+    let line = line.trim();
+    let said = line.strip_prefix('[').and_then(|rest| rest.split_once("] "));
+    match said {
+        Some((count, said)) if count.contains('/') && count.chars().all(|c| c.is_ascii_digit() || c == '/') => recording(said),
+        _ => None,
+    }
+}
+
+fn gather(text: &Text, font: &str, out: &mut Vec<String>) {
+    if text.style.font.as_deref().is_some_and(|own| own.contains(font)) {
+        // The words are the first child; what follows belongs to the next line of the box.
+        out.extend(text.children.first().map(Text::plain).or_else(|| match &text.content {
+            TextContent::Literal(own) if !own.is_empty() => Some(own.clone()),
+            _ => None,
+        }));
+        return;
+    }
+    text.children.iter().for_each(|child| gather(child, font, out));
+}
+
+/// The speaker and the words in the dialogue box.
+fn dialogue(text: &Text) -> (Option<String>, String) {
+    let mut found = Vec::new();
+    gather(text, "dialogue/text/wynncraft/body", &mut found);
+    let body: String = found.join(" ").chars().map(|c| if c > '\u{FF}' { ' ' } else { c }).collect();
+    let mut names = Vec::new();
+    gather(text, "dialogue/text/nameplate", &mut names);
+    let speaker = names.into_iter().next().map(|name| crate::feeds::clean(&name)).filter(|name| !name.is_empty());
+    (speaker, body.split_whitespace().collect::<Vec<_>>().join(" "))
+}
+
+struct Line {
+    speaker: Option<String>,
+    body: String,
+    since: u64,
+    times: u32,
+    done: bool,
+}
+
+impl Line {
+    fn whole(&self) -> String {
+        self.speaker.as_ref().map_or_else(|| self.body.clone(), |name| format!("{name}: {}", self.body))
+    }
+}
+
+/// Follows the dialogue box, whose text is typed out letter by letter.
+#[derive(Default)]
+pub struct Voice {
+    line: Option<Line>,
+    /// What was started before its line was finished.
+    early: Option<&'static str>,
+    last: String,
+    own: String,
+    heard: u64,
+    pub waiting: Option<u64>,
+}
+
+impl Voice {
+    /// The recording to play now, if the dialogue calls for one.
+    pub fn hear(&mut self, text: &Text, own: &str, now: u64) -> Option<&'static str> {
+        let (speaker, body) = dialogue(text);
+        if body.is_empty() {
+            let ended = self.finish();
+            self.line = None;
+            return ended;
+        }
+        if now > self.heard + FORGET {
+            self.last.clear();
+        }
+        self.heard = now;
+        if self.own != own {
+            self.own = own.to_owned();
+        }
+        self.read(speaker, body, now)
+    }
+
+    fn read(&mut self, speaker: Option<String>, body: String, now: u64) -> Option<&'static str> {
+        let bare = |text: &str| text.split_whitespace().collect::<String>();
+        let grows = self.line.as_ref().is_some_and(|old| bare(&body).starts_with(&bare(&old.body)) && (speaker.is_none() || speaker == old.speaker));
+        let mut ended = None;
+        match &mut self.line {
+            Some(old) if grows && old.body == body => old.times += 1,
+            Some(old) if grows => *old = Line { speaker: speaker.or(old.speaker.take()), body, since: now, times: 1, done: false },
+            _ => {
+                ended = self.finish();
+                self.line = Some(Line { speaker, body, since: now, times: 1, done: false });
+            }
+        }
+        let line = self.line.as_ref()?;
+        if self.early.is_none()
+            && !line.done
+            && let Some(file) = line.speaker.as_deref().and_then(|name| recording_early(name, &self.called(&line.body)))
+            && recording(&self.last) != Some(file)
+        {
+            self.early = Some(file);
+            return Some(file);
+        }
+        ended
+    }
+
+    pub fn tick(&mut self, now: u64) -> Option<&'static str> {
+        let line = self.line.as_ref()?;
+        if line.times >= TIMES && now >= line.since + STILL { self.finish() } else { None }
+    }
+
+    /// The recordings call every player "soldier". Only a finished name may be changed, or the line
+    /// would seem to be another one halfway through.
+    fn called(&self, text: &str) -> String {
+        if self.own.is_empty() { text.to_owned() } else { text.replace(&self.own, "soldier") }
+    }
+
+    fn finish(&mut self) -> Option<&'static str> {
+        let line = self.line.as_mut().filter(|line| !line.done)?;
+        line.done = true;
+        let whole = line.whole();
+        let whole = self.called(&whole);
+        let early = self.early.take();
+        if whole == self.last {
+            return None;
+        }
+        let file = recording(&whole);
+        self.last = whole;
+        file.filter(|file| Some(*file) != early)
+    }
+}
+
+pub struct Sound {
+    pub samples: Vec<i16>,
+    pub rate: u32,
+    pub channels: u16,
+}
+
+pub fn decoded(outcome: &HttpOutcome) -> Option<Sound> {
+    let HttpOutcome::Response { status: 200, body, .. } = outcome else { return None };
+    let mut reader = OggStreamReader::new(Cursor::new(body.as_slice())).ok()?;
+    let (rate, channels) = (reader.ident_hdr.audio_sample_rate, u16::from(reader.ident_hdr.audio_channels));
+    let mut samples = Vec::new();
+    while let Ok(Some(packet)) = reader.read_dec_packet_itl() {
+        samples.extend(packet);
+        if samples.len() > 20_000_000 {
+            break;
+        }
+    }
+    (!samples.is_empty() && (1..=2).contains(&channels)).then_some(Sound { samples, rate, channels })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mod_api::text::TextStyle;
+
+    const SAID: &str = "Oh, soldier, there seems to be an  Item Identifier here for you to identify that rare helmet.";
+
+    fn boxed(speaker: Option<&str>, body: &str) -> Text {
+        let part = |font: &str, words: &str| {
+            let mut style = TextStyle::default();
+            style.font = Some(format!("minecraft:hud/dialogue/text/{font}"));
+            Text::literal("").with_style(style).append(Text::literal(words)).append(Text::literal("not this"))
+        };
+        let all = Text::literal("");
+        let all = if let Some(name) = speaker { all.append(part("nameplate", name)) } else { all };
+        all.append(part("wynncraft/body_0", body))
+    }
+
+    #[test]
+    fn a_line_finds_its_recording_whatever_its_quotes() {
+        let line = format!("Aledar: Ha ha, very funny... {SAID}");
+        assert_eq!(recording(&line), Some("kingsrecruit-aledar-25"));
+        assert_eq!(recording(&line.replace("  ", " ").replace("Ha ha", "\"Ha ha\"")), Some("kingsrecruit-aledar-25"));
+        assert_eq!(recording_in_chat(&format!("[2/9] {line}")), Some("kingsrecruit-aledar-25"));
+        assert_eq!(recording_in_chat(&line), None);
+        assert_eq!(recording("Aledar: Nobody ever said this"), None);
+    }
+
+    #[test]
+    fn a_typed_line_is_said_once() {
+        let line = format!("Ha ha, very funny... {}", SAID.replace("soldier", "Bravo_1"));
+        let mut voice = Voice::default();
+        let mut said = Vec::new();
+        let mut now = 10_000;
+        for end in (1..line.len()).step_by(3).chain(std::iter::repeat_n(line.len(), 40)) {
+            now += 50;
+            said.extend(voice.hear(&boxed(Some("Aledar"), &line[..end]), "Bravo_1", now));
+            said.extend(voice.tick(now));
+        }
+        assert_eq!(said, ["kingsrecruit-aledar-25"]);
+        assert_eq!(voice.hear(&Text::literal("health bar"), "Bravo_1", now + 50), None);
+    }
+
+    #[test]
+    fn a_short_line_waits_until_it_is_whole() {
+        let mut voice = Voice::default();
+        let agh = boxed(Some("Caravan Driver"), "Agh!");
+        assert_eq!(voice.hear(&boxed(Some("Caravan Driver"), "Ag"), "", 9000), None);
+        for i in 0..7 {
+            assert_eq!(voice.hear(&agh, "", 9050 + i * 50), None);
+        }
+        assert_eq!(voice.tick(9100), None);
+        assert_eq!(voice.tick(9400), Some("kingsrecruit-caravandriver-1"));
+        assert_eq!(voice.tick(9500), None);
+    }
+
+    #[test]
+    fn only_a_sound_is_decoded() {
+        assert!(decoded(&HttpOutcome::Response { status: 200, body: b"<html>".to_vec() }).is_none());
+    }
+}

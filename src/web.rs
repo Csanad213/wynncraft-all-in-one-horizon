@@ -321,8 +321,12 @@ impl Web {
 
     /// Asks for something another part of the mod reads itself. Gives the token of its answer.
     pub fn send(&mut self, host: &mut dyn ClientHost, path: &str) -> Option<u64> {
+        self.fetch(host, &format!("{API}{path}"))
+    }
+
+    pub fn fetch(&mut self, host: &mut dyn ClientHost, url: &str) -> Option<u64> {
         self.asked += 1;
-        host.http_get(&format!("{API}{path}"), self.asked).ok().map(|_| self.asked)
+        host.http_get(url, self.asked).ok().map(|_| self.asked)
     }
 
     pub fn answer(&mut self, token: u64, outcome: &HttpOutcome) {

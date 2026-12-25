@@ -10,6 +10,7 @@ mod items;
 mod json;
 mod live;
 mod map;
+mod market;
 mod menu;
 mod mount;
 mod nbt;
@@ -25,6 +26,7 @@ mod tools;
 mod tooltip;
 mod tree;
 mod ui;
+mod voice;
 mod waypoints;
 mod web;
 mod words;
@@ -36,7 +38,7 @@ use menu::{Action, Lists, Menu, Tab};
 use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SoundRef, SoundSource,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -65,6 +67,7 @@ const GATHER: &str = "gathering.txt";
 const LOCKS: &str = "locked_slots.txt";
 const RAIDS: &str = "raids.tsv";
 const WORDS: &str = "words.tsv";
+const MARKET: &str = "market.tsv";
 const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -89,6 +92,10 @@ struct State {
     /// The tick the open menu was last looked at for the bank.
     looked: u32,
     raids: raid::Raids,
+    market: market::Market,
+    voice: voice::Voice,
+    /// The recording that is playing.
+    saying: Option<SoundRef>,
     channel: chat::Channel,
     words: words::Words,
     /// Asked for by a command: the chat closes first, then the menu can open.
@@ -153,6 +160,7 @@ impl Wynntils {
             state.files_read = true;
             state.waypoints = read(host, WAYPOINTS).map(|t| waypoints::load(&t)).unwrap_or_default();
             state.bag.load(&read(host, LOCKS).unwrap_or_default(), &read(host, FAVOURITES).unwrap_or_default());
+            state.market = market::Market::load(&read(host, MARKET).unwrap_or_default());
             state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
             state.raids.load(&read(host, RAIDS).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
@@ -591,6 +599,18 @@ fn tell(host: &mut dyn ClientHost, line: &str) {
     let _ = host.chat_line(Text::literal(line).with_style(style));
 }
 
+/// Fetches a recording; it plays when it is here, unless another line has come by then.
+fn ask_voice(host: &mut dyn ClientHost, state: &mut State, file: &str) {
+    hush(host, state);
+    state.voice.waiting = state.menu.web.fetch(host, &format!("{}{file}.ogg", voice::FROM));
+}
+
+fn hush(host: &dyn ClientHost, state: &mut State) {
+    if let Some(sound) = state.saying.take() {
+        sound.fade(host, 0.0, 3);
+    }
+}
+
 fn ping(host: &dyn ClientHost, setting: &str) {
     if on(host, setting) {
         host.play_local_sound(&SoundPlay::ui("minecraft:block.note_block.pling"), 0);
@@ -657,6 +677,11 @@ impl Hooks for Wynntils {
             state.price_asked = false;
         }
         state.asked |= chat::asks_for_words(&line);
+        if on(host, "voices")
+            && let Some(file) = voice::recording_in_chat(&line)
+        {
+            ask_voice(host, &mut state, file);
+        }
         if let Some(told) = state.raids.hear(&line, now).filter(|_| on(host, "raid_times")) {
             tell(host, &told);
         }
@@ -798,9 +823,17 @@ impl Hooks for Wynntils {
         Flow::Continue
     }
 
-    fn client_http_response(&self, _: &mut dyn ClientHost, event: &mut ClientHttpResponseEvent<'_>) {
+    fn client_http_response(&self, host: &mut dyn ClientHost, event: &mut ClientHttpResponseEvent<'_>) {
         let mut state = self.state();
-        if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
+        if state.voice.waiting == Some(event.token) {
+            state.voice.waiting = None;
+            if let Some(sound) = voice::decoded(event.outcome) {
+                hush(host, &mut state);
+                let mut how = SoundPlay::ui("wynntils_horizon:voice").with_volume(number(host, "voice_volume") as f32 / 100.0);
+                how.source = SoundSource::Voice;
+                state.saying = host.play_local_pcm(&how, &sound.samples, sound.rate, sound.channels, 0, 0);
+            }
+        } else if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
             state.menu.tools.trees.answer(event.token, web::parsed(event.outcome));
         } else {
             state.menu.web.answer(event.token, event.outcome);
@@ -850,6 +883,7 @@ impl Hooks for Wynntils {
             raids: old.raids,
             channel: old.channel,
             words: old.words,
+            market: old.market,
             menu,
             ..State::default()
         };
@@ -898,10 +932,22 @@ impl Hooks for Wynntils {
                 Vec::new()
             };
         }
+        if state.ticks % 100 == 0 && std::mem::take(&mut state.market.changed) {
+            write(host, MARKET, &state.market.save());
+        }
+        let allowed = state.on_wynncraft || testing(host);
+        if allowed && on(host, "voices") {
+            let shown = host.client_session().client_titles().and_then(|titles| titles.action_bar);
+            let (own, now) = (state.own.clone(), host.millis());
+            let shown = shown.unwrap_or_else(|| Text::literal(""));
+            let file = state.voice.hear(&shown, &own, now).or_else(|| state.voice.tick(now));
+            if let Some(file) = file {
+                ask_voice(host, &mut state, file);
+            }
+        }
         if !host.playing() {
             state.caster.abort();
         }
-        let allowed = state.on_wynncraft || testing(host);
         if allowed && host.playing() || host.mod_screen() == Some(MOD_ID) {
             self.menu_tick(host, &mut state);
         }
@@ -994,7 +1040,17 @@ impl Hooks for Wynntils {
                 && let Some(title) = event.screen.title
             {
                 let state = &mut *state;
-                state.menu.bank.see(host, &title.plain(), &state.bag.stacks(), &mut state.live);
+                let title = title.plain();
+                let stacks = state.bag.stacks();
+                if title.contains("\u{CFFE8}\u{E011}") {
+                    for stack in stacks.iter().flatten() {
+                        let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
+                        if let (Some(price), Some(name)) = (market::listed(&lore), stack.display_name_plain(host)) {
+                            state.market.saw(&name, price, market::today());
+                        }
+                    }
+                }
+                state.menu.bank.see(host, &title, &stacks, &mut state.live);
             }
         }
     }
@@ -1090,6 +1146,11 @@ impl Hooks for Wynntils {
         let colours: Vec<u32> = lines.iter().map(|(_, colour)| *colour).collect();
         let mut lines: Vec<Text> = lines.into_iter().map(|(line, _)| line).collect();
         tooltip::adorn(host, &name, &mut lines);
+        if on(host, "market_notes")
+            && let Some(note) = self.state().market.note(&name.plain(), market::today())
+        {
+            lines.push(tooltip::text(note, "#aaaaaa"));
+        }
         // Lines that weren't there keep their own colours.
         *event.lines = lines.into_iter().enumerate().map(|(i, line)| (line, colours.get(i).copied().unwrap_or(u32::MAX))).collect();
     }

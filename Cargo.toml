@@ -1,6 +1,6 @@
 [package]
 name = "mod-wynntils_horizon"
-version = "0.11.0"
+version = "0.12.0"
 edition = "2024"
 
 [dependencies]
@@ -8,6 +8,8 @@ edition = "2024"
 # launcher builds against its own copy of the same build). Any other registry dependency must be
 # pinned with `horizon-launcher native-lock .` before building.
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+# Decodes the voice recordings. It forbids unsafe code itself; byteorder, which it uses, has some.
+lewton = "=0.10.2"
 
 # The SDK build this mod is made for: `cargo horizon-mod update` moves it.
 [package.metadata.horizon]

@@ -17,7 +17,7 @@
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
-- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, tower pace and aura countdown
+- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.
 
@@ -57,7 +57,7 @@ Say one of the `/wynntils` lists again to take it back.
 
 ## Network
 
-The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
+The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; off by default) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
 ## Build
 
