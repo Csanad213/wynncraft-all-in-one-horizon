@@ -16,6 +16,7 @@ use std::sync::OnceLock;
 
 pub const LOCK_KEY: &str = "lock_slot";
 pub const FAVOURITE_KEY: &str = "favourite";
+pub const MARKET_KEY: &str = "market_search";
 const CONTROL: u32 = 2;
 const SHIFT: u32 = 1;
 const HOTBAR: std::ops::Range<usize> = 0..9;
@@ -42,6 +43,10 @@ pub struct Look {
     pub level: Option<u32>,
     pub durability: Option<(u32, u32)>,
     pub roll: Option<f32>,
+    /// How full a pouch is.
+    pub full: Option<f32>,
+    /// An unidentified mythic.
+    pub mythic: bool,
     /// Pouches and potions, whose right click does something useful even when locked.
     pub opens: bool,
     words: String,
@@ -103,6 +108,7 @@ pub fn look(id: &str, count: u32, name: &str, lore: &[String]) -> Look {
         look.text = Some((tier.to_owned(), GREEN));
         let amount = lore.first().map(|line| pouch(line)).unwrap_or_default();
         look.emeralds = amount;
+        look.full = pouch_holds(tier).map(|most| amount as f32 / most as f32);
         look.opens = true;
     } else if let (Some((element, _)), true) = (title.split_once(" Powder "), roman(last)) {
         let colour = match element {
@@ -151,6 +157,18 @@ fn pouch(line: &str) -> u32 {
     let plain = bare(line);
     let digits: String = plain.chars().take_while(|c| c.is_ascii_digit() || *c == ',').filter(|c| *c != ',').collect();
     digits.parse().unwrap_or(0)
+}
+
+/// How many emeralds a pouch of a tier takes.
+fn pouch_holds(tier: &str) -> Option<u32> {
+    const NUMERALS: [&str; 10] = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
+    let tier = 1 + NUMERALS.iter().position(|n| *n == tier)? as u32;
+    let rows = [54, 9, 27][tier as usize % 3];
+    Some(match tier {
+        7.. => (tier - 6) * 64 * 4096,
+        4.. => rows * 4096,
+        _ => rows * 64,
+    })
 }
 
 fn tool_tier(title: &str) -> Option<&str> {
@@ -241,6 +259,8 @@ pub struct Bag {
     mounts: Vec<mount::Plan>,
     /// Names on the shopping list.
     pub wanted: BTreeSet<String>,
+    /// A name to type for the trade market when it asks.
+    pub market: Option<String>,
     pub warning: Option<&'static str>,
 }
 
@@ -263,6 +283,7 @@ impl Default for Bag {
             craft: None,
             mounts: Vec::new(),
             wanted: BTreeSet::new(),
+            market: None,
             warning: None,
             search: Form::new(&[(40, "Search")]),
         }
@@ -476,6 +497,15 @@ impl Bag {
             if let Some(text) = corner {
                 draw.text(&text, [x + 17.0 - draw.text_width(&text), y + 9.0], WHITE, true);
             }
+            let wear = look.durability.filter(|(now, most)| now < most && on(host, "durability_bar"));
+            let bar = wear.map(|(now, most)| {
+                let share = now as f32 / most as f32;
+                (share, if share > 0.5 { GREEN } else if share > 0.2 { ORANGE } else { RED })
+            });
+            if let Some((share, rgb)) = bar.or(look.full.filter(|_| on(host, "pouch_bar")).map(|share| (share, GREEN))) {
+                draw.fill([x + 1.0, y + 14.0, 14.0, 2.0], 0xFF00_0000);
+                draw.fill([x + 1.0, y + 14.0, (14.0 * share.clamp(0.0, 1.0)).round(), 1.0], 0xFF00_0000 | rgb);
+            }
             if let Some((now, most)) = look.durability.filter(|(_, most)| *most > 0 && on(host, "durability_text")) {
                 let share = now as f32 / most as f32;
                 let rgb = if share > 0.5 { GREEN } else if share > 0.2 { ORANGE } else { RED };
@@ -615,6 +645,14 @@ impl Bag {
             }
             return true;
         }
+        if bound(MARKET_KEY) {
+            let name = hovered.and_then(|slot| self.look(slot)).map(|look| wanted_name(&look.name)).filter(|name| !name.is_empty());
+            if name.is_some() {
+                self.warning = Some("Now press Search in the trade market");
+                self.market = name;
+            }
+            return true;
+        }
         if game_key(host, "key.drop", key) {
             return hovered.is_some_and(|slot| self.locked(slot));
         }
@@ -672,6 +710,30 @@ impl Bag {
 }
 
 impl Bag {
+    /// The gear that is worn or held, as the build planner knows it.
+    pub fn worn(&self, host: &dyn ClientHost) -> Vec<&'static crate::gear::Gear> {
+        const ACCESSORIES: std::ops::Range<usize> = 9..13;
+        let slots = [EquipmentSlot::Head, EquipmentSlot::Chest, EquipmentSlot::Legs, EquipmentSlot::Feet, EquipmentSlot::MainHand];
+        let worn = slots.into_iter().filter_map(|slot| host.local_equipment(slot));
+        let accessories = host.local_inventory().unwrap_or_default().into_iter().take(ACCESSORIES.end).skip(ACCESSORIES.start).flatten();
+        worn.chain(accessories)
+            .filter_map(|stack| {
+                let name = items::clean(&bare(&stack.display_name_plain(host)?));
+                // Two items can share a name: the major ID in the text tells which one this is.
+                let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
+                let same = || crate::gear::all().iter().filter(|gear| gear.name == name);
+                let told = |gear: &&crate::gear::Gear| !gear.majors().is_empty() && lore.iter().any(|line| line.contains(gear.majors()));
+                same().find(told).or_else(|| same().find(|gear| gear.majors().is_empty()))
+            })
+            .collect()
+    }
+
+    /// The name of an unidentified mythic lying in the open menu.
+    pub fn mythic(&self) -> Option<&str> {
+        let slots = self.slots.iter().zip(&self.own).filter(|(_, own)| own.is_none());
+        slots.filter_map(|(slot, _)| slot.as_ref()).map(|(_, look)| look).find(|look| look.mythic).map(|look| look.name.as_str())
+    }
+
     /// The worn and picked items of the same kind as the one under the mouse.
     pub fn rivals(&self, host: &dyn ClientHost, stack: &ItemStack) -> Vec<Sheet> {
         const ACCESSORIES: std::ops::Range<usize> = 9..13;
@@ -699,6 +761,12 @@ impl Bag {
     }
 }
 
+/// An item's name as the trade market finds it.
+fn wanted_name(name: &str) -> String {
+    let name = name.strip_prefix("Unidentified ").unwrap_or(name);
+    name.split(" [").next().unwrap_or_default().trim().to_owned()
+}
+
 fn gear_kind(host: &dyn ClientHost, stack: &ItemStack) -> Option<&'static str> {
     items::kind(&stack.display_name_plain(host)?)
 }
@@ -710,7 +778,8 @@ fn game_key(host: &dyn ClientHost, mapping: &str, key: &str) -> bool {
 fn read(host: &dyn ClientHost, stack: &ItemStack) -> Look {
     let name = stack.display_name_plain(host).unwrap_or_default();
     let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
-    look(&stack.item().id(host), stack.count(), &name, &lore)
+    let coded = stack.display_name(host).map(|name| crate::styled::coded(&name)).unwrap_or_default();
+    Look { mythic: coded.contains("§5Unidentified "), ..look(&stack.item().id(host), stack.count(), &name, &lore) }
 }
 
 #[cfg(test)]

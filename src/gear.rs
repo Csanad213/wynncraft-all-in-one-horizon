@@ -1,4 +1,4 @@
-//! Every weapon, armour piece and accessory with its full stats, and what a set of them adds up
+//! Every weapon, armour piece, accessory and tome with its full stats, and what a set of them adds up
 //! to. The sums follow WynnExtras' build calculator (GPL-3.0).
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
@@ -83,6 +83,10 @@ impl Gear {
     pub fn is_weapon(&self) -> bool {
         self.speed().is_some()
     }
+    /// Tomes ask for no skill points and count before all other gear.
+    pub fn is_tome(&self) -> bool {
+        self.kind.ends_with("_tome")
+    }
     /// Skill points it gives.
     fn gives(&self) -> [i32; 5] {
         let mut out = [0; 5];
@@ -95,7 +99,7 @@ impl Gear {
     }
 
     pub fn lines(&self) -> Vec<String> {
-        let mut out = vec![format!("{} {}, level {}", self.tier, self.kind, self.level)];
+        let mut out = vec![format!("{} {}, level {}", self.tier, self.kind.replace('_', " "), self.level)];
         if let Some(speed) = self.speed() {
             out.push(format!("Attack speed: {}", SPEEDS[speed].0));
         }
@@ -192,10 +196,14 @@ fn least(worn: &[&Gear]) -> [i32; 5] {
             }
         }
     }
-    let items = worn.iter().filter(|g| !g.is_weapon()).map(|g| (*g, g.needs(), g.gives())).collect();
+    let mut given = [0; 5];
+    for tome in worn.iter().filter(|g| g.is_tome()) {
+        given = std::array::from_fn(|skill| given[skill] + tome.gives()[skill]);
+    }
+    let items = worn.iter().filter(|g| !g.is_weapon() && !g.is_tome()).map(|g| (*g, g.needs(), g.gives())).collect();
     let weapon = worn.iter().find(|g| g.is_weapon()).map_or([0; 5], |g| g.needs());
     let mut search = Search { items, weapon, best: None, seen: BTreeMap::new() };
-    search.step(0, [0; 5], [0; 5]);
+    search.step(0, given, [0; 5]);
     search.best.map_or([0; 5], |(_, spent)| spent)
 }
 

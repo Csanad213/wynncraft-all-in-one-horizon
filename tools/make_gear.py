@@ -22,7 +22,7 @@ def worst(value):
 items = json.load(open(sys.argv[1]) if len(sys.argv) > 1 else urllib.request.urlopen(URL))
 rows = set()
 for item in items:
-    if item["type"] not in ("weapon", "armour", "accessory"):
+    if item["type"] not in ("weapon", "armour", "accessory", "tome"):
         continue
     needs, base, ids = item.get("requirements") or {}, item.get("base") or {}, item.get("identifications") or {}
     hits = [base.get(f"base{element}Damage") for element in ("", *ELEMENTS)]
@@ -37,5 +37,5 @@ for item in items:
         ",".join(item.get("majorIds") or {}) if isinstance(item.get("majorIds"), (dict, list)) else "",
         ",".join(stats)]))
 out = pathlib.Path(__file__).resolve().parent.parent / "src" / "table_gear.rs"
-out.write_text('r##"' + "\n".join(sorted(rows, key=lambda r: r.split("\t")[0].encode())) + '\n"##\n')
+out.write_text('r##"' + "\n".join(sorted(rows, key=lambda r: (r.split("\t")[0].encode(), r))) + '\n"##\n')
 print(len(rows), "rows,", out.stat().st_size, "bytes")

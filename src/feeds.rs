@@ -47,6 +47,9 @@ pub fn gauge(coded: &str) -> Option<Gauge> {
     if line.contains("Lunatic +") && line.contains("Fanatic +") {
         return make("Mantra", &line, None, 0xFFF0_70A0);
     }
+    if line == "Forming a New Sun..." {
+        return make("New Sun", "", None, 0xFFE8_6030);
+    }
     let (name, colour) = GAUGES.iter().find(|(name, _)| line.starts_with(name))?;
     let value = line[name.len()..].trim_matches(|c: char| ": []".contains(c));
     if *name == "Mirror Image" {
@@ -474,9 +477,42 @@ pub fn price(text: &str) -> Option<u64> {
     (total >= 1.0 && total < 1e15).then_some(total as u64)
 }
 
+/// Token collectors, from the labels near the player: `Get [40 Rat Tails]` over `12/40`, one above
+/// the other. What is asked for, how many are in and how many it takes.
+pub fn tokens(labels: &[([f64; 3], String)]) -> Vec<(String, u32, u32)> {
+    const APART: f64 = 0.3;
+    const ABOVE: f64 = 3.0;
+    let mut out = Vec::new();
+    for (at, label) in labels {
+        let label = clean(label);
+        let Some(asked) = label.strip_prefix("Get [").and_then(|rest| rest.strip_suffix(']')) else { continue };
+        let what = asked.split_once(' ').filter(|(n, _)| n.parse::<u32>().is_ok()).map_or(asked, |(_, what)| what);
+        let mates = labels.iter().filter(|(other, _)| {
+            (other[0] - at[0]).abs() < APART && (other[2] - at[2]).abs() < APART && (other[1] - at[1]).abs() < ABOVE
+        });
+        let count = mates.into_iter().find_map(|(_, text)| {
+            let text = clean(text);
+            let (have, want) = text.split_once('/')?;
+            Some((have.trim().parse().ok()?, want.trim().parse().ok()?))
+        });
+        if let Some((have, want)) = count {
+            out.push((what.to_owned(), have, want));
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn token_collectors_are_read_from_two_labels() {
+        let labels = [([1.5, 64.0, 2.5], "Get [40 Rat Tails]"), ([1.5, 63.7, 2.5], "12/40"), ([9.5, 63.7, 2.5], "1/2"), ([5.0, 64.0, 2.5], "Get [Key]")];
+        assert_eq!(tokens(&labels.map(|(at, text)| (at, text.to_owned()))), [("Rat Tails".to_owned(), 12, 40)]);
+    }
 
     #[test]
     fn signs_in_two_halves_are_joined() {

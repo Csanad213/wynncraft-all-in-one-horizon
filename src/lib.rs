@@ -20,10 +20,12 @@ mod party;
 mod pose;
 mod quest;
 mod raid;
+mod rings;
 mod rules;
 mod scenery;
 mod settings;
 mod styled;
+mod talk;
 mod tetris;
 mod tools;
 mod tooltip;
@@ -48,7 +50,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -79,6 +81,9 @@ const WORDS: &str = "words.tsv";
 const MARKET: &str = "market.tsv";
 const LOOTRUNS: &str = "lootruns.tsv";
 const WARS: &str = "wars.txt";
+const CHESTS: &str = "chests.txt";
+/// How long the blue edge of a spell takes to fade.
+const EDGE: u64 = 600;
 const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -118,6 +123,21 @@ struct State {
     /// The recording that is playing.
     saying: Option<SoundRef>,
     channel: chat::Channel,
+    tabs: talk::Tabs,
+    /// Reaches to draw around the player.
+    rings: Vec<rings::Ring>,
+    /// How strong the edge of the last spell is, and when it was cast.
+    edge: Option<(f32, u64)>,
+    /// Token collectors nearby: what they take, how many they have and want.
+    tokens: Vec<(String, u32, u32)>,
+    /// Loot chests opened, and how many of them since the last mythic.
+    opened: [u32; 2],
+    /// The chest last counted, and whether its mythic was told.
+    counted: Option<([i32; 3], bool)>,
+    /// Lines to show in chat, from where chat can't be written.
+    told: Vec<String>,
+    /// What to type for the trade market once the chat can open, and until when.
+    typing: Option<(String, u32)>,
     words: words::Words,
     /// Asked for by a command: the chat closes first, then the menu can open.
     look_up: Option<web::Ask>,
@@ -185,6 +205,9 @@ impl Wynntils {
             state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
             state.lootrun.load(&read(host, LOOTRUNS).unwrap_or_default());
             state.wars = read(host, WARS).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect();
+            for (slot, n) in state.opened.iter_mut().zip(read(host, CHESTS).unwrap_or_default().split_whitespace()) {
+                *slot = n.parse().unwrap_or(0);
+            }
             state.raids.load(&read(host, RAIDS).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
             let resources = world::resources();
@@ -201,6 +224,24 @@ impl Wynntils {
                     act(host, state, Action::Edit(None, at.map(|v| v.floor() as i32)));
                 }
             }
+        }
+        for (key, id) in words::COMMAND_KEYS.iter().enumerate() {
+            if host.consume_click(MOD_ID, id) {
+                match state.words.command(key + 1).map(|command| format!("/{command}")) {
+                    Some(command) => drop(host.send_chat(&command)),
+                    None => tell(host, &format!("Set this key first: /wynntils key {} /<command>", key + 1)),
+                }
+            }
+        }
+        if host.consume_click(MOD_ID, settings::TAB_KEY) && on(host, "chat_tabs") {
+            let next = state.tabs.next();
+            open_tab(host, state, next);
+        }
+        if let Some((words, until)) = state.typing.take()
+            && host.open_chat(&words).is_err()
+            && until > state.ticks
+        {
+            state.typing = Some((words, until));
         }
         if host.consume_click(MOD_ID, settings::GUILD_KEY) {
             let _ = host.send_chat("/gu manage");
@@ -283,6 +324,13 @@ impl Wynntils {
         if let Some(warning) = state.bag.warning.take() {
             state.live.say(warning.to_owned(), now);
             tell(host, warning);
+        }
+        for line in std::mem::take(&mut state.told) {
+            tell(host, &line);
+        }
+        if state.ticks % 10 == 0 {
+            state.rings = if on(host, "rings") { rings::of(&state.bag.worn(host)) } else { Vec::new() };
+            state.tokens = if on(host, "tokens") { tokens(host) } else { Vec::new() };
         }
         if std::mem::take(&mut state.words.changed) {
             write(host, WORDS, &state.words.save());
@@ -389,6 +437,34 @@ impl Wynntils {
                 visibility: Visibility::Default,
             });
             state.unsaved = true;
+        }
+    }
+
+    /// Counts loot chests, and tells after how many a mythic lay in one.
+    fn count_chest(&self, host: &dyn ClientHost, event: &ScreenRenderPostEvent<'_>) {
+        if !event.screen.title.is_some_and(|title| title.plain().contains("Loot Chest")) || !on(host, "mythic_streak") {
+            return;
+        }
+        let Some(CrosshairTarget::Block { pos, .. }) = host.crosshair_target() else { return };
+        let at = [pos.x, pos.y, pos.z];
+        let mut state = self.state();
+        if !(state.on_wynncraft || testing(host)) {
+            return;
+        }
+        if state.counted.is_none_or(|(old, _)| old != at) {
+            state.counted = Some((at, false));
+            state.opened = state.opened.map(|n| n + 1);
+            write(host, CHESTS, &format!("{} {}", state.opened[0], state.opened[1]));
+        }
+        if state.counted == Some((at, false))
+            && let Some(name) = state.bag.mythic().map(str::to_owned)
+        {
+            let [all, dry] = state.opened;
+            state.counted = Some((at, true));
+            state.opened[1] = 0;
+            write(host, CHESTS, &format!("{all} 0"));
+            state.told.push(format!("{name}! Mythic in chest {all}, after {} without one", dry.saturating_sub(1)));
+            ping(host, "alert_sound");
         }
     }
 
@@ -641,6 +717,34 @@ fn held_durability(host: &dyn ClientHost) -> Option<(u32, u32)> {
     bag::look("", 1, "", &lore).durability
 }
 
+/// Shows only one kind of message, and talks there.
+fn open_tab(host: &mut dyn ClientHost, state: &mut State, tab: talk::Kind) {
+    let change = state.tabs.open(tab);
+    for tag in &change.remove {
+        host.chat_remove_tagged(tag);
+    }
+    for (tag, line) in change.add {
+        let _ = host.chat_line_tagged(&tag, line);
+    }
+    state.channel = match tab {
+        talk::Kind::Party => chat::Channel::Party,
+        talk::Kind::Guild => chat::Channel::Guild,
+        _ => chat::Channel::All,
+    };
+    let now = host.millis();
+    state.live.say(format!("Chat: {}", talk::name(tab)), now);
+}
+
+/// The token collectors nearby, read from the labels over them.
+fn tokens(host: &dyn ClientHost) -> Vec<(String, u32, u32)> {
+    const REACH: f64 = 12.0;
+    let Some((at, _)) = player(host) else { return Vec::new() };
+    let Some(level) = host.client_session().client_level() else { return Vec::new() };
+    let near = level.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH)).unwrap_or_default();
+    let labels = near.into_iter().filter_map(|entity| Some((entity.position(host)?, entity.name(host)?)));
+    feeds::tokens(&labels.collect::<Vec<_>>())
+}
+
 fn tell(host: &mut dyn ClientHost, line: &str) {
     let mut style = TextStyle::default();
     style.color = Some("gold".to_owned());
@@ -708,10 +812,24 @@ impl Hooks for Wynntils {
         }
         let message = event.message.plain();
         if event.overlay {
+            let before = state.bar.mana;
             state.bar = rules::parse_action_bar(&message);
+            if let (Some(before), Some(after)) = (before, state.bar.mana)
+                && let Some(strength) = live::edge(before, after)
+            {
+                state.edge = Some((strength, host.millis()));
+            }
             state.bar_age = 0;
             return Flow::Continue;
         }
+        match settings::chosen(host, "nicknames") {
+            0 => {}
+            how => drop(talk::reveal(event.message, how == 1)),
+        }
+        if on(host, "scripts") {
+            talk::translate(event.message);
+        }
+        let from = talk::kind(event.message);
         let leader = styled::leader(&styled::coded(event.message));
         let own = std::mem::take(&mut state.own);
         state.party.hear(&message, leader, &own);
@@ -724,7 +842,13 @@ impl Hooks for Wynntils {
         } else if line.contains("your chat input was canceled") {
             state.price_asked = false;
         }
-        state.asked |= chat::asks_for_words(&line);
+        let asks = chat::asks_for_words(&line);
+        state.asked |= asks;
+        if line.contains("Type the item name")
+            && let Some(name) = state.bag.market.take()
+        {
+            state.typing = Some((name, state.ticks + STALE_TICKS));
+        }
         if on(host, "voices")
             && let Some(file) = voice::recording_in_chat(&line)
         {
@@ -782,6 +906,11 @@ impl Hooks for Wynntils {
             *event.message = Text::literal("").append(Text::literal(format!("{time} ")).with_style(style)).append(said);
         }
         state.own = own;
+        if on(host, "chat_tabs") && !event.cancelled {
+            let (tag, shown) = state.tabs.keep(event.message.clone(), from, asks || line.trim().is_empty());
+            // The mod's own copy stands in for the line, as only its own lines can be taken away.
+            event.cancelled = !shown || host.chat_line_tagged(&tag, event.message.clone()).is_ok();
+        }
         Flow::Continue
     }
 
@@ -793,6 +922,12 @@ impl Hooks for Wynntils {
             && let Some(price) = feeds::price(event.message)
         {
             *event.message = price.to_string();
+        }
+        if (state.on_wynncraft || testing(host))
+            && on(host, "scripts")
+            && let Some(written) = talk::write(event.message)
+        {
+            *event.message = written;
         }
         if !std::mem::take(&mut state.asked)
             && (state.on_wynncraft || testing(host))
@@ -843,6 +978,11 @@ impl Hooks for Wynntils {
             return Flow::Continue;
         }
         if let Some(order) = event.command.strip_prefix(chat::COMMAND).filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+            if let Some(tab) = order.strip_prefix(" tab ").and_then(talk::named).filter(|_| on(host, "chat_tabs")) {
+                open_tab(host, &mut state, tab);
+                event.cancelled = true;
+                return Flow::Continue;
+            }
             if let Some(typed) = order.strip_prefix(" want ") {
                 state.menu.tools.load(host);
                 let answer = state.menu.tools.shop.order(typed).unwrap_or_else(|| "No item by that name".to_owned());
@@ -919,6 +1059,27 @@ impl Hooks for Wynntils {
         Flow::Continue
     }
 
+    fn render_worn_equipment(&self, host: &dyn ClientHost, event: &mut RenderWornEquipmentEvent<'_>) {
+        /// Wynncraft's hats are potions worn on the head.
+        const HAT: &str = "minecraft:potion";
+        let whose = settings::chosen(host, "hide_armour");
+        if whose == 0 || event.entity.kind != "minecraft:player" {
+            return;
+        }
+        let state = self.state();
+        let own = state.own_id == Some(event.entity.id);
+        if !(state.on_wynncraft || testing(host)) || whose == 1 && !own || whose == 2 && own {
+            return;
+        }
+        for slot in [EquipmentRenderSlot::Chest, EquipmentRenderSlot::Legs, EquipmentRenderSlot::Feet] {
+            event.equipment.hide(slot, EquipmentRenderPart::Base);
+        }
+        // Another player's hat can't be told from a helmet here, so their heads stay.
+        if own && host.local_equipment(EquipmentSlot::Head).is_some_and(|hat| hat.item().id(host) != HAT) {
+            event.equipment.hide(EquipmentRenderSlot::Head, EquipmentRenderPart::Base);
+        }
+    }
+
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
         if event.render.hand == Hand::Main
             && pose::moved(host)
@@ -978,7 +1139,15 @@ impl Hooks for Wynntils {
         let time = host.client_session().client_level().and_then(|level| level.day_time(host)).unwrap_or(6000);
         // Wrapped far apart, so the numbers stay exact and a jump is seen once in weeks.
         let seconds = (event.view.game_time.rem_euclid(24_000_000) as f64 + f64::from(event.view.partial_tick)) / 20.0;
-        let quads = scenery::quads(event.view.camera, time, seconds, shown);
+        let mut quads = scenery::quads(event.view.camera, time, seconds, shown);
+        let rings = self.state().rings.clone();
+        if !rings.is_empty()
+            && let Some(own) = host.local_player().map(|p| p.entity())
+            && let (Some(now), Some(before)) = (own.position(host), own.previous_position(host))
+        {
+            let part = f64::from(event.view.partial_tick);
+            quads.extend(rings::quads(std::array::from_fn(|i| before[i] + (now[i] - before[i]) * part), &rings));
+        }
         if !quads.is_empty() {
             let _ = event.draw.quads(&quads);
         }
@@ -1204,6 +1373,7 @@ impl Hooks for Wynntils {
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         self.mark_chest(host, event);
+        self.count_chest(host, event);
         self.with_menu(host, |state| {
             let Some((at, yaw)) = player(host) else { return };
             let markers = state.followed();
@@ -1385,6 +1555,20 @@ impl Hooks for Wynntils {
                 event.draw.text(&text, [4.0, y], 0xFFF0_D080, true);
                 y += 10.0;
             }
+        }
+        for (what, have, want) in &state.tokens {
+            let done = have >= want;
+            event.draw.text(&format!("{what}: {have}/{want}"), [4.0, y], if done { 0xFF80_FF80 } else { 0xFFFF_FF80 }, true);
+            y += 10.0;
+        }
+        if on(host, "chat_tabs") && state.tabs.tab != talk::Kind::All {
+            let [width, height] = event.draw.size();
+            let line = format!("Chat: {}", talk::name(state.tabs.tab));
+            let wide = event.draw.text_width(&line);
+            event.draw.text(&line, [width - wide - 4.0, height - 24.0], paint::GREY, true);
+        }
+        if let Some((strength, at)) = state.edge.filter(|(_, at)| at + EDGE > now && on(host, "cast_edge")) {
+            live::draw_edge(event.draw, 0x00_47C9, strength * (1.0 - (now - at) as f32 / EDGE as f32));
         }
         if on(host, "war_count") && !state.wars.is_empty() {
             let since = chat::unix().saturating_sub(WEEK);

@@ -16,6 +16,8 @@ Abundance	boots	rare	112	0,0,50,50,0	4800	0,-100,225,225,0			4		Healing Efficien
 Abyss-Imbued Leggings	leggings	legendary	100	40,0,40,0,40	3400	175,0,175,0,175			2		Air Damage %:20:20,Air Defence %:15:15,Earth Damage %:20:20,Earth Defence %:15:15,Life Steal:500:500,Main Attack Range %:30:30,Mana Steal:16:16,Damage:265:265,Defence:-30:-30,Dexterity:-30:-30,Water Damage %:20:20,Water Defence %:15:15
 Abyssal Amulet	necklace	legendary	72	0,0,0,0,0	0	0,30,0,30,0			0		Life Steal:29:124,Mana Steal:2:9,Poison:42:182,Max Mana:-13:-7
 Abyssal Demand	boots	unique	109	0,45,45,0,0	3100	-225,150,150,0,0			2		Elemental Defence %:-35:-19,Main Attack Range %:9:40,Mana Steal:4:16,Attack Speed:-8:-8,Dexterity:6:6,Intelligence:8:8,Thunder Spell Damage %:8:35,Water Spell Damage %:8:35
+Abyssal Tome of Combat Mastery II	weapon_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:4,Water Damage %:2:8
+Abyssal Tome of Combat Mastery III	weapon_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:5,Water Damage %:2:9
 Abyssal Walkers	boots	unique	71	0,25,0,25,0	1625	0,80,-100,80,-80			2		Earth Damage %:-10:-6,Fire Damage %:5:21,Life Steal:39:169,Poison:75:325,Dexterity:7:7,Thunder Damage %:5:23
 Abysso Galoshes	boots	legendary	60	0,0,0,0,0	1400	0,80,50,0,0			2		Earth Defence %:-45:-24,Health Regen %:-26:-14,Mana Steal:2:10,Dexterity:7:7,Intelligence:7:7,Spell Damage:30:130,Thunder Damage %:3:13,Water Damage %:3:13
 Abyssopelagic	dagger	legendary	110	0,0,70,0,0	0	0,0,0,0,0	0:0,0:0,0:0,180:400,0:0,0:0	3	5		Air Defence %:-39:-21,1st Spell Cost:-1:-4,3rd Spell Cost:-1:-4,Agility:-15:-15,Water Spell Damage:69:300,Walk Speed %:-32:-17,Weaken Enemy %:3:12
@@ -258,6 +260,7 @@ Armored Culottes	leggings	unique	8	0,0,0,0,0	28	0,0,0,0,0			0		Health Regen:3:3,
 Arrester Pot	helmet	rare	98	45,50,0,0,0	2600	100,150,0,0,0			2		Life Steal:120:520,Main Attack Range %:9:40,Mana Steal:4:18,Attack Speed:-8:-8,Thunder Defence %:14:60
 Arsene	leggings	fabled	112	65,0,0,0,65	4300	175,0,0,-150,175			2	Altruism	Earth Defence %:10:43,Healing Efficiency %:-32:-17,Life Steal:150:650,Main Attack Range %:5:23,Main Attack Damage:180:780,Walk Speed %:4:16
 Arsonist	wand	rare	118	0,0,0,95,0	0	0,0,0,0,0	50:60,0:0,0:0,0:0,60:70,0:0	5	2		Exploding %:3:13,Fire Damage %:5:20,Healing Efficiency %:-19:-10,Health Regen:-409:-220,Defence:10:10,Slow Enemy %:1:5,Weaken Enemy %:1:5
+Arsonist's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Defence:4:4
 Arterial Spray	dagger	rare	47	0,25,0,5,0	0	0,0,0,0,0	10:20,0:0,20:60,0:0,25:35,0:0	4	2		Combat Experience %:3:13,Fire Defence %:5:20,Mana Steal:2:8,Dexterity:10:10,Walk Speed %:2:10
 Artifice	chestplate	unique	35	0,20,0,0,0	200	-25,20,0,0,0			0		Earth Defence %:-12:-6,Mana Steal:1:5,Main Attack Damage:13:56,Thunder Damage %:3:13
 Artifice's Risk	wand	unique	102	0,35,35,35,0	0	0,0,0,0,0	0:0,0:0,0:40,5:35,10:30,0:0	6	3		Elemental Defence %:-32:-17,Health Regen:-346:-186,Loot Bonus %:5:23,1st Spell Cost:-1:-6,Spell Damage:51:220,Walk Speed %:6:26
@@ -278,6 +281,7 @@ Asphalt	relik	rare	77	32,0,0,32,0	0	0,0,0,0,0	0:0,87:88,0:0,0:0,87:88,0:0	5	3		A
 Asphyxia	leggings	legendary	90	0,75,0,0,0	2900	0,150,0,0,-200			3		Air Damage %:-65:-35,Agility:-13:-13,Dexterity:15:15,Main Attack Damage:143:620,Spell Damage:60:260,Thunder Damage %:9:39,Walk Speed %:-19:-10
 Assassin's Hood	helmet	unique	41	0,0,0,0,0	315	-10,0,0,0,0			1		Life Steal:8:33,Poison:17:72,Dexterity:4:4,Stealing %:2:7,Thunder Damage %:4:16
 Assimilation	leggings	unique	113	0,0,50,50,45	4225	0,0,250,250,250			10		Combat Experience %:5:22,Elemental Defence %:14:60,Exploding %:-18:-10,Health Regen:112:485,Mana Regen:5:23,Defence:10:10,Reflection %:6:26,Walk Speed %:-18:-10
+Assimilator's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Agility:1:1,Defence:1:1,Dexterity:1:1,Intelligence:1:1,Strength:1:1
 Assurance	spear	unique	53	20,0,0,15,0	0	0,0,0,0,0	40:52,30:38,0:0,0:0,30:38,0:0	2	2		Air Defence %:-19:-10,Earth Damage %:3:13,Fire Damage %:3:13,Main Attack Damage %:8:33,Main Attack Range %:7:30,Health:73:315,Walk Speed %:-13:-7
 Astatine	ring	rare	113	50,0,0,35,0	-425	85,0,0,0,0			0		Health Regen:-164:-88,Poison:338:1463,Damage:16:70,Defence:5:5,Thorns %:2:10
 Asterisk	wand	unique	53	0,20,0,0,20	0	0,0,0,0,0	11:15,0:0,11:15,0:0,0:0,11:15	5	2		Life Steal:21:91,Defence:-4:-4,Main Attack Damage:9:40,Strength:-4:-4,Spell Damage %:4:17,Walk Speed %:4:16
@@ -293,6 +297,7 @@ Ataraxy	ring	unique	93	30,0,30,0,0	0	25,25,0,0,0			0		3rd Spell Cost %:9:5,Mana 
 Atavistic	bracelet	fabled	60	0,0,40,35,0	325	0,0,0,30,0			0		Healing Efficiency %:2:10,Health Regen %:-13:-7,Health Regen:-73:-39,Spell Damage %:-8:-4,Water Damage %:3:13
 Athanasia	ring	fabled	80	0,0,0,55,0	725	0,0,50,30,50			0		4th Spell Cost %:-1:-6,Health Regen %:2:10,4th Spell Cost:-1:-1
 Atheist	leggings	unique	19	5,0,0,0,0	110	15,0,0,0,0			1		Earth Damage %:2:10,Earth Defence %:2:10,Knockback %:2:10,Strength:7:7
+Athletic Tome of Weapon Mastery III	weapon_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage:22:95
 Atlas	bracelet	rare	94	0,0,0,0,0	0	0,0,0,0,0			0		Life Steal:48:208,Mana Steal:2:8,Attack Speed:-10:-10
 Atoll	leggings	unique	66	0,0,20,20,0	1200	-70,-70,80,80,0			2		Earth Damage %:-23:-13,Fire Defence %:4:17,Health Regen:34:146,Defence:6:6,Max Mana:6:26,Spell Damage %:4:18,Water Defence %:4:18
 Atomizer	leggings	unique	102	0,0,0,0,60	4350	0,0,120,120,200			3		Elemental Defence %:8:35,Fire Defence %:9:40,Health Regen %:9:40,Jump Height %:1:1,Poison:743:3218,Agility:15:15,Thorns %:8:33,Water Defence %:9:40
@@ -331,8 +336,8 @@ Awakening	bow	unique	94	15,15,15,15,15	0	0,0,0,0,0	0:0,45:72,45:72,45:72,45:72,4
 Awesome Bandanna	helmet	rare	1	0,0,0,0,0	5	0,0,0,0,0			0		Agility:1:1,Defence:1:1,Dexterity:1:1,Intelligence:1:1,Strength:1:1
 Axiom	bow	fabled	92	0,85,0,0,0	0	0,0,0,0,0	590:640,0:0,210:1410,0:0,0:0,0:0	0	4	Reality Revision	Damage %:6:25,2nd Spell Cost:9:5,Attack Speed:-15:-15,Dexterity:15:15,Earth Main Attack Damage:-2414:-1300,Thunder Main Attack Damage:186:805
 Axion	helmet	rare	74	0,0,0,0,0	0	-35,-35,-35,-35,-35			5		Agility:3:3,Defence:3:3,Dexterity:3:3,Elemental Damage:45:195,Elemental Main Attack Damage:48:208,Intelligence:3:3,Strength:3:3
-Az	bow	mythic	98	0,80,0,0,0	0	0,0,0,0,0	120:190,0:0,1:265,0:0,0:0,0:0	4	5	Runic Symphony	1st Spell Cost %:-7:-30,3rd Spell Cost %:-7:-32,Combat Experience %:5:20,Fire Damage %:23:100,Defence:15:15,Intelligence:15:15,Water Damage %:23:100
 Az	bow	mythic	74	0,80,0,0,0	0	0,0,0,0,0	110:170,0:0,1:250,0:0,0:0,0:0	4	5		1st Spell Cost %:-7:-30,Combat Experience %:5:20,Fire Damage %:12:52,Defence:15:15,Intelligence:15:15,Water Damage %:12:52
+Az	bow	mythic	98	0,80,0,0,0	0	0,0,0,0,0	120:190,0:0,1:265,0:0,0:0,0:0	4	5	Runic Symphony	1st Spell Cost %:-7:-30,3rd Spell Cost %:-7:-32,Combat Experience %:5:20,Fire Damage %:23:100,Defence:15:15,Intelligence:15:15,Water Damage %:23:100
 Azar	bracelet	unique	2	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:1:5
 Azeotrope	ring	legendary	102	0,0,65,0,0	-400	0,0,60,0,0			0		2nd Spell Cost:-1:-6,Main Attack Damage:-117:-63,Spell Damage %:2:10
 Azimuth	spear	rare	66	40,0,0,0,45	0	0,0,0,0,0	40:40,20:60,0:0,0:0,0:0,0:80	4	2		Air Damage %:5:20,Earth Damage %:4:16,Agility:8:8,Main Attack Damage:26:111,Strength:7:7,Spell Damage %:-19:-10,Walk Speed %:5:22,Water Defence %:-19:-10
@@ -511,6 +516,9 @@ Bloodlust	boots	rare	87	45,45,0,0,0	2350	100,100,0,-100,-100			2		Health Regen %
 Bloodstone Crown	helmet	rare	110	0,0,40,55,0	4000	0,0,100,100,0			3		3rd Spell Cost %:-9:-40,Health Regen %:7:30,Life Steal:92:400,Intelligence:10:10,Spell Damage %:-23:-13
 Bloodthirst Bracelet	bracelet	rare	117	0,45,0,0,0	0	0,70,0,0,0			0		Health Regen:-208:-112,Life Steal:58:250,Loot Bonus %:3:13,Poison:388:1680,Dexterity:4:4
 Blooming Lily	dagger	unique	119	45,0,60,0,0	0	0,0,0,0,0	0:0,5:180,0:0,5:180,0:0,0:0	3	3		Elemental Damage %:9:39,1st Spell Cost:-2:-8,2nd Spell Cost:-3:-12,3rd Spell Cost:-2:-9,4th Spell Cost:-2:-8
+Blooming Tome of Defensive Mastery I	armour_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Earth Defence %:2:8,Health:50:215
+Blooming Tome of Defensive Mastery II	armour_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Earth Defence %:2:10,Health:80:345
+Blooming Tome of Defensive Mastery III	armour_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Earth Defence %:3:12,Health:90:390
 Blossom	wand	legendary	33	30,0,10,0,0	0	0,0,0,0,0	0:0,40:45,0:0,0:0,0:0,0:0	3	2		Earth Spell Damage %:6:26,Fire Defence %:-26:-14,Health Regen:8:36,Mana Regen:2:8,Intelligence:7:7,Walk Speed %:-13:-7
 Blossom Haze	dagger	fabled	87	65,0,0,0,0	0	0,0,0,0,0	80:100,145:185,0:0,0:0,0:0,0:0	4	2	Cherry Bombs	Air Damage %:8:33,Earth Damage %:8:33,Mana Steal:2:10,4th Spell Cost:-1:-6,Attack Speed:-1:-1,Water Defence %:9:39
 Bloudil	boots	rare	65	0,0,0,0,0	1380	0,0,0,0,0			2		Combat Experience %:4:18,Agility:5:5,Sprint %:6:26,Sprint Regen %:6:26,Walk Speed %:4:18
@@ -645,6 +653,7 @@ Brown Wynnter Sweater	chestplate	unique	1	0,0,0,0,0	25	3,0,0,0,0			0
 Brushfire	wand	rare	112	40,0,0,50,0	0	0,0,0,0,0	10:10,90:120,0:0,0:0,0:0,0:0	6	0		3rd Spell Cost %:-10:-10,Healing Efficiency %:-10:-10,Health Regen %:-30:-30,Fire Spell Damage:400:400,Walk Speed %:30:30
 Brutality	relik	legendary	103	45,0,0,60,0	0	0,0,0,0,0	250:450,350:650,0:0,0:0,450:950,0:0	0	3		Exploding %:24:104,Health Regen:-455:-245,Life Steal:-650:-350,Main Attack Damage %:18:78,Agility:-40:-40,Walk Speed %:-26:-14
 Brute	leggings	rare	105	45,0,0,55,0	4300	180,0,-200,220,0			3		Knockback %:9:40,Main Attack Damage %:7:30,Earth Main Attack Damage:150:650,Intelligence:-10:-10,Spell Damage:-201:-108,Strength:15:15
+Brute's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Strength:4:4
 Bubble	ring	rare	72	0,0,0,0,0	0	0,0,50,0,0			0		Max Mana:4:16,Spell Damage %:2:8
 Bubblestream	relik	rare	117	0,0,35,0,55	0	0,0,0,0,0	0:0,0:0,0:0,70:150,0:0,60:160	5	3		Jump Height %:1:4,Knockback %:23:100,Mana Steal:3:13,2nd Spell Cost:-2:-10,Agility:10:10,Slow Enemy %:3:12
 Bubbline	boots	unique	81	0,0,40,0,0	1875	0,-90,140,0,0			3		Main Attack Damage %:-19:-10,Mana Regen:4:16,Intelligence:8:8,Max Mana:6:26,Water Spell Damage:32:137,Reflection %:9:39,Water Defence %:5:20
@@ -742,8 +751,8 @@ Carvel's Sight	bow	rare	16	0,0,8,0,0	0	0,0,0,0,0	20:27,0:0,0:0,8:12,0:0,0:0	3	1	
 Cascade	wand	legendary	98	25,25,25,25,25	0	0,0,0,0,0	18:30,15:26,15:26,15:26,15:26,15:26	5	3		Exploding %:9:39,Mana Regen:4:16,Agility:-6:-6,Defence:-6:-6,Dexterity:-6:-6,Intelligence:-6:-6,Main Attack Damage:105:455,Strength:-6:-6,Spell Damage %:9:39,Walk Speed %:9:39
 Cassiterite	boots	unique	71	30,0,0,30,0	1500	50,0,0,50,0			2		Combat Experience %:3:13,Earth Defence %:3:13,Fire Defence %:3:13,Health Regen:38:164,Main Attack Damage %:5:20,Main Attack Damage:45:195
 Catabolysis	chestplate	fabled	119	70,0,0,35,0	4600	0,0,-200,0,-200			2	Last Resort	Health Regen %:-78:-42,Attack Speed:-20:-20,Earth Main Attack Damage:692:3000,Fire Spell Damage:60:260,Sprint %:-31:-17
-Cataclysm	dagger	mythic	96	0,120,0,0,0	0	0,0,0,0,0	25:110,0:0,45:240,0:0,0:0,0:0	6	3		1st Spell Cost:-1:-5,Dexterity:20:20,Health:-7800:-4200,Stealing %:2:7,Thorns %:6:27,Thunder Damage %:5:22
 Cataclysm	dagger	mythic	113	0,120,0,0,0	0	0,0,0,0,0	25:120,0:0,45:260,0:0,0:0,0:0	6	3		1st Spell Cost:-1:-5,3rd Spell Cost:-1:-5,Dexterity:30:30,Health:-7800:-4200,Stealing %:2:7,Thorns %:12:52,Thunder Damage %:9:40
+Cataclysm	dagger	mythic	96	0,120,0,0,0	0	0,0,0,0,0	25:110,0:0,45:240,0:0,0:0,0:0	6	3		1st Spell Cost:-1:-5,Dexterity:20:20,Health:-7800:-4200,Stealing %:2:7,Thorns %:6:27,Thunder Damage %:5:22
 Catamaran	spear	fabled	51	0,0,40,0,40	0	0,0,0,0,0	0:10,0:0,0:0,20:30,0:0,20:30	6	1	Rally	Healing Efficiency %:-19:-10,Agility:5:5,Health:-299:-161,Water Spell Damage:26:111,Sprint %:-19:-10,Walk Speed %:5:20
 Cataract	dagger	unique	93	0,0,50,0,0	0	0,0,0,0,0	0:0,0:0,0:0,0:1920,0:0,0:0	0	2		Life Steal:-455:-245,Mana Steal:4:16,Intelligence:10:10,Spell Damage %:9:40,Thunder Defence %:-39:-21,Weaken Enemy %:2:8
 Catastrophe Striders	leggings	unique	104	40,40,35,35,0	3565	140,140,120,120,-200			3		Damage %:6:26,Earth Defence %:6:27,Exploding %:9:39,Life Steal:81:350,Mana Steal:3:14,Agility:-20:-20,Thunder Damage %:3:14,Walk Speed %:-26:-14
@@ -903,6 +912,9 @@ Cloud Guards	leggings	unique	49	0,0,0,0,26	550	0,0,0,0,30			2		2nd Spell Cost %:
 Cloud Nine	spear	rare	91	0,40,40,0,0	0	0,0,0,0,0	5:30,0:0,50:80,30:100,0:0,10:10	4	3		Elemental Defence %:5:20,Fire Damage %:-52:-28,Jump Height %:1:3,Main Attack Damage %:-32:-17,Dexterity:8:8,Intelligence:8:8,Reflection %:6:26,Thunder Defence %:3:13,Water Defence %:3:13
 Cloudbreaker	spear	unique	77	0,25,0,0,25	0	0,0,0,0,0	30:65,0:0,35:52,0:0,0:0,45:65	3	3		3rd Spell Cost %:-4:-16,Air Damage %:6:26,Earth Defence %:-26:-14,Agility:7:7,Dexterity:7:7,Thunder Damage %:6:26,Walk Speed %:6:26
 Cloudburst	leggings	legendary	19	0,0,0,0,10	80	0,0,0,0,10			0		Air Damage %:5:20,Main Attack Damage:9:39,Walk Speed %:4:16
+Clouded Tome of Defensive Mastery I	armour_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Air Defence %:2:8,Health:50:215
+Clouded Tome of Defensive Mastery II	armour_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Air Defence %:2:10,Health:80:345
+Clouded Tome of Defensive Mastery III	armour_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Air Defence %:3:12,Health:90:390
 Cloudwalkers	boots	unique	94	0,0,0,0,50	0	0,0,0,0,100			3		Air Damage %:30:30,Air Defence %:20:20,Combat Experience %:10:10,1st Spell Cost:-3:-3,Spell Damage %:40:40,Sprint %:15:15,Walk Speed %:30:30
 Cloudy Diamond Boots	boots	normal	90	0,0,0,0,0	1985	0,0,0,0,0			3		
 Cloudy Diamond Chestplate	chestplate	normal	92	0,0,0,0,0	2100	0,0,0,0,0			3		
@@ -1022,6 +1034,9 @@ Cotton Swab	relik	unique	83	0,0,0,0,40	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,130:138	6
 Countdown	dagger	rare	84	20,20,20,20,20	0	0,0,0,0,0	20:52,20:52,0:72,10:62,10:62,0:72	4	2		Elemental Damage %:6:25,Health Regen %:-26:-14,Health Regen:-437:-235,Mana Steal:3:12,Elemental Damage:50:215,Walk Speed %:6:26
 Counterbias	leggings	unique	116	0,0,55,0,0	3500	0,0,200,0,0			3		Mana Regen:-6:-6,Mana Steal:-6:-6,Neutral Spell Damage %:30:30,4th Spell Cost:-4:-4,Intelligence:8:8,Spell Damage %:30:30
 Counterfeit Coronet	helmet	unique	120	0,0,0,50,0	4850	0,0,-150,250,0			3		Elemental Damage %:5:22,Health Regen:97:419,Life Steal:104:449,Intelligence:-10:-10,Stealing %:2:8
+Courageous Tome of Defensive Mastery I	armour_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Fire Defence %:2:8,Health:50:215
+Courageous Tome of Defensive Mastery II	armour_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Fire Defence %:2:10,Health:80:345
+Courageous Tome of Defensive Mastery III	armour_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Fire Defence %:3:12,Health:90:390
 Courser	bow	unique	70	0,15,0,0,0	0	0,0,0,0,0	80:130,0:0,10:100,0:0,0:0,0:0	4	3		Elemental Defence %:-20:-20,Mana Steal:8:8,Attack Speed:1:1,Dexterity:5:5,Thorns %:25:25,Thunder Damage %:25:25
 Coursing Mail	chestplate	unique	68	0,25,0,0,0	1250	-60,0,-60,0,0			0		Earth Damage %:-9:-5,Exploding %:5:23,Life Steal:30:130,Dexterity:7:7,Main Attack Damage:42:182,Thunder Damage %:4:17,Water Damage %:-9:-5
 Couteau	dagger	unique	56	0,0,0,0,0	0	0,0,0,0,0	66:70,0:0,0:0,0:0,0:0,0:0	6	0		Main Attack Damage %:6:26,Main Attack Range %:-52:-28,Dexterity:8:8,Main Attack Damage:15:65,Strength:8:8,Spell Damage %:-26:-14
@@ -1112,6 +1127,8 @@ Cyclo	boots	legendary	21	0,4,0,0,8	100	0,0,0,0,0			1		Agility:8:8,Dexterity:4:4,
 Cyclone	wand	unique	100	0,0,0,45,30	0	0,0,0,0,0	10:45,0:0,0:0,0:0,0:0,30:99	5	3		Air Defence %:2:10,Fire Damage %:9:39,Fire Defence %:8:33,Health Regen:-255:-137,Knockback %:8:33,Agility:10:10,Main Attack Damage:92:400,Walk Speed %:8:33
 Cyclone Beater	spear	unique	40	0,0,0,0,25	0	0,0,0,0,0	5:15,0:0,0:0,0:0,0:0,25:35	4	2		1st Spell Cost %:-5:-21,Health Regen %:-25:-13,Agility:7:7,Walk Speed %:3:14
 Cyclone Burst	relik	unique	110	0,0,0,0,50	0	0,0,0,0,0	350:500,0:0,0:0,0:0,0:0,450:1000	0	3		3rd Spell Cost %:36:20,Air Damage %:9:40,Jump Height %:1:4,Agility:10:10,Main Attack Damage:231:1000,Slow Enemy %:3:13
+Cyclonic Tome of Combat Mastery II	weapon_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Air Damage %:2:8,Damage %:1:4
+Cyclonic Tome of Combat Mastery III	weapon_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Air Damage %:2:9,Damage %:1:5
 Cyclops' Spear	spear	rare	24	0,0,10,0,0	0	0,0,0,0,0	18:20,0:0,0:0,14:18,0:0,0:0	3	1		Health Regen %:-10:-6,Mana Regen:2:8,Intelligence:7:7,Spell Damage:8:35,Spell Damage %:3:13
 Cypress	dagger	rare	35	18,0,18,0,0	0	0,0,0,0,0	28:38,16:50,0:0,9:57,0:0,0:0	2	2		Air Defence %:-25:-13,Earth Damage %:2:10,Health Regen:8:33,Mana Regen:2:8,Intelligence:4:4,Max Mana:7:30,Strength:4:4,Water Damage %:2:10
 Cypress Amber	helmet	fabled	96	0,80,0,0,0	3075	-150,100,0,0,0			2	Perilous Flare	Exploding %:12:52,Fire Defence %:11:46,Knockback %:-96:-52,Life Steal:66:286,Dexterity:5:5,Thunder Main Attack Damage:128:555,Walk Speed %:5:20
@@ -1335,8 +1352,8 @@ Divergence	spear	legendary	105	70,0,0,0,0	0	0,0,0,0,0	0:30,0:400,0:0,0:0,0:0,0:0
 Diverted Loyalty	chestplate	rare	106	45,0,40,50,0	4500	125,0,125,125,0			3		2nd Spell Cost %:52:28,Combat Experience %:5:20,Health Regen %:4:18,Health Regen:108:468,Defence:8:8,Earth Spell Damage:46:200,Spell Damage %:6:26
 Divine Grace	leggings	unique	116	0,0,50,0,50	3500	0,0,130,0,170			2		Air Spell Damage %:8:35,Life Steal:-400:-216,Mana Regen:2:10,Agility:5:5,Intelligence:7:7,Walk Speed %:5:20,Water Spell Damage %:8:35
 Division	spear	unique	40	0,20,0,0,0	0	0,0,0,0,0	0:0,0:0,100:200,0:0,0:0,0:0	1	2		1st Spell Cost:-1:-3,3rd Spell Cost:-1:-3,Dexterity:8:8,Health:-130:-70,Max Mana:-18:-10
-Divzer	bow	mythic	97	0,115,0,0,0	0	0,0,0,0,0	23:24,0:0,199:199,0:0,0:0,0:0	6	3		Fire Damage %:-715:-385,Life Steal:274:1186,Mana Steal:6:26,Agility:-550:-550,Attack Speed:1:1,Defence:-73:-73,Dexterity:37:37,Main Attack Damage:161:697,Spell Damage:76:329,Water Damage %:-715:-385
 Divzer	bow	mythic	111	0,115,0,0,0	0	0,0,0,0,0	23:24,0:0,214:214,0:0,0:0,0:0	6	3	Phase Vector	Fire Damage %:-715:-385,Life Steal:300:1300,Mana Steal:7:31,Agility:-550:-550,Attack Speed:1:1,Defence:-73:-73,Dexterity:37:37,Main Attack Damage:195:845,Spell Damage:91:395,Water Damage %:-715:-385
+Divzer	bow	mythic	97	0,115,0,0,0	0	0,0,0,0,0	23:24,0:0,199:199,0:0,0:0,0:0	6	3		Fire Damage %:-715:-385,Life Steal:274:1186,Mana Steal:6:26,Agility:-550:-550,Attack Speed:1:1,Defence:-73:-73,Dexterity:37:37,Main Attack Damage:161:697,Spell Damage:76:329,Water Damage %:-715:-385
 Dizzy Spell	leggings	legendary	88	50,0,0,0,50	2750	120,-120,0,-120,120			0		Life Steal:75:325,Main Attack Range %:8:35,Mana Regen:-10:-6,Mana Steal:4:18,Agility:9:9,Main Attack Damage:137:595,Strength:9:9,Walk Speed %:5:21
 Djinni	bow	rare	89	0,0,0,40,35	0	0,0,0,0,0	0:0,0:0,0:0,0:0,140:170,160:300	2	2		Fire Damage %:8:33,Health Regen %:3:12,Health Regen:80:346,Loot Bonus %:5:20,Main Attack Damage %:-39:-21,Spell Damage %:5:21
 Dodegar's Ultimate Weapon	dagger	legendary	75	0,0,0,0,0	0	0,0,0,0,0	1:3,0:0,0:0,0:0,0:0,0:0	4	0		
@@ -1374,6 +1391,8 @@ Dragon's Breath	helmet	rare	108	0,0,0,75,0	4300	0,0,-100,225,0			2		Exploding %:
 Dragon's Eye Bracelet	bracelet	fabled	60	0,0,0,40,0	0	0,0,0,25,0			0		Combat Experience %:3:13,Exploding %:2:7,Fire Damage %:3:12,3rd Spell Cost:-1:-3,Water Defence %:-10:-6
 Dragon's Roar	spear	unique	65	0,0,0,40,0	0	0,0,0,0,0	80:120,0:0,0:0,0:0,160:240,0:0	1	2		4th Spell Cost %:-7:-30,Fire Defence %:7:30,Health Regen:29:126,Defence:10:10,Health:144:625
 Dragon's Tear	ring	rare	107	0,0,30,40,0	0	0,0,40,40,0			0		Combat Experience %:4:18,Elemental Defence %:3:13,Health Regen:55:238,Mana Regen:2:10
+Dragon's Tome of Mysticism II	mysticism_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		3rd Spell Cost %:-1:-5
+Dragon's Tome of Mysticism III	mysticism_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		3rd Spell Cost %:-1:-6
 Dragon's Tongue	spear	legendary	74	0,0,55,55,0	0	0,0,0,0,0	70:110,0:0,0:0,70:110,70:110,0:0	2	2		Damage %:-32:-17,Earth Damage %:-26:-14,Health Regen %:5:23,Health Regen:67:291,Mana Regen:4:16,Defence:10:10,Intelligence:10:10,Thunder Damage %:-26:-14
 Dragonspit	bow	rare	82	0,0,0,45,0	0	0,0,0,0,0	40:50,0:0,0:0,0:0,90:160,0:0	5	2		Exploding %:30:30,Life Steal:335:335,Defence:5:5,Fire Damage:165:165,Health:1200:1200
 Dragster	leggings	rare	60	0,0,0,0,45	900	0,0,0,-50,40			2		Air Damage %:15:15,Air Defence %:15:15,Fire Defence %:-10:-10,Agility:3:3,Defence:-6:-6,Main Attack Damage:180:180,Walk Speed %:20:20
@@ -1450,8 +1469,8 @@ Earth Drift	spear	unique	95	40,0,0,0,30	0	0,0,0,0,0	0:0,32:50,0:0,0:0,0:0,70:101
 Earth Relic Boots	boots	rare	25	15,0,0,0,0	150	4,0,0,0,0			2		Earth Damage %:2:10,Earth Defence %:2:8,Strength:4:4
 Earth Relic Bow	bow	rare	50	20,0,0,0,0	0	0,0,0,0,0	150:200,150:200,0:0,0:0,0:0,0:0	1	3		Combat Experience %:5:20,Earth Damage %:6:26,Earth Defence %:3:13,Exploding %:6:26,Loot Bonus %:5:20,Main Attack Damage %:6:26,Strength:7:7
 Earth Relic Chestplate	chestplate	rare	35	27,0,0,0,0	285	12,0,0,0,0			2		Earth Damage %:4:16,Earth Defence %:3:13,Strength:7:7
-Earth Relic Daggers	dagger	rare	65	30,0,0,0,0	0	0,0,0,0,0	200:286,200:286,0:0,0:0,0:0,0:0	1	3		Combat Experience %:5:20,Earth Damage %:6:26,Earth Defence %:3:13,Exploding %:6:26,Loot Bonus %:5:20,Main Attack Damage %:6:26,Strength:7:7
 Earth Relic Daggers	dagger	rare	65	25,0,0,0,0	0	0,0,0,0,0	200:286,200:286,0:0,0:0,0:0,0:0	1	3		Combat Experience %:5:20,Earth Damage %:6:26,Earth Defence %:3:13,Exploding %:6:26,Loot Bonus %:5:20,Main Attack Damage %:6:26,Strength:7:7
+Earth Relic Daggers	dagger	rare	65	30,0,0,0,0	0	0,0,0,0,0	200:286,200:286,0:0,0:0,0:0,0:0	1	3		Combat Experience %:5:20,Earth Damage %:6:26,Earth Defence %:3:13,Exploding %:6:26,Loot Bonus %:5:20,Main Attack Damage %:6:26,Strength:7:7
 Earth Relic Helmet	helmet	rare	30	21,0,0,0,0	212	8,0,0,0,0			2		Earth Damage %:3:13,Earth Defence %:2:10,Strength:5:5
 Earth Relic Leggings	leggings	rare	40	42,0,0,0,0	375	16,0,0,0,0			2		Earth Damage %:4:18,Earth Defence %:4:16,Strength:8:8
 Earth Relic Relik	relik	rare	45	15,0,0,0,0	0	0,0,0,0,0	125:185,125:185,0:0,0:0,0:0,0:0	1	3		Combat Experience %:5:20,Earth Damage %:6:26,Earth Defence %:3:13,Exploding %:6:26,Loot Bonus %:5:20,Main Attack Damage %:6:26,Strength:5:5
@@ -1585,12 +1604,15 @@ Entanglement	leggings	rare	89	0,50,45,0,0	2400	0,70,70,0,-100			2		Mana Regen:-8
 Entozoon Maw	spear	legendary	114	60,50,0,0,0	0	0,0,0,0,0	125:175,250:250,250:250,0:0,0:0,0:0	1	2		Earth Spell Damage %:9:40,Life Steal:167:725,2nd Spell Cost:52:28,Agility:-25:-25,Health:542:2350,Slow Enemy %:2:10,Thunder Spell Damage %:9:40,Walk Speed %:-26:-14
 Enzan's Lucky Charm	bracelet	rare	3	0,0,0,0,0	0	0,0,0,0,0			0		Combat Experience %:2:8,Stealing %:1:1
 Ephedra	ring	unique	106	0,0,0,0,50	0	0,0,0,0,40			0		Combat Experience %:8:8,2nd Spell Cost:-3:-3,Air Damage:70:70,Sprint Regen %:10:10,Walk Speed %:8:8
+Ephemeral Tome of Mysticism I	mysticism_tome	fabled	70	0,0,0,0,0	0	0,0,0,0,0			0		Mana Regen:1:3
+Ephemeral Tome of Mysticism II	mysticism_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Mana Regen:1:4
+Ephemeral Tome of Mysticism III	mysticism_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Mana Regen:1:5
 Ephemeris	boots	legendary	96	0,60,50,0,60	3200	0,80,80,0,80			3		1st Spell Cost %:-7:-30,Earth Defence %:-52:-28,Elemental Spell Damage %:9:40,Health Regen:-455:-245,Strength:-10:-10,Walk Speed %:7:30
 Epicenter	spear	unique	108	60,0,0,0,0	0	0,0,0,0,0	31:50,210:250,0:0,0:0,0:0,0:0	2	3		1st Spell Cost %:-6:-26,Earth Damage %:6:26,Exploding %:8:33,Strength:15:15,Slow Enemy %:3:12,Walk Speed %:-26:-14
 Epilogue	boots	legendary	89	30,20,30,25,25	3200	100,50,100,75,75			3		Health Regen:280:280,Mana Regen:15:15,Elemental Damage:200:200,Sprint Regen %:15:15,Walk Speed %:15:15
 Episode	relik	fabled	120	0,74,0,0,0	0	0,0,0,0,0	0:0,0:0,0:3400,0:0,0:0,0:0	0	2	Self-sufficient	Life Steal:-1299:-699,2nd Spell Cost:-2:-9,Attack Speed:-13:-13,Dexterity:4:4,Reflection %:10:44,Spell Damage %:-48:-26,Thunder Main Attack Damage %:23:99
-Epoch	bow	mythic	114	0,70,0,0,70	0	0,0,0,0,0	520:660,0:0,510:620,0:0,0:0,530:600	0	3		Life Steal:277:1200,Main Attack Range %:9:40,Mana Steal:-8:-4,1st Spell Cost:-1:-6,4th Spell Cost:-1:-6,Main Attack Damage:231:1000,Spell Damage %:15:65,Sprint %:21:91,Walk Speed %:-26:-14
 Epoch	bow	mythic	102	0,70,0,0,70	0	0,0,0,0,0	450:620,0:0,440:600,0:0,0:0,480:560	0	3		Life Steal:233:1008,Mana Steal:-8:-4,1st Spell Cost:-1:-5,4th Spell Cost:-1:-5,Main Attack Damage:92:400,Spell Damage %:12:52,Sprint %:21:91,Walk Speed %:-26:-14
+Epoch	bow	mythic	114	0,70,0,0,70	0	0,0,0,0,0	520:660,0:0,510:620,0:0,0:0,530:600	0	3		Life Steal:277:1200,Main Attack Range %:9:40,Mana Steal:-8:-4,1st Spell Cost:-1:-6,4th Spell Cost:-1:-6,Main Attack Damage:231:1000,Spell Damage %:15:65,Sprint %:21:91,Walk Speed %:-26:-14
 Equalizer	leggings	unique	86	22,22,22,22,22	1555	-30,-30,-30,-30,-30			2		Health Regen:53:228,Life Steal:54:234,Main Attack Damage %:5:23,Mana Regen:2:8,Mana Steal:2:8,Agility:4:4,Defence:4:4,Dexterity:4:4,Intelligence:4:4,Strength:4:4,Reflection %:5:23,Spell Damage %:5:23,Thorns %:5:23
 Equation	wand	unique	40	0,0,20,0,0	0	0,0,0,0,0	0:0,0:0,0:0,40:40,0:0,0:0	3	2		3rd Spell Cost %:-4:-18,Healing Efficiency %:-14:-8,Health Regen %:-14:-8,Intelligence:8:8,Water Damage %:4:18
 Equilibrium	helmet	unique	24	2,2,2,2,2	120	8,8,8,8,8			2		Agility:2:2,Defence:2:2,Dexterity:2:2,Intelligence:2:2,Strength:2:2
@@ -1605,6 +1627,9 @@ Erratio	chestplate	legendary	35	0,12,0,0,12	413	0,0,0,0,0			1		Air Defence %:4:1
 Eruption	bow	legendary	49	30,0,0,10,0	0	0,0,0,0,0	250:350,100:160,0:0,0:0,0:0,0:0	1	2		Exploding %:8:35,Fire Damage %:6:26,Main Attack Damage %:8:33,Defence:9:9,Health:165:715,Strength:7:7,Spell Damage %:-19:-10,Walk Speed %:-19:-10
 Eschaton	bow	mythic	119	0,60,0,60,60	0	0,0,0,0,0	0:0,0:0,20:120,0:0,50:70,30:90	6	2	Death Sentence	4th Spell Cost %:-7:-32,Exploding %:9:40,Attack Speed:1:1,Fire Damage:60:260,Health:-2860:-1540,Water Defence %:-39:-21
 Esclavage	bracelet	unique	93	15,0,0,45,0	550	0,0,0,0,0			0		Combat Experience %:2:9,Loot Bonus %:2:7,Defence:5:5,Dexterity:-1:-1,Strength:5:5,Walk Speed %:-5:-3
+Esoteric Tome of Combat Mastery I	weapon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage:10:44
+Esoteric Tome of Combat Mastery II	weapon_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage:15:65
+Esoteric Tome of Combat Mastery III	weapon_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage:17:73
 Esper's Focus	wand	unique	84	0,0,40,0,0	0	0,0,0,0,0	0:0,0:0,0:0,400:605,0:0,0:0	0	3		Combat Experience %:5:20,Healing Efficiency %:4:18,Main Attack Damage %:-52:-28,Mana Regen:3:12,Water Damage %:9:39
 Espionage	necklace	rare	110	0,50,0,0,0	0	0,75,0,0,0			0		Combat Experience %:4:17,Main Attack Range %:4:18,Attack Speed:-1:-1,Thunder Main Attack Damage:92:400
 Espoir	ring	rare	7	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:2:9
@@ -1631,6 +1656,8 @@ Evasion	bow	unique	113	0,0,0,40,40	0	0,0,0,0,0	0:0,0:0,0:0,0:0,65:100,125:180	4	
 Evening Primrose	leggings	legendary	67	0,30,0,30,0	2000	-40,60,-40,60,-40			0		Fire Damage %:5:20,Health Regen %:3:12,Health Regen:39:168,Defence:13:13,Health:-650:-350,Thunder Damage %:5:20,Walk Speed %:-19:-10
 Event Horizon	wand	legendary	99	55,55,0,0,0	0	0,0,0,0,0	0:0,0:140,0:140,0:0,0:0,0:0	5	2		Elemental Defence %:-99:-53,Healing Efficiency %:-23:-13,Knockback %:-325:-175,Health:1500:6500,Walk Speed %:5:20
 Evergreen	dagger	rare	85	35,0,45,0,0	0	0,0,0,0,0	90:120,140:160,0:0,0:0,0:0,0:0	3	3		Air Defence %:-30:-30,Earth Main Attack Damage:300:300,Intelligence:5:5,Max Mana:25:25,Strength:5:5,Spell Damage %:20:20,Thorns %:30:30,Water Damage %:25:25
+Everlasting Tome of Defensive Mastery II	armour_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen:15:65,Health:90:390
+Everlasting Tome of Defensive Mastery III	armour_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen:17:73,Health:105:455
 Ex Nihilo	boots	legendary	98	50,0,0,0,50	4000	0,0,-100,-100,0			2		Fire Damage %:-52:-28,Life Steal:98:423,Defence:-15:-15,Intelligence:15:15,Main Attack Damage:156:676,Spell Damage %:8:33,Walk Speed %:5:20
 Example	bracelet	unique	78	0,0,0,0,0	0	0,0,0,0,0			0		Intelligence:7:7
 Excision of Trust	bracelet	fabled	120	60,0,0,40,40	900	0,0,0,0,0			0		2nd Spell Cost %:-5:-21,Life Steal:-325:-175,Agility:3:3,Earth Main Attack Damage:33:143,Fire Main Attack Damage:33:143,Strength:6:6
@@ -1649,6 +1676,8 @@ Facile	ring	rare	99	10,10,10,10,10	0	0,0,0,0,0			0		Main Attack Damage %:-8:-4,A
 Faction	bow	legendary	115	40,40,0,40,40	0	0,0,0,0,0	0:0,45:46,0:90,0:0,35:50,20:70	6	2		4th Spell Cost %:-7:-32,Mana Steal:4:16,Damage:51:221,Max Mana:-18:-10,Walk Speed %:5:23,Weaken Enemy %:4:16
 Factory Helmet	helmet	unique	50	0,0,0,0,0	500	0,0,0,0,0			2		Combat Experience %:3:13,Health Regen %:5:20,Loot Bonus %:5:20,Mana Regen:-8:-4,Defence:7:7,Health:60:260,Reflection %:3:13,Thorns %:3:13
 Faded	helmet	unique	39	0,0,0,0,0	250	0,0,0,0,0			3		Combat Experience %:5:22,Neutral Damage %:4:18,Reflection %:2:10
+Faerie's Tome of Mysticism II	mysticism_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		1st Spell Cost %:-1:-5
+Faerie's Tome of Mysticism III	mysticism_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		1st Spell Cost %:-1:-6
 Fahrenheit	helmet	unique	111	45,0,0,50,0	4400	175,0,0,175,-100			2		Earth Main Attack Damage %:4:18,Fire Main Attack Damage %:4:18,Health Regen:102:442,Main Attack Range %:8:35,Attack Speed:1:1,Strength:8:8,Sprint %:-23:-13
 Faith Healer	chestplate	unique	78	0,0,40,0,40	1750	0,0,65,0,65			2		Air Defence %:3:13,Damage %:-16:-8,Healing Efficiency %:4:16,Max Mana:9:40,Walk Speed %:5:20,Water Defence %:3:13
 Faith of the Bovemist	ring	rare	45	0,0,20,0,0	0	0,0,0,0,0			0		Healing Efficiency %:2:8,Intelligence:4:4,Thunder Defence %:2:8,Water Defence %:2:8
@@ -1666,8 +1695,8 @@ Fangs	dagger	unique	19	0,0,0,0,0	0	0,0,0,0,0	14:18,0:0,0:0,10:13,0:0,0:0	3	1		Ma
 Fantasia	relik	mythic	96	45,45,45,45,45	0	0,0,0,0,0	0:0,160:300,220:240,190:270,175:285,205:255	1	3		1st Spell Cost %:-13:-55,2nd Spell Cost %:-13:-55,3rd Spell Cost %:-13:-55,4th Spell Cost %:-13:-55,Mana Regen:-26:-14,Mana Steal:-26:-14,Intelligence:50:50,Spell Damage %:9:39
 Fantasy	bracelet	rare	68	0,0,25,25,0	250	15,15,25,25,15			0		Elemental Defence %:15:15,Health Regen:85:85,Max Mana:20:20,Sprint %:-15:-15
 Far Cosmos	chestplate	rare	100	30,30,30,30,30	3500	0,0,0,0,0			5		2nd Spell Cost %:-4:-19,Agility:8:8,Defence:8:8,Dexterity:8:8,Intelligence:8:8,Strength:8:8
-Fatal	wand	mythic	99	0,110,0,0,0	0	0,0,0,0,0	0:0,0:0,1:310,0:0,0:0,0:0	5	3	Unstable Reaction	1st Spell Cost %:36:20,2nd Spell Cost %:-15:-64,Mana Steal:2:8,Dexterity:25:25,Spell Damage %:8:33,Walk Speed %:5:20
 Fatal	wand	mythic	111	0,110,0,0,0	0	0,0,0,0,0	0:0,0:0,1:330,0:0,0:0,0:0	5	3	Unstable Reaction	1st Spell Cost %:36:20,2nd Spell Cost %:-15:-64,3rd Spell Cost %:-4:-19,Mana Steal:3:14,Dexterity:25:25,Spell Damage %:9:40,Walk Speed %:6:26
+Fatal	wand	mythic	99	0,110,0,0,0	0	0,0,0,0,0	0:0,0:0,1:310,0:0,0:0,0:0	5	3	Unstable Reaction	1st Spell Cost %:36:20,2nd Spell Cost %:-15:-64,Mana Steal:2:8,Dexterity:25:25,Spell Damage %:8:33,Walk Speed %:5:20
 Fate	relik	mythic	108	60,0,0,50,50	0	0,0,0,0,0	215:285,235:365,0:0,0:0,255:345,205:395	1	3	Starcrossed	3rd Spell Cost %:47:25,4th Spell Cost:-3:-13,Agility:10:10,Defence:10:10,Elemental Main Attack Damage:300:1300,Strength:10:10,Walk Speed %:8:36,Weaken Enemy %:4:17
 Fate's Shear	dagger	rare	97	45,0,50,0,0	0	0,0,0,0,0	0:0,65:105,0:0,45:50,0:0,0:0	6	3		Earth Damage %:9:40,Fire Defence %:-45:-24,Health Regen:-546:-294,Mana Steal:3:13,Water Damage:54:235
 Fatigue	dagger	unique	8	0,0,0,0,0	0	0,0,0,0,0	35:45,0:0,0:0,0:0,0:0,0:0	1	1		Main Attack Damage:8:34,Strength:3:3,Walk Speed %:-8:-4
@@ -1703,6 +1732,9 @@ Fiery Spear	spear	normal	10	0,0,0,0,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,1:3,0:0	3	0
 Fiery Torc	necklace	unique	69	0,0,0,25,0	400	0,0,-40,40,0			0		Fire Damage %:2:9,Health Regen:14:60,Defence:4:4
 Fiery Wand	wand	normal	10	0,0,0,0,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,1:3,0:0	3	0		
 Fight-or-Flight	boots	rare	113	55,0,0,0,50	3500	0,0,0,-100,130			2		2nd Spell Cost %:-8:-35,Earth Damage %:8:35,Health Regen %:-26:-14,Agility:10:10,Intelligence:-12:-12,Main Attack Damage:167:725,Strength:10:10,Sprint Regen %:9:40
+Fighter's Tome of Combat Mastery I	weapon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage %:2:7
+Fighter's Tome of Combat Mastery II	weapon_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage %:2:8
+Fighter's Tome of Combat Mastery III	weapon_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage %:2:10
 Fighting Spirit	spear	rare	41	0,0,0,0,0	0	0,0,0,0,0	52:80,0:0,0:0,0:0,0:0,0:0	3	2		Damage %:3:13,Elemental Defence %:6:26,Health Regen:10:42,Agility:6:6,Defence:6:6,Health:54:234
 Filter Mask	helmet	rare	85	35,0,0,0,35	2750	120,0,0,0,120			3		Air Damage %:30:30,Earth Damage %:30:30,Poison:-1475:-1475,4th Spell Cost:-4:-4,Sprint Regen %:20:20,Walk Speed %:20:20
 Final Compulsion	wand	rare	92	35,0,0,50,0	0	0,0,0,0,0	270:315,150:190,0:0,0:0,150:190,0:0	0	3		Elemental Defence %:20:20,Health Regen %:-100:-100,Life Steal:325:325,Main Attack Damage %:40:40,Health:2875:2875,Walk Speed %:-10:-10
@@ -1851,6 +1883,9 @@ Flawless Stone Spear	spear	normal	30	0,0,0,0,0	0	0,0,0,0,0	55:76,0:0,0:0,0:0,0:0
 Flawless Stone Wand	wand	normal	30	0,0,0,0,0	0	0,0,0,0,0	24:31,0:0,0:0,0:0,0:0,0:0	2	1		
 Fleece Vest	chestplate	unique	29	0,0,0,0,16	150	0,0,0,0,10			1		Knockback %:5:21,2nd Spell Cost:-1:-4,Walk Speed %:3:12
 Fleet	leggings	unique	43	0,0,10,0,20	345	0,-20,15,0,15			1		Air Damage %:3:13,Combat Experience %:4:16,Main Attack Damage %:-19:-10,Intelligence:5:5,Walk Speed %:4:18,Water Defence %:6:26
+Fleetfooted Tome of the Marathon I	marathon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Walk Speed %:2:7
+Fleetfooted Tome of the Marathon II	marathon_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Walk Speed %:2:8
+Fleetfooted Tome of the Marathon III	marathon_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Walk Speed %:2:9
 Fleeting Aid	wand	rare	112	0,0,55,0,40	0	0,0,0,0,0	0:0,0:0,0:0,46:60,0:0,35:70	2	3		Healing Efficiency %:8:36,Health Regen:112:485,Health:-3022:-1627,Water Spell Damage:69:300,Walk Speed %:8:33
 Fleeting Memories	helmet	rare	118	0,0,75,0,0	3800	0,0,150,0,0			3		1st Spell Cost %:-4:-19,3rd Spell Cost %:-4:-19,4th Spell Cost %:-4:-19,Mana Regen:-16:-8,Intelligence:15:15,Max Mana:14:60,Reflection %:5:21
 Fleeting Miracle	bracelet	unique	113	0,0,0,45,45	0	0,0,0,50,50			0		2nd Spell Cost %:-3:-13,Healing Efficiency %:3:13,Mana Regen:-4:-2,Walk Speed %:2:10
@@ -2005,6 +2040,7 @@ Gestation	relik	rare	23	10,0,0,0,0	0	0,0,0,0,0	42:44,21:33,0:0,0:0,0:0,0:0	2	1		
 Geyser	leggings	legendary	74	0,0,35,35,35	2400	0,0,65,65,65			2		Air Defence %:8:35,Health Regen:60:259,Main Attack Damage %:-26:-14,Mana Regen:4:16,Agility:7:7,Thunder Damage %:-39:-21,Walk Speed %:5:20
 Ghorme Ndaizma	relik	rare	75	0,30,30,0,30	0	0,0,0,0,0	40:60,0:0,30:50,30:50,0:0,30:50	5	3		2nd Spell Cost %:-30:-30,Combat Experience %:15:15,Mana Regen:12:12,Agility:6:6,Dexterity:6:6,Intelligence:6:6,Spell Damage:160:160
 Ghost	ring	unique	77	0,0,5,0,15	0	0,0,0,0,25			0		Agility:5:5,Spell Damage %:2:8,Walk Speed %:2:8
+Ghost's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Agility:4:4
 Ghostly Blades	dagger	unique	40	0,0,15,0,15	0	0,0,0,0,0	0:0,0:0,0:0,12:16,0:0,12:16	6	2		Main Attack Damage %:-13:-7,Mana Steal:2:10,Agility:7:7,Intelligence:7:7,Spell Damage:10:44,Strength:-5:-5,Walk Speed %:3:13
 Ghostly Boots	boots	rare	49	0,0,35,0,0	520	-15,0,20,0,0			2		Main Attack Damage %:-23:-13,Main Attack Range %:3:12,Mana Steal:1:5,Spell Damage:20:85
 Ghostly Cap	helmet	rare	48	0,0,0,0,0	550	-20,20,0,0,0			2		Main Attack Damage %:-8:-4,Mana Steal:1:5,Spell Damage:20:85,Walk Speed %:3:13
@@ -2087,6 +2123,8 @@ Golden Scarab	chestplate	rare	88	0,80,0,0,0	2400	0,80,0,0,0			2		Combat Experien
 Golden Staff	spear	legendary	117	40,40,0,40,40	0	0,0,0,0,0	0:0,0:475,0:475,0:0,0:475,0:475	0	4		Knockback %:15:65,Life Steal:149:645,Main Attack Range %:35:150,2nd Spell Cost:-2:-8,Elemental Main Attack Damage:216:936,Water Defence %:-45:-24
 Golem Gauntlet	bracelet	unique	45	0,0,0,20,0	0	8,0,0,4,0			0		Defence:4:4,Main Attack Damage:28:28,Strength:2:2,Walk Speed %:-6:-6
 Golem's Arm	wand	legendary	15	5,0,0,0,0	0	0,0,0,0,0	25:35,40:70,0:0,0:0,0:0,0:0	0	0		Combat Experience %:4:16,Earth Main Attack Damage:17:72,Strength:4:4,Walk Speed %:-13:-7
+Golem's Tome of Mysticism II	mysticism_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		4th Spell Cost %:-1:-5
+Golem's Tome of Mysticism III	mysticism_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		4th Spell Cost %:-1:-6
 Golemlus Core	necklace	rare	90	25,0,0,25,0	1225	50,-30,-30,50,50			0		Earth Damage %:8:8,Health Regen:180:180,Thunder Damage %:-10:-10,Walk Speed %:-6:-6
 Goliath	boots	unique	19	0,0,0,12,0	100	0,0,0,4,0			0		Health Regen:2:10
 Goredrinker	dagger	legendary	33	0,20,0,10,0	0	0,0,0,0,0	15:20,0:0,15:35,0:0,15:20,0:0	4	2		Combat Experience %:5:20,Health Regen %:-26:-14,Life Steal:14:60,Defence:5:5,Fire Main Attack Damage:12:52,Thunder Damage %:6:26
@@ -2136,8 +2174,8 @@ Greysmith	helmet	rare	43	10,15,0,0,0	400	0,0,0,-60,0			0		Earth Damage %:15:15,1
 Gridlock	bow	unique	79	0,25,25,0,0	0	0,0,0,0,0	0:0,0:0,30:150,80:100,0:0,0:0	4	2		Earth Defence %:-32:-17,Mana Steal:2:10,Slow Enemy %:3:13,Thunder Damage %:6:26,Walk Speed %:-19:-10,Water Damage %:6:26
 Griffin	wand	rare	78	0,0,40,0,30	0	0,0,0,0,0	40:50,0:0,0:0,0:0,0:0,50:85	4	2		Fire Damage %:-26:-14,Main Attack Damage %:-19:-10,Mana Regen:4:16,Intelligence:10:10,Spell Damage %:5:20,Walk Speed %:5:20,Water Damage %:6:25
 Grillface	helmet	legendary	87	0,0,0,55,55	3400	-150,0,0,175,150			3		Air Damage %:6:26,Exploding %:8:33,Fire Damage %:6:26,Health Regen:97:419,Agility:15:15,Intelligence:-20:-20,Main Attack Damage:150:650,Water Defence %:-52:-28
-Grimtrap	dagger	mythic	96	100,0,0,0,0	0	0,0,0,0,0	160:220,285:405,0:0,0:0,0:0,0:0	2	3	Torment Liturgy	Health Regen %:-39:-21,Life Steal:260:1125,Poison:1313:5688,3rd Spell Cost:-1:-4,4th Spell Cost:-1:-6,Strength:15:15,Thorns %:21:91
 Grimtrap	dagger	mythic	111	100,0,0,0,0	0	0,0,0,0,0	180:230,305:415,0:0,0:0,0:0,0:0	2	3	Woe's Epithet	Damage %:6:26,Health Regen %:-26:-14,Life Steal:300:1300,Poison:1965:8515,3rd Spell Cost:-1:-4,4th Spell Cost:-1:-6,Strength:15:15,Thorns %:23:100
+Grimtrap	dagger	mythic	96	100,0,0,0,0	0	0,0,0,0,0	160:220,285:405,0:0,0:0,0:0,0:0	2	3	Torment Liturgy	Health Regen %:-39:-21,Life Steal:260:1125,Poison:1313:5688,3rd Spell Cost:-1:-4,4th Spell Cost:-1:-6,Strength:15:15,Thorns %:21:91
 Grindcore	relik	rare	25	10,10,0,0,0	0	0,0,0,0,0	36:40,20:28,24:28,0:0,0:0,0:0	2	1		1st Spell Cost %:23:13,Life Steal:-23:-13,Poison:9:39,Dexterity:4:4,Main Attack Damage:16:68,Strength:4:4
 Grip of the Land	boots	unique	88	55,0,0,45,0	2600	140,0,-120,140,0			0		Earth Damage %:6:26,Earth Defence %:6:26,Fire Damage %:6:26,Fire Defence %:6:26,Health Regen %:9:40,Health Regen:-146:-78,Defence:7:7,Strength:7:7,Walk Speed %:-19:-10
 Grisly Gauntlet	bracelet	legendary	37	20,0,0,0,0	0	20,0,0,0,0			0		Health Regen:-18:-10,Life Steal:-30:-16,Main Attack Damage:12:52,Strength:5:5,Walk Speed %:2:7
@@ -2199,6 +2237,9 @@ Haros' Oar	wand	legendary	30	0,20,0,0,0	0	0,0,0,0,0	24:28,0:0,12:18,0:0,0:0,0:0	
 Harpoon	bow	unique	23	0,0,0,0,0	0	0,0,0,0,0	94:104,0:0,0:0,0:0,0:0,0:0	1	1		Damage %:10:10,Mana Steal:7:7,Dexterity:5:5,Thunder Defence %:-10:-10,Walk Speed %:-8:-8
 Harpoon Gun	bow	unique	117	60,0,0,0,0	0	0,0,0,0,0	0:0,1400:1500,0:0,0:0,0:0,0:0	0	0		4th Spell Cost %:-8:-35,Air Damage %:15:65,Knockback %:-390:-210,Agility:10:10,Attack Speed:-15:-15,Main Attack Damage:323:1400,Sprint %:4:18
 Harsh Noise	relik	legendary	6	0,0,0,0,0	0	0,0,0,0,0	10:14,0:0,0:0,0:0,0:0,0:0	6	1		Exploding %:5:20,Spell Damage:5:20,Stealing %:1:3
+Harvester's Tome of Mysticism I	mysticism_tome	fabled	70	0,0,0,0,0	0	0,0,0,0,0			0		Mana Steal:1:3
+Harvester's Tome of Mysticism II	mysticism_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Mana Steal:1:4
+Harvester's Tome of Mysticism III	mysticism_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Mana Steal:1:5
 Harwrol	spear	legendary	97	55,0,0,0,55	0	0,0,0,0,0	20:50,60:85,0:0,0:0,0:0,60:85	4	3		Fire Defence %:8:33,Main Attack Range %:6:25,Agility:13:13,Earth Main Attack Damage:120:520,Health:750:3250,Strength:13:13,Thunder Defence %:8:33,Walk Speed %:7:30,Water Damage %:-32:-17
 Hashr Claw	dagger	legendary	39	0,30,0,0,0	0	0,0,0,0,0	10:15,0:0,10:50,0:0,0:0,0:0	6	2		3rd Spell Cost %:-15:-15,Combat Experience %:10:10,Walk Speed %:10:10,Water Spell Damage %:30:30
 Hasty Scheme	chestplate	rare	118	0,40,0,0,60	3500	-100,140,0,-120,160			0		2nd Spell Cost %:-30:-30,Exploding %:25:25,Main Attack Damage %:-30:-30,Agility:10:10,Attack Speed:2:2,Strength:-10:-10,Walk Speed %:20:20
@@ -2477,6 +2518,8 @@ Infected Band	bracelet	unique	65	0,0,0,0,0	-60	0,0,0,0,0			0		Health Regen %:-10
 Infected Soil	relik	rare	59	40,0,0,0,0	0	0,0,0,0,0	140:260,380:520,0:0,0:0,0:0,0:0	0	2		Earth Defence %:6:26,Health Regen:-109:-59,Main Attack Damage %:7:30,Poison:173:748
 Inferna Flamewreath	relik	legendary	93	0,0,0,80,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,350:380,0:0	3	2		Fire Spell Damage %:12:52,Healing Efficiency %:-26:-14,Health Regen:-437:-235,1st Spell Cost:-1:-6,3rd Spell Cost:-1:-6,Water Defence %:-32:-17
 Infernal Impulse	leggings	fabled	73	0,20,0,55,0	2300	0,65,-80,95,-80			3	Rally	Fire Defence %:-18:-10,Healing Efficiency %:-19:-10,Jump Height %:1:1,Mana Regen:-8:-4,Spell Damage %:5:21,Thunder Defence %:5:23
+Infernal Tome of Combat Mastery II	weapon_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:4,Fire Damage %:2:8
+Infernal Tome of Combat Mastery III	weapon_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:5,Fire Damage %:2:9
 Inferno	dagger	mythic	112	0,0,0,105,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,895:1050,0:0	1	3	Molten Rebirth	Fire Damage %:16:70,Health Regen %:-36:-20,1st Spell Cost:-1:-5,3rd Spell Cost:-1:-5,Defence:25:25,Health:600:2600,Main Attack Damage:260:1125,Walk Speed %:8:33,Water Defence %:-52:-28
 Inferno	dagger	mythic	97	0,0,0,105,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,795:985,0:0	1	3		Fire Damage %:14:60,Health Regen %:-36:-20,1st Spell Cost:-1:-5,Defence:15:15,Health:450:1950,Main Attack Damage:231:1000,Walk Speed %:8:33,Water Defence %:-52:-28
 Inferno Fissure	chestplate	unique	106	55,0,0,55,50	3800	150,0,-200,150,150			2		4th Spell Cost %:-7:-32,Health Regen:105:455,Main Attack Damage %:12:52,Agility:8:8,Attack Speed:-18:-18,Fire Main Attack Damage:335:1450,Walk Speed %:5:23
@@ -2920,6 +2963,7 @@ Mask of the Spirits	helmet	legendary	1	0,0,0,0,0	0	0,0,0,0,0			0
 Masochist	chestplate	rare	59	30,0,0,0,0	1350	30,0,0,0,-40			2		Combat Experience %:5:20,Earth Damage %:6:26,Life Steal:-260:-140,Main Attack Damage %:11:46,Mana Steal:-5:-3,Strength:10:10,Spell Damage %:-26:-14
 Massive Branch	relik	unique	56	30,0,0,0,0	0	0,0,0,0,0	105:135,200:255,0:0,0:0,0:0,0:0	1	2		Earth Main Attack Damage %:9:40,Knockback %:12:52,Spell Damage:-71:-38,Strength:7:7,Thorns %:6:26
 Master	necklace	legendary	11	0,0,0,0,0	-10	0,0,0,0,0			0		1st Spell Cost:-1:-1,2nd Spell Cost:-1:-1,3rd Spell Cost:-1:-1,4th Spell Cost:-1:-1
+Mastermind's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Intelligence:4:4
 Masterwork Calcite Bow	bow	normal	116	0,0,0,0,0	0	0,0,0,0,0	425:750,0:0,0:0,0:0,0:0,0:0	1	3		
 Masterwork Calcite Dagger	dagger	normal	116	0,0,0,0,0	0	0,0,0,0,0	140:250,0:0,0:0,0:0,0:0,0:0	3	3		
 Masterwork Calcite Relik	relik	normal	116	0,0,0,0,0	0	0,0,0,0,0	240:425,0:0,0:0,0:0,0:0,0:0	2	3		
@@ -3221,6 +3265,9 @@ Nihilist's Gambit	chestplate	unique	115	40,55,0,0,0	2400	0,0,0,0,0			0		Elementa
 Nika	bow	unique	118	0,0,0,50,0	0	0,0,0,0,0	110:190,0:0,0:0,0:0,130:175,0:0	3	3		Fire Damage %:8:35,Health Regen %:5:21,Health Regen:105:455,Jump Height %:1:1,Agility:8:8,Walk Speed %:4:18,Water Defence %:-39:-21
 Nilrem's Curse	chestplate	unique	40	0,15,0,0,0	310	0,15,10,0,0			2		Combat Experience %:6:6,Health Regen:-20:-20,Mana Steal:7:7,Damage:50:50
 Nimble Fingers	bracelet	unique	41	0,25,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:2:8,Main Attack Damage %:-5:-3,Mana Steal:1:5,Dexterity:4:4,Stealing %:1:5
+Nimble Tome of Combat Mastery I	weapon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage:14:59
+Nimble Tome of Combat Mastery II	weapon_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage:20:85
+Nimble Tome of Combat Mastery III	weapon_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Main Attack Damage:22:95
 Nimbus	dagger	unique	89	0,0,25,0,30	0	0,0,0,0,0	0:0,0:0,0:0,33:88,0:0,55:99	5	2		Combat Experience %:4:16,Fire Damage %:-13:-7,Jump Height %:1:1,Mana Regen:3:12,Agility:8:8,Air Spell Damage:45:195,Intelligence:8:8,Walk Speed %:4:16
 Nipun	leggings	rare	7	0,0,0,0,0	27	0,0,0,0,0			0		Damage %:2:8,Dexterity:4:4
 Nirvana	dagger	mythic	111	0,0,110,0,0	0	0,0,0,0,0	0:0,0:0,0:0,330:370,0:0,0:0	3	3	Enlightenment	Main Attack Damage %:-104:-56,Mana Regen:4:18,Mana Steal:-13:-7,Health:-2600:-1400,Intelligence:40:40,Reflection %:12:52,Spell Damage %:12:52
@@ -3274,6 +3321,9 @@ Obsolescent Panoply	helmet	legendary	77	25,25,0,35,35	2600	50,50,0,50,50			2		El
 Obstinance	ring	fabled	100	0,0,50,0,50	0	0,0,50,-60,50			0		Air Damage %:4:16,Mana Regen:-10:-6,Reflection %:4:16,Spell Damage %:3:13,Water Damage %:4:16
 Occultation	dagger	legendary	115	0,55,0,0,55	0	0,0,0,0,0	0:0,0:0,45:160,0:0,0:0,55:150	5	3		2nd Spell Cost %:-6:-26,3rd Spell Cost %:-4:-19,Main Attack Range %:7:30,Agility:8:8,Damage:51:221,Dexterity:8:8,Health:-2600:-1400,Walk Speed %:7:30,Water Defence %:-39:-21
 Ocean Blade	spear	unique	32	0,0,25,0,0	0	0,0,0,0,0	11:20,0:0,0:0,20:25,0:0,0:0	3	1		3rd Spell Cost %:-3:-12,Mana Regen:2:8,Defence:-5:-5,Spell Damage:8:33,Thunder Defence %:-13:-7,Water Spell Damage %:5:20
+Oceanic Tome of Defensive Mastery I	armour_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Health:50:215,Water Defence %:2:8
+Oceanic Tome of Defensive Mastery II	armour_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Health:80:345,Water Defence %:2:10
+Oceanic Tome of Defensive Mastery III	armour_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Health:90:390,Water Defence %:3:12
 Ocelot Claw	dagger	unique	27	0,8,0,0,0	0	0,0,0,0,0	11:18,0:0,1:28,0:0,0:0,0:0	5	1		Combat Experience %:2:10,Damage %:3:13,Max Mana:-13:-7,Thunder Defence %:4:18,Walk Speed %:3:13
 Octahedron	wand	unique	91	15,15,15,15,15	0	0,0,0,0,0	0:0,24:24,0:48,16:32,20:28,8:40	4	0		Combat Experience %:2:8,Agility:8:8,Air Damage:20:88,Defence:8:8,Dexterity:8:8,Earth Damage:20:88,Fire Damage:20:88,Health:205:888,Intelligence:8:8,Strength:8:8,Thunder Damage:20:88,Water Damage:20:88
 October Fires	relik	legendary	70	0,0,0,65,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,730:740,0:0	1	0		Healing Efficiency %:-19:-10,Health Regen:46:200,Life Steal:63:273,Mana Steal:2:10,Defence:12:12,Thorns %:12:52,Weaken Enemy %:2:8
@@ -3294,8 +3344,8 @@ Olux's Prized Dagger	dagger	legendary	55	0,0,0,0,0	0	0,0,0,0,0	25:45,55:60,0:0,2
 Olux's Prized Relik	relik	legendary	55	0,0,0,0,0	0	0,0,0,0,0	60:64,70:72,0:0,40:48,0:0,0:0	3	2		Combat Experience %:15:15,Earth Damage %:10:10,Mana Regen:6:6,Poison:390:390,Intelligence:5:5,Strength:5:5,Thorns %:10:10,Water Defence %:10:10
 Olux's Prized Spear	spear	legendary	55	0,0,0,0,0	0	0,0,0,0,0	40:70,65:90,0:0,25:40,0:0,0:0	2	2		Combat Experience %:15:15,Earth Damage %:10:10,Mana Regen:6:6,Poison:390:390,Intelligence:5:5,Strength:5:5,Thorns %:10:10,Water Defence %:10:10
 Olux's Prized Wand	wand	legendary	55	0,0,0,0,0	0	0,0,0,0,0	15:40,30:50,0:0,15:30,0:0,0:0	3	2		Combat Experience %:15:15,Earth Damage %:10:10,Mana Regen:6:6,Poison:390:390,Intelligence:5:5,Strength:5:5,Thorns %:10:10,Water Defence %:10:10
-Olympic	relik	mythic	93	0,0,0,0,105	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,325:355	4	3	Lightweight	Air Damage %:6:26,Air Defence %:9:39,Jump Height %:2:8,1st Spell Cost:-3:-13,2nd Spell Cost:-3:-13,Agility:25:25,Walk Speed %:11:46
 Olympic	relik	mythic	109	0,0,0,0,105	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,350:380	4	3	Lightweight	Air Damage %:9:40,Air Defence %:15:65,Jump Height %:2:8,1st Spell Cost:-3:-13,2nd Spell Cost:-3:-13,Agility:35:35,Walk Speed %:14:60
+Olympic	relik	mythic	93	0,0,0,0,105	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,325:355	4	3	Lightweight	Air Damage %:6:26,Air Defence %:9:39,Jump Height %:2:8,1st Spell Cost:-3:-13,2nd Spell Cost:-3:-13,Agility:25:25,Walk Speed %:11:46
 Omega	dagger	rare	93	45,45,0,0,0	0	0,0,0,0,0	0:0,32:116,32:116,0:0,0:0,0:0	6	0		3rd Spell Cost %:-7:-30,Damage %:5:20,Exploding %:-19:-10,Health Regen %:-52:-28,Main Attack Range %:9:40,Damage:45:195,Defence:-11:-11,Intelligence:-11:-11
 Ominous Wind	necklace	rare	95	0,0,0,0,0	-400	55,0,0,0,55			0		1st Spell Cost %:-2:-8,Combat Experience %:3:13,Main Attack Damage %:-10:-6,Spell Damage %:2:10,Walk Speed %:3:14
 Omnia Mors	dagger	fabled	59	40,0,0,0,40	0	0,0,0,0,0	45:45,55:65,0:0,0:0,0:0,58:63	4	2	Flurry of Blows	Air Spell Damage %:6:26,Earth Main Attack Damage %:7:29,Mana Steal:2:10,Agility:7:7,Health:-650:-350,Strength:7:7,Walk Speed %:5:20
@@ -3407,6 +3457,8 @@ Peaceful Rest	wand	legendary	93	0,0,55,45,0	0	0,0,0,0,0	16:24,0:0,0:0,0:0,52:60,
 Pebble Mesh	chestplate	unique	37	15,0,0,0,0	190	15,0,0,0,-10			2		Combat Experience %:3:14,Earth Damage %:2:9,Main Attack Damage %:3:13,Main Attack Damage:15:64,Strength:5:5,Water Defence %:-6:-3
 Peculiar Branch	wand	unique	106	60,0,0,0,0	0	0,0,0,0,0	100:130,70:90,0:0,0:0,0:0,0:0	2	3		Fire Defence %:-39:-21,Knockback %:9:40,Main Attack Range %:9:40,Earth Damage:48:208,Thorns %:9:40
 Pedometer	bracelet	unique	75	0,0,0,0,0	0	0,0,0,0,0			0		Agility:7:7
+Pegasus' Tome of Mysticism II	mysticism_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		2nd Spell Cost %:-2:-8
+Pegasus' Tome of Mysticism III	mysticism_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		2nd Spell Cost %:-2:-10
 Pelier	helmet	legendary	42	0,0,0,0,0	565	0,20,0,0,-40			2		Earth Defence %:6:26,Life Steal:17:72,Loot Bonus %:8:33,Main Attack Damage:24:104
 Penance	helmet	unique	75	0,0,0,0,0	1650	0,0,50,50,0			2		Combat Experience %:6:26,Damage %:-19:-10,Health Regen %:2:10,Health Regen:42:182,Mana Regen:3:12
 Penance Unpaid	leggings	unique	104	0,40,0,50,0	3500	0,140,-80,150,0			3		3rd Spell Cost %:-4:-18,Mana Steal:-13:-7,Poison:692:3000,Attack Speed:1:1,Dexterity:6:6,Strength:6:6,Thunder Damage %:5:23
@@ -3611,12 +3663,15 @@ Pulse Mail	chestplate	legendary	75	0,60,0,0,0	1800	-110,100,0,0,0			3		Earth Dam
 Pulse Starter	necklace	rare	91	0,40,0,40,0	650	0,35,0,35,0			0		Fire Damage %:7:7,Health Regen %:7:7,Health Regen:140:140,Thunder Damage %:7:7
 Pulse Stopper	necklace	rare	91	0,40,0,40,0	0	20,0,20,0,0			0		Health Regen %:-10:-10,Life Steal:150:150,Spell Damage:50:50,Spell Damage %:10:10
 Pulse Storm	helmet	legendary	95	0,60,0,0,50	2000	-120,140,0,0,100			3		Knockback %:40:40,Life Steal:-300:-300,Dexterity:10:10,Max Mana:-20:-20,Thunder Spell Damage:275:275,Walk Speed %:30:30
+Pulsing Tome of Defensive Mastery I	armour_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Health:50:215,Thunder Defence %:2:8
+Pulsing Tome of Defensive Mastery II	armour_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Health:80:345,Thunder Defence %:2:10
+Pulsing Tome of Defensive Mastery III	armour_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Health:90:390,Thunder Defence %:3:12
 Pumpkin Helmet	helmet	normal	20	0,0,0,0,0	0	0,0,0,0,0			0		
 Puncturing Dirk	dagger	unique	9	0,0,0,0,0	0	0,0,0,0,0	10:12,0:0,0:0,0:0,0:0,0:0	5	1		Life Steal:6:6,Damage:10:10
 Puppet Master	relik	legendary	13	0,0,0,0,0	0	0,0,0,0,0	103:137,0:0,0:0,46:55,0:0,0:0	0	1		1st Spell Cost %:-4:-16,Loot Bonus %:3:13,Main Attack Damage %:-26:-14,Mana Steal:1:5,Spell Damage %:5:20
 Puppeteer	chestplate	rare	74	30,0,0,0,30	1400	0,0,0,0,0			3		Life Steal:-195:-105,Main Attack Range %:6:25,Agility:7:7,Attack Speed:-1:-1,Dexterity:-5:-5,Main Attack Damage:90:390,Strength:7:7,Walk Speed %:6:27
-Pure	wand	mythic	91	0,0,50,0,30	0	0,0,0,0,0	5:5,0:0,0:0,25:40,0:0,15:55	4	0	Cosmic Capture	Combat Experience %:9:39,Main Attack Damage %:-19:-10,Mana Steal:6:26,3rd Spell Cost:-1:-6,Reflection %:6:26,Spell Damage %:150:650
 Pure	wand	mythic	65	0,0,50,0,30	0	0,0,0,0,0	5:5,0:0,0:0,20:40,0:0,15:50	4	0	Gravity Well	Combat Experience %:9:39,Main Attack Damage %:-19:-10,Mana Steal:6:26,Reflection %:6:26,Spell Damage %:120:520
+Pure	wand	mythic	91	0,0,50,0,30	0	0,0,0,0,0	5:5,0:0,0:0,25:40,0:0,15:55	4	0	Cosmic Capture	Combat Experience %:9:39,Main Attack Damage %:-19:-10,Mana Steal:6:26,3rd Spell Cost:-1:-6,Reflection %:6:26,Spell Damage %:150:650
 Pure Andesite Bow	bow	normal	63	0,0,0,0,0	0	0,0,0,0,0	303:360,0:0,0:0,0:0,0:0,0:0	1	2		
 Pure Andesite Dagger	dagger	normal	63	0,0,0,0,0	0	0,0,0,0,0	103:118,0:0,0:0,0:0,0:0,0:0	3	2		
 Pure Andesite Relik	relik	normal	63	0,0,0,0,0	0	0,0,0,0,0	180:191,0:0,0:0,0:0,0:0,0:0	2	2		
@@ -3996,6 +4051,7 @@ Sacrificial	relik	rare	55	30,30,0,0,0	0	0,0,0,0,0	0:0,80:85,79:95,0:0,0:0,0:0	3	
 Sacrilege	wand	legendary	103	45,60,0,0,0	0	0,0,0,0,0	5:55,25:75,25:135,0:0,0:0,0:0	3	3		Life Steal:150:650,Mana Steal:-26:-14,Attack Speed:5:5,Intelligence:-40:-40,Main Attack Damage:42:182,Spell Damage:-260:-140,Water Damage %:-65:-35
 Sad Gert Mask	helmet	normal	75	0,0,0,0,0	1300	40,0,0,-40,0			0		
 Sadist	boots	unique	104	0,50,0,0,45	3160	0,130,0,0,120			3		Healing Efficiency %:-39:-21,Life Steal:92:400,Main Attack Range %:5:22,Mana Steal:3:14,Poison:503:2178,Agility:3:3,Dexterity:4:4,Strength:3:3
+Sadist's Tome of Allegiance	guild_tome	legendary	100	0,0,0,0,0	0	0,0,0,0,0			0		Dexterity:4:4
 Saeculorum	bow	unique	21	0,0,0,5,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,17:29,0:0	4	1		Health Regen:2:10,Attack Speed:1:1,Fire Damage:6:26
 Saffron Arch	bow	unique	34	0,15,0,15,0	0	0,0,0,0,0	35:52,0:0,10:34,0:0,14:30,0:0	2	1		Life Steal:10:43,Main Attack Damage %:-18:-10,Health:48:208,Spell Damage %:4:16,Water Damage %:-18:-10
 Sage	wand	legendary	47	0,0,0,0,0	0	0,0,0,0,0	54:76,0:0,0:0,0:0,0:0,0:0	4	1		Air Damage %:5:20,Combat Experience %:8:33,Loot Bonus %:3:13,Mana Regen:4:16
@@ -4124,6 +4180,8 @@ Seedling	necklace	unique	5	0,0,0,0,0	0	0,0,0,0,0			0		Combat Experience %:4:4,St
 Seeker	ring	unique	1	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:2:8,Stealing %:1:1
 Seipodon	leggings	rare	98	0,0,75,0,0	3000	0,-90,140,0,0			2		Fire Damage %:-32:-17,Fire Defence %:8:35,Mana Regen:5:22,Intelligence:14:14,Reflection %:5:20,Spell Damage %:4:17,Water Damage %:4:17,Water Defence %:8:35
 Seismic Chaps	leggings	rare	32	15,0,0,0,0	270	0,0,0,0,0			1		Air Defence %:-19:-10,Earth Damage %:5:20,Main Attack Damage %:3:13,Main Attack Damage:18:77,Strength:7:7,Walk Speed %:-6:-3
+Seismic Tome of Combat Mastery II	weapon_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:4,Earth Damage %:2:8
+Seismic Tome of Combat Mastery III	weapon_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:5,Earth Damage %:2:9
 Seismosoul	boots	rare	92	45,0,45,0,0	2300	65,0,65,0,-130			2		Combat Experience %:3:14,Earth Damage %:6:25,Fire Defence %:-52:-28,Mana Steal:2:10,Attack Speed:1:1,Intelligence:7:7,Strength:7:7,Thunder Defence %:-52:-28,Water Damage %:6:25
 Sekaisin	spear	unique	93	0,40,0,25,0	0	0,0,0,0,0	0:100,0:0,0:0,0:0,0:100,0:0	6	1		Health Regen %:-20:-20,Life Steal:400:400,Dexterity:10:10,Fire Main Attack Damage:450:450,Health:-1100:-1100,Thunder Damage %:60:60
 Selchar's Famous Breeches	leggings	unique	25	0,0,0,0,0	125	0,0,0,0,0			1		Combat Experience %:10:10,Damage %:8:8,Loot Bonus %:15:15,Neutral Damage %:14:14
@@ -4281,8 +4339,8 @@ Simplicity	ring	unique	21	0,0,0,0,0	0	4,4,4,4,4			0		Elemental Defence %:1:1
 Simulacrum	necklace	fabled	105	55,0,0,45,0	-800	-70,0,0,-90,0			0		Health Regen:-255:-137,Mana Regen:2:8,Spell Damage:35:150,Walk Speed %:2:10
 Sine	boots	rare	93	0,75,75,0,0	2550	0,75,60,0,0			3		Air Defence %:-45:-45,Mana Steal:12:12,Dexterity:15:15,Intelligence:15:15,Thunder Damage %:15:15,Water Damage %:15:15
 Singed Regrets	chestplate	fabled	60	0,0,0,50,0	1450	0,0,-25,100,-25			2	Meteor Crash	3rd Spell Cost %:-4:-16,Exploding %:5:23,Fire Spell Damage %:6:26,Healing Efficiency %:-13:-7,Mana Regen:2:10,Sprint %:-25:-13
-Singularity	wand	mythic	99	42,42,42,42,42	0	0,0,0,0,0	0:0,160:205,60:305,135:230,110:255,85:280	0	15	Orbital Chain	Health Regen:105:455,Main Attack Damage %:5:20,Dexterity:35:35,Main Attack Damage:231:1000,Spell Damage:67:289,Spell Damage %:3:13,Walk Speed %:-52:-28
 Singularity	wand	mythic	112	42,42,42,42,42	0	0,0,0,0,0	0:0,170:225,70:325,145:250,120:275,95:300	0	15	Accretion Chain	Health Regen:132:572,Main Attack Damage %:8:35,Dexterity:35:35,Main Attack Damage:254:1100,Spell Damage:75:325,Spell Damage %:6:26,Walk Speed %:-52:-28
+Singularity	wand	mythic	99	42,42,42,42,42	0	0,0,0,0,0	0:0,160:205,60:305,135:230,110:255,85:280	0	15	Orbital Chain	Health Regen:105:455,Main Attack Damage %:5:20,Dexterity:35:35,Main Attack Damage:231:1000,Spell Damage:67:289,Spell Damage %:3:13,Walk Speed %:-52:-28
 Sinister	bracelet	rare	82	0,25,0,15,0	0	0,20,-55,0,0			0		Air Defence %:-17:-9,Healing Efficiency %:-10:-6,Life Steal:27:117,Mana Steal:2:9,Poison:54:234
 Sinistra Lance	spear	unique	103	0,0,0,55,0	0	0,0,0,0,0	250:350,0:0,0:0,0:0,485:550,0:0	0	2		1st Spell Cost %:-5:-23,Main Attack Damage %:12:52,Defence:10:10,Dexterity:-15:-15,Health:720:3120,Walk Speed %:-18:-10,Weaken Enemy %:3:13
 Sinkhole	relik	rare	61	30,0,0,0,0	0	0,0,0,0,0	0:0,550:575,0:0,0:0,0:0,0:0	1	1		Air Defence %:-13:-7,Exploding %:8:33,Life Steal:42:182,Agility:-5:-5,Health:-780:-420,Main Attack Damage:92:397
@@ -4420,6 +4478,9 @@ Sonic Wave	spear	legendary	116	50,0,0,0,50	0	0,0,0,0,0	5:5,55:55,0:0,0:0,0:0,55:
 Sonicboom	relik	legendary	36	0,0,0,0,25	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,417:531	0	0		3rd Spell Cost %:26:14,Air Damage %:5:20,Mana Steal:2:8,Agility:12:12,Spell Damage %:6:26,Walk Speed %:7:30
 Soqueira	ring	legendary	53	20,0,0,0,20	0	10,0,0,0,10			0	Power Fist	Earth Damage %:1:5,Fire Defence %:-8:-4,Agility:2:2,Main Attack Damage:11:46,Strength:3:3,Walk Speed %:2:8
 Sorcerer's Stick	wand	unique	46	0,20,10,0,0	0	0,0,0,0,0	10:20,0:0,4:40,0:0,0:0,0:0	3	3		Main Attack Damage %:-12:-6,Intelligence:5:5,Spell Damage:15:65,Spell Damage %:4:18,Water Damage %:6:26,Weaken Enemy %:1:5
+Sorcerer's Tome of Combat Mastery I	weapon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage %:2:7
+Sorcerer's Tome of Combat Mastery II	weapon_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage %:2:8
+Sorcerer's Tome of Combat Mastery III	weapon_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Spell Damage %:2:10
 Sorrow	chestplate	rare	72	0,0,95,0,0	1400	0,-150,150,0,0			1		Mana Regen:6:6,Mana Steal:-16:-16,1st Spell Cost:-5:-5,Spell Damage %:8:8,Water Damage %:42:42
 Sorrowfall	leggings	rare	103	0,0,60,0,0	2950	0,0,180,0,0			3		Combat Experience %:6:26,Life Steal:-380:-204,Mana Regen:-16:-8,Intelligence:12:12,Water Spell Damage:75:325,Water Defence %:6:26
 Souffle	dagger	unique	58	0,0,0,0,28	0	0,0,0,0,0	0:0,0:0,0:0,0:0,0:0,105:130	3	2		Air Damage %:7:30,Air Defence %:9:40,Agility:9:9,Main Attack Damage:24:104,Walk Speed %:3:13
@@ -4624,8 +4685,8 @@ Stormstrike	bow	unique	3	0,0,0,0,0	0	0,0,0,0,0	5:8,0:0,0:0,0:0,0:0,0:0	4	1		Mana
 Storyteller	wand	legendary	62	20,0,0,30,0	0	0,0,0,0,0	20:40,30:40,0:0,0:0,30:40,0:0	3	3		Damage %:-10:-10,Health Regen %:10:10,Health Regen:140:140,Mana Regen:12:12,Intelligence:7:7
 Stranglevine	bow	unique	63	30,0,0,0,0	0	0,0,0,0,0	80:125,75:120,0:0,0:0,0:0,0:0	2	2		Fire Defence %:-19:-10,Health Regen %:-26:-14,Life Steal:53:228,Poison:158:683,Slow Enemy %:3:12,Thorns %:6:26
 Strategist	helmet	rare	43	0,0,25,0,0	380	0,0,0,0,0			2		Mana Regen:-12:-12,Intelligence:5:5,Max Mana:-10:-10,Spell Damage:60:60,Spell Damage %:25:25,Water Damage %:20:20
-Stratiformis	bow	mythic	99	0,0,0,0,115	0	0,0,0,0,0	75:175,0:0,0:0,0:0,0:0,140:300	4	3		Agility:35:35,Air Main Attack Damage:144:625,Health:-2600:-1400,Reflection %:6:26,Spell Damage %:6:26,Walk Speed %:23:99
 Stratiformis	bow	mythic	110	0,0,0,0,115	0	0,0,0,0,0	85:185,0:0,0:0,0:0,0:0,160:320	4	3	Elven Current	2nd Spell Cost:-2:-10,Agility:35:35,Air Main Attack Damage:231:1000,Health:-2600:-1400,Reflection %:12:52,Spell Damage %:9:40,Walk Speed %:23:99
+Stratiformis	bow	mythic	99	0,0,0,0,115	0	0,0,0,0,0	75:175,0:0,0:0,0:0,0:0,140:300	4	3		Agility:35:35,Air Main Attack Damage:144:625,Health:-2600:-1400,Reflection %:6:26,Spell Damage %:6:26,Walk Speed %:23:99
 Stratosphere	chestplate	legendary	98	0,65,65,0,0	3200	-120,120,120,-60,-60			3		Air Defence %:-19:-10,Earth Defence %:-19:-10,Fire Defence %:-19:-10,Jump Height %:1:4,Mana Regen:4:16,Spell Damage %:8:33,Thunder Damage %:3:13,Water Damage %:3:13
 Stratus	ring	rare	93	0,0,60,0,30	-450	0,0,0,0,0			0		Mana Steal:1:5,Agility:6:6,Walk Speed %:3:14
 Straw Helmet	helmet	unique	20	0,0,0,0,0	95	0,0,-5,-5,0			1		Combat Experience %:3:12,Thorns %:3:12,Walk Speed %:2:10
@@ -4693,6 +4754,9 @@ Supernova	spear	rare	92	20,20,20,20,20	0	0,0,0,0,0	0:0,11:30,11:30,11:30,11:30,1
 Supersear	leggings	rare	115	60,0,0,55,55	5100	175,0,-250,200,200			2		Health Regen %:9:40,Main Attack Damage %:11:46,Main Attack Range %:8:35,Agility:6:6,Attack Speed:-1:-1,Defence:8:8,Fire Main Attack Damage:106:460,Sprint Regen %:9:40,Thorns %:7:30
 Superstition	boots	unique	110	0,0,0,55,55	4000	-150,0,0,150,150			0		3rd Spell Cost %:-5:-22,4th Spell Cost %:-4:-18,Earth Damage %:-26:-14,Health Regen %:7:30,Agility:8:8,Defence:8:8,Reflection %:7:30,Walk Speed %:4:18
 Suppression	ring	rare	76	0,0,0,0,0	-300	0,0,0,0,0			0		Health Regen %:1:5,Life Steal:-221:-119,Mana Regen:3:12,Mana Steal:-21:-11
+Surefooted Tome of the Marathon I	marathon_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Sprint %:3:13,Sprint Regen %:3:13
+Surefooted Tome of the Marathon II	marathon_tome	fabled	100	0,0,0,0,0	0	0,0,0,0,0			0		Sprint %:4:18,Sprint Regen %:4:18
+Surefooted Tome of the Marathon III	marathon_tome	fabled	120	0,0,0,0,0	0	0,0,0,0,0			0		Sprint %:5:21,Sprint Regen %:5:21
 Surefooter	boots	unique	86	55,0,0,0,0	1900	100,0,0,0,-100			3		Main Attack Damage %:35:35,Main Attack Range %:25:25,Mana Steal:10:10,Earth Main Attack Damage:575:575,Strength:10:10,Thorns %:10:10,Walk Speed %:-8:-8
 Sureshot	helmet	rare	108	50,50,0,0,0	3525	150,150,-250,0,0			2		Knockback %:9:40,Main Attack Range %:6:26,Attack Speed:1:1,Dexterity:7:7,Main Attack Damage:43:185,Strength:7:7,Spell Damage %:-78:-42,Walk Speed %:2:10
 Surge Tempo	spear	unique	53	0,0,30,0,0	0	0,0,0,0,0	15:25,0:0,0:0,45:70,0:0,0:0	3	2		3rd Spell Cost %:-5:-21,Intelligence:5:5,Max Mana:7:30,Water Spell Damage:19:81,Walk Speed %:-18:-10
@@ -4722,6 +4786,12 @@ Symphony	chestplate	unique	72	0,0,30,30,0	1600	-90,-90,80,80,0			2		Combat Exper
 Synapse	bracelet	legendary	93	35,0,0,0,35	0	-60,0,0,0,-60			0		Health Regen %:-19:-10,Mana Steal:1:5,Main Attack Damage:-156:-84,Spell Damage:36:156
 Synchro Core	bracelet	rare	87	0,0,0,0,0	400	0,0,0,0,0			0		Combat Experience %:4:16,Reflection %:3:13,Sprint %:4:16
 Syncope	dagger	fabled	100	0,46,0,66,0	0	0,0,0,0,0	0:0,0:0,66:166,0:0,100:166,0:0	4	4	Heat Shimmer	Fire Spell Damage %:9:40,Life Steal:165:715,Mana Steal:5:20,1st Spell Cost:7:4,Max Mana:-19:-10,Thunder Main Attack Damage:143:620,Sprint %:-19:-10
+Syndicate's Tome of Care I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:1:4,Loot Bonus %:5:20
+Syndicate's Tome of Care I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:2:8,Loot Bonus %:5:20
+Syndicate's Tome of Caution I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:5:20,Reflection %:2:10
+Syndicate's Tome of Dividends I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:5:20,Stealing %:1:3
+Syndicate's Tome of Hospitality I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Healing Efficiency %:1:4,Loot Bonus %:5:20
+Syndicate's Tome of Safety I	lootrun_tome	fabled	75	0,0,0,0,0	0	0,0,0,0,0			0		Loot Bonus %:5:20,Thorns %:2:10
 Synergy	boots	unique	59	0,0,0,0,0	1000	0,0,0,0,0			0		Combat Experience %:4:16,Damage %:4:16,Loot Bonus %:4:16,Agility:2:2,Defence:2:2,Dexterity:2:2,Intelligence:2:2,Strength:2:2
 Synthesizer	bow	unique	89	0,30,35,0,0	0	0,0,0,0,0	84:226,0:0,84:187,0:0,0:0,0:0	3	3		Combat Experience %:4:16,Earth Defence %:-21:-11,Mana Regen:3:12,Dexterity:10:10,Spell Damage:36:156,Slow Enemy %:3:12,Water Damage %:8:33
 Syringe	spear	unique	44	0,0,15,15,0	0	0,0,0,0,0	25:40,0:0,0:0,20:30,0:0,0:0	3	2		Fire Damage %:4:17,Health Regen:10:42,Life Steal:14:60,Health:57:247,Weaken Enemy %:2:8
@@ -4991,6 +5061,23 @@ Titanomachia	helmet	fabled	100	65,0,0,70,0	5250	150,-250,0,150,0			2	Dauntless I
 Tizatuko	chestplate	rare	21	0,0,0,0,0	125	-4,0,0,0,7			1		Air Damage %:4:17,Loot Bonus %:4:17,Agility:5:5,Walk Speed %:3:14
 Toaster	spear	rare	70	0,0,0,38,0	0	0,0,0,0,0	78:96,0:0,0:0,0:0,66:72,0:0	3	2		Damage %:3:14,Fire Defence %:6:26,Health Regen %:2:10,Health Regen:46:200
 Toes Tickler	boots	unique	8	0,0,0,0,0	20	0,0,0,0,0			1		Walk Speed %:2:9
+Tome of Combat Mastery	weapon_tome	legendary	60	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:5
+Tome of Countering Expertise I	expertise_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Thorns %:2:10
+Tome of Countering Expertise II	expertise_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Thorns %:3:13
+Tome of Countering Expertise III	expertise_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Thorns %:4:16
+Tome of Defensive Mastery	armour_tome	legendary	60	0,0,0,0,0	0	0,0,0,0,0			0		Health:44:189
+Tome of Parrying Expertise I	expertise_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Reflection %:2:10
+Tome of Parrying Expertise II	expertise_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Reflection %:3:13
+Tome of Parrying Expertise III	expertise_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Reflection %:4:16
+Tome of Remedial Expertise II	expertise_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Healing Efficiency %:1:4
+Tome of Remedial Expertise III	expertise_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Healing Efficiency %:1:5
+Tome of Scavenging Expertise I	expertise_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Stealing %:1:3
+Tome of Scavenging Expertise II	expertise_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Stealing %:1:4
+Tome of Scavenging Expertise III	expertise_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Stealing %:1:5
+Tome of Triage Expertise I	expertise_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:1:4
+Tome of Triage Expertise I	expertise_tome	fabled	60	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:2:8
+Tome of Triage Expertise II	expertise_tome	fabled	80	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:1:5
+Tome of Triage Expertise III	expertise_tome	fabled	105	0,0,0,0,0	0	0,0,0,0,0			0		Health Regen %:2:8
 Tonbo	bow	rare	58	20,0,0,0,20	0	0,0,0,0,0	30:60,35:90,0:0,0:0,0:0,35:90	3	2		Air Damage %:7:30,Fire Defence %:-26:-14,Main Attack Damage %:7:30,Agility:7:7,Main Attack Damage:39:170,Strength:7:7,Spell Damage %:-36:-20,Walk Speed %:5:22
 Tophet	leggings	legendary	85	0,40,0,0,0	3050	0,100,-120,100,0			2		Earth Damage %:20:20,Earth Defence %:40:40,Exploding %:35:35,Fire Damage %:25:25,Mana Steal:13:13,Poison:1666:1666,Defence:5:5,Dexterity:8:8,Strength:5:5,Thunder Damage %:20:20,Water Damage %:-15:-15
 Topsoil	boots	rare	114	65,0,0,0,0	4200	250,0,0,0,-100			3		Air Defence %:-39:-21,Earth Spell Damage %:8:35,Loot Bonus %:5:23,Mana Regen:2:10,Earth Spell Damage:47:205,Strength:8:8,Walk Speed %:-18:-10
@@ -5008,8 +5095,8 @@ Toxic Needle	dagger	unique	20	12,0,0,0,0	0	0,0,0,0,0	6:10,26:38,0:0,0:0,0:0,0:0	
 Toxic Shackles	bracelet	rare	114	45,40,0,0,40	-550	70,40,0,0,40			0		Health Regen %:-10:-6,Life Steal:62:267,Poison:135:585,Main Attack Damage:46:200
 Toxic Spike	spear	legendary	114	65,40,0,0,40	0	0,0,0,0,0	15:25,55:75,5:40,0:0,0:0,20:25	5	3		Health Regen %:-14:-8,Poison:2423:10500,Main Attack Damage:132:572,Strength:10:10,Walk Speed %:7:30,Weaken Enemy %:2:10
 Toxin	helmet	rare	79	40,40,0,0,0	2000	60,60,0,0,-80			2		Air Defence %:-26:-14,Earth Damage %:6:26,Health Regen %:-26:-14,Health Regen:-127:-69,Main Attack Damage %:8:36,Poison:300:1300,Thunder Damage %:6:26
-Toxoplasmosis	relik	mythic	96	110,0,0,0,0	0	0,0,0,0,0	0:0,3:3,0:0,0:0,0:0,0:0	5	2	Outbreak	Life Steal:150:650,Loot Bonus %:6:26,Mana Steal:5:23,Poison:4200:18200,Walk Speed %:6:26
 Toxoplasmosis	relik	mythic	113	110,0,0,0,0	0	0,0,0,0,0	0:0,4:4,0:0,0:0,0:0,0:0	5	2	Pandemic	Life Steal:180:780,Loot Bonus %:9:39,Mana Steal:5:23,Poison:4800:20800,4th Spell Cost:-2:-10,Walk Speed %:9:39,Weaken Enemy %:3:14
+Toxoplasmosis	relik	mythic	96	110,0,0,0,0	0	0,0,0,0,0	0:0,3:3,0:0,0:0,0:0,0:0	5	2	Outbreak	Life Steal:150:650,Loot Bonus %:6:26,Mana Steal:5:23,Poison:4200:18200,Walk Speed %:6:26
 Toxotes	bow	rare	73	20,0,40,0,0	0	0,0,0,0,0	0:0,0:0,0:0,175:235,0:0,0:0	4	2		Mana Steal:2:8,Health:-780:-420,Intelligence:7:7,Main Attack Damage:41:176,Thunder Defence %:-19:-10,Water Damage %:6:26
 Toy Maker	chestplate	unique	85	0,35,0,0,35	1775	-160,90,0,0,90			2		Air Damage %:25:25,Main Attack Damage %:-25:-25,Agility:7:7,Attack Speed:1:1,Dexterity:7:7,Main Attack Damage:230:230,Thunder Damage %:25:25
 Trace	necklace	rare	11	0,0,0,0,0	2	0,0,0,0,0			0		Combat Experience %:2:7,Health Regen:1:4,Loot Bonus %:1:3,Damage:1:3
@@ -5170,6 +5257,8 @@ Value	bracelet	unique	91	0,0,0,0,0	0	0,0,0,0,0			0		Combat Experience %:10:10,Lo
 Vampire Blocker	helmet	unique	64	0,0,0,20,0	1250	-25,0,0,0,0			0		Knockback %:30:30,Life Steal:140:140,Main Attack Range %:20:20,Defence:8:8,Reflection %:10:10,Thorns %:10:10
 Vampire Stick	wand	unique	37	0,15,0,5,0	0	0,0,0,0,0	10:10,0:0,0:20,0:0,8:12,0:0	3	2		Health Regen %:-19:-10,Life Steal:11:46,Thunder Damage %:6:26,Water Defence %:-16:-8,Weaken Enemy %:1:4
 Vampire Touch	dagger	unique	51	0,12,0,0,0	0	0,0,0,0,0	35:60,0:0,20:40,0:0,0:0,0:0	4	2		Life Steal:20:85,Main Attack Range %:4:16,Mana Steal:2:10,Weaken Enemy %:1:5
+Vampiric Tome of Defensive Mastery II	armour_tome	mythic	100	0,0,0,0,0	0	0,0,0,0,0			0		Life Steal:21:91,Health:90:390
+Vampiric Tome of Defensive Mastery III	armour_tome	mythic	120	0,0,0,0,0	0	0,0,0,0,0			0		Life Steal:24:104,Health:105:455
 Vandal's Touch	dagger	rare	74	20,0,0,0,40	0	0,0,0,0,0	50:112,0:0,0:0,0:0,0:0,50:210	3	2		1st Spell Cost %:-4:-18,Earth Damage %:9:40,Loot Bonus %:5:20,Air Damage:44:189,Strength:8:8,Stealing %:2:7
 Vandalizer	dagger	rare	37	0,0,0,10,0	0	0,0,0,0,0	0:0,0:0,0:0,0:0,70:100,0:0	3	0		4th Spell Cost %:-4:-16,Life Steal:14:59,Loot Bonus %:5:20,Stealing %:4:16,Water Defence %:-19:-10
 Vanguard	bracelet	legendary	77	0,0,0,0,0	0	0,0,0,0,0			0		Combat Experience %:15:15,Damage %:10:10,Loot Bonus %:10:10
@@ -5270,6 +5359,8 @@ Volt Tackle	leggings	rare	116	45,55,0,55,0	4700	125,150,0,150,0			2		Knockback %
 Voltage	ring	rare	96	0,60,0,0,0	0	0,40,-60,0,0			0		Life Steal:-208:-112,Mana Steal:1:5,Attack Speed:-2:-2,Dexterity:4:4,Thunder Main Attack Damage:72:312
 Voltage Insignia	relik	unique	32	0,15,0,0,0	0	0,0,0,0,0	8:10,0:0,29:51,0:0,0:0,0:0	4	1		Health:-104:-56,Thunder Damage:10:43,Sprint Regen %:3:14,Thunder Defence %:3:14
 Voltage String	bow	rare	64	0,35,0,0,0	0	0,0,0,0,0	15:35,0:0,75:150,0:0,0:0,0:0	5	0		Health Regen %:-36:-20,Mana Regen:-8:-4,Mana Steal:2:10,Dexterity:7:7,Thunder Spell Damage:32:140
+Voltaic Tome of Combat Mastery II	weapon_tome	mythic	80	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:4,Thunder Damage %:2:8
+Voltaic Tome of Combat Mastery III	weapon_tome	mythic	105	0,0,0,0,0	0	0,0,0,0,0			0		Damage %:1:5,Thunder Damage %:2:9
 Voodoo	dagger	rare	2	0,0,0,0,0	0	0,0,0,0,0	2:17,0:0,0:0,0:0,0:0,0:0	4	1		Spell Damage %:2:8
 Vorpal	dagger	rare	69	0,25,25,0,0	0	0,0,0,0,0	0:0,0:0,0:132,61:72,0:0,0:0	5	2		Health Regen %:-32:-17,Mana Regen:-8:-4,Dexterity:17:17,Health:-650:-350,Spell Damage:36:156,Thunder Damage %:5:20,Water Damage %:5:20
 Vortex	leggings	unique	71	0,35,0,0,35	1250	-120,60,0,0,60			2		Mana Steal:2:10,Agility:8:8,Dexterity:5:5,Main Attack Damage:24:104,Spell Damage:30:130,Walk Speed %:5:21
@@ -5310,8 +5401,8 @@ Water Mask	helmet	rare	28	0,0,0,0,0	-40	0,0,15,0,0			0		Healing Efficiency %:10:
 Water Relic Boots	boots	rare	25	0,0,15,0,0	130	0,0,6,0,0			2		Intelligence:4:4,Water Damage %:1:5,Water Defence %:3:13
 Water Relic Bow	bow	rare	50	0,0,20,0,0	0	0,0,0,0,0	55:70,0:0,0:0,55:70,0:0,0:0	3	3		Combat Experience %:5:20,Loot Bonus %:5:20,Mana Regen:2:10,Intelligence:7:7,Spell Damage %:6:26,Water Damage %:3:13,Water Defence %:6:26
 Water Relic Chestplate	chestplate	rare	35	0,0,27,0,0	245	0,0,18,0,0			2		Intelligence:7:7,Water Damage %:2:10,Water Defence %:4:18
-Water Relic Daggers	dagger	rare	65	0,0,30,0,0	0	0,0,0,0,0	75:99,0:0,0:0,75:99,0:0,0:0	3	3		Combat Experience %:5:20,Loot Bonus %:5:20,Mana Regen:2:10,Intelligence:7:7,Spell Damage %:6:26,Water Damage %:3:13,Water Defence %:6:26
 Water Relic Daggers	dagger	rare	65	0,0,25,0,0	0	0,0,0,0,0	75:99,0:0,0:0,75:99,0:0,0:0	3	3		Combat Experience %:5:20,Loot Bonus %:5:20,Mana Regen:2:10,Intelligence:7:7,Spell Damage %:6:26,Water Damage %:3:13,Water Defence %:6:26
+Water Relic Daggers	dagger	rare	65	0,0,30,0,0	0	0,0,0,0,0	75:99,0:0,0:0,75:99,0:0,0:0	3	3		Combat Experience %:5:20,Loot Bonus %:5:20,Mana Regen:2:10,Intelligence:7:7,Spell Damage %:6:26,Water Damage %:3:13,Water Defence %:6:26
 Water Relic Helmet	helmet	rare	30	0,0,21,0,0	185	0,0,12,0,0			2		Intelligence:5:5,Water Damage %:2:8,Water Defence %:4:16
 Water Relic Leggings	leggings	rare	40	0,0,42,0,0	320	0,0,24,0,0			2		Intelligence:8:8,Water Damage %:3:13,Water Defence %:5:21
 Water Relic Relik	relik	rare	45	0,0,15,0,0	0	0,0,0,0,0	50:60,0:0,0:0,50:60,0:0,0:0	3	3		Combat Experience %:5:20,Loot Bonus %:5:20,Mana Regen:2:10,Intelligence:5:5,Spell Damage %:6:26,Water Damage %:3:13,Water Defence %:6:26

@@ -1,6 +1,9 @@
 //! The player's own lists: words that raise an alert, words that hide a message, players to hide.
 //! After WynnExtras' chat notifier, chat blocker and player hider (GPL-3.0).
 use crate::party::is_player_name;
+use std::collections::BTreeMap;
+
+pub const COMMAND_KEYS: [&str; 6] = ["command_1", "command_2", "command_3", "command_4", "command_5", "command_6"];
 
 #[derive(Default, Debug, PartialEq)]
 pub struct Words {
@@ -8,10 +11,12 @@ pub struct Words {
     alerts: Vec<(String, String)>,
     hidden: Vec<String>,
     players: Vec<String>,
+    /// What each command key sends, without the slash.
+    commands: BTreeMap<usize, String>,
     pub changed: bool,
 }
 
-pub const USAGE: &str = "/wynntils alert <words> | <shown>, /wynntils hide <words>, /wynntils hideplayer <name>, /wynntils lists, /wynntils want <number> <item>. Say one again to take it back.";
+pub const USAGE: &str = "/wynntils alert <words> | <shown>, /wynntils hide <words>, /wynntils hideplayer <name>, /wynntils lists, /wynntils want <number> <item>, /wynntils tab <name>, /wynntils key <1-6> /<command>. Say one again to take it back.";
 
 /// Takes the entry out when it is there, puts it in when it isn't. True when it is now in.
 fn toggle<T: PartialEq>(list: &mut Vec<T>, entry: T) -> bool {
@@ -35,6 +40,7 @@ impl Words {
                 ["alert", word, shown] => words.alerts.push((word.to_owned(), shown.to_owned())),
                 ["hide", word] => words.hidden.push(word.to_owned()),
                 ["player", name] => words.players.push(name.to_owned()),
+                ["key", key, command] => drop(key.parse().ok().map(|key| words.commands.insert(key, command.to_owned()))),
                 _ => {}
             }
         }
@@ -45,7 +51,8 @@ impl Words {
         let alerts = self.alerts.iter().map(|(word, shown)| format!("alert\t{word}\t{shown}"));
         let hidden = self.hidden.iter().map(|word| format!("hide\t{word}"));
         let players = self.players.iter().map(|name| format!("player\t{name}"));
-        alerts.chain(hidden).chain(players).collect::<Vec<_>>().join("\n")
+        let commands = self.commands.iter().map(|(key, command)| format!("key\t{key}\t{command}"));
+        alerts.chain(hidden).chain(players).chain(commands).collect::<Vec<_>>().join("\n")
     }
 
     /// Carries out what follows `/wynntils `. None when it is no order of this kind.
@@ -70,6 +77,23 @@ impl Words {
             }
             "hide" if !word.is_empty() => format!("Messages with \"{word}\" are hidden: {}", on(toggle(&mut self.hidden, word.clone()))),
             "hideplayer" if is_player_name(rest.trim()) => format!("Hiding {}: {}", rest.trim(), on(toggle(&mut self.players, word))),
+            "key" => {
+                let (key, command) = rest.trim().split_once(' ').unwrap_or((rest.trim(), ""));
+                let Some(key) = key.parse::<usize>().ok().filter(|key| (1..=COMMAND_KEYS.len()).contains(key)) else {
+                    return Some(USAGE.to_owned());
+                };
+                match command.trim().strip_prefix('/').filter(|command| !command.is_empty()) {
+                    Some(command) => {
+                        self.commands.insert(key, command.to_owned());
+                        format!("Command key {key} now sends /{command}")
+                    }
+                    None if command.trim().is_empty() => {
+                        self.commands.remove(&key);
+                        format!("Command key {key} does nothing now")
+                    }
+                    None => return Some("A command key sends a command, which begins with /".to_owned()),
+                }
+            }
             "lists" => {
                 let alerts: Vec<&str> = self.alerts.iter().map(|(word, _)| word.as_str()).collect();
                 let show = |list: &[&str]| if list.is_empty() { "none".to_owned() } else { list.join(", ") };
@@ -81,6 +105,10 @@ impl Words {
         };
         self.changed = true;
         Some(answer)
+    }
+
+    pub fn command(&self, key: usize) -> Option<&str> {
+        self.commands.get(&key).map(String::as_str)
     }
 
     pub fn alert(&self, line: &str) -> Option<&str> {
@@ -108,6 +136,9 @@ mod tests {
         words.order("alert Selling Warp | SHOP");
         words.order("hide gg");
         words.order("hideplayer Some_One");
+        words.order("key 2 /gu territory");
+        assert_eq!((words.command(2), words.command(1)), (Some("gu territory"), None));
+        assert!(words.order("key 9 /x").as_deref() == Some(USAGE) && words.order("key 1 hello").is_some_and(|line| line.contains("begins")));
         assert_eq!((words.alert("[Shout] selling warp 4"), words.hides("GG all"), words.hides_player("some_one")), (Some("SHOP"), true, true));
         let mut again = Words::load(&words.save());
         again.changed = true;

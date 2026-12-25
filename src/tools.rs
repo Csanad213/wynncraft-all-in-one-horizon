@@ -16,7 +16,13 @@ const BUILD: &str = "build.txt";
 const TREES: &str = "trees.txt";
 const LINE: f32 = 10.0;
 const ROW: f32 = 14.0;
-const SLOTS: [&str; 9] = ["helmet", "chestplate", "leggings", "boots", "ring", "ring", "bracelet", "necklace", "weapon"];
+const SLOTS: [&str; 23] = [
+    "helmet", "chestplate", "leggings", "boots", "ring", "ring", "bracelet", "necklace", "weapon", "weapon_tome", "weapon_tome", "armour_tome",
+    "armour_tome", "armour_tome", "armour_tome", "mysticism_tome", "mysticism_tome", "marathon_tome", "marathon_tome", "expertise_tome",
+    "expertise_tome", "guild_tome", "lootrun_tome",
+];
+/// The slots before the tomes.
+const GEAR: usize = 9;
 const RED: u32 = 0xFFFF_7070;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -58,6 +64,7 @@ enum Do {
     Fill(usize, String),
     Level(i32),
     Put(usize, i32),
+    Tomes,
     Class(usize),
     Node(String),
     Reset,
@@ -160,8 +167,8 @@ impl Item {
     }
 }
 
-const KINDS: [&str; 16] = [
-    "Everything", "helmet", "chestplate", "leggings", "boots", "ring", "bracelet", "necklace", "spear", "wand", "bow", "dagger", "relik", "weapon", "gear",
+const KINDS: [&str; 17] = [
+    "Everything", "helmet", "chestplate", "leggings", "boots", "ring", "bracelet", "necklace", "spear", "wand", "bow", "dagger", "relik", "weapon", "gear", "tome",
     "ingredient",
 ];
 
@@ -197,6 +204,7 @@ fn found(typed: &str, kind: &str) -> Vec<Item> {
             let right = match kind {
                 "Everything" | "gear" => true,
                 "weapon" => gear.is_weapon(),
+                "tome" => gear.is_tome(),
                 kind => gear.kind == kind,
             };
             if !right || !in_level(gear.level) {
@@ -254,6 +262,8 @@ pub struct Tools {
     craft_level: usize,
     stars: usize,
     build: Form,
+    /// The build page shows the tome slots.
+    tomes: bool,
     level: i32,
     put: [i32; 5],
     summed: Option<(String, Sums)>,
@@ -266,7 +276,7 @@ pub struct Tools {
 
 impl Default for Tools {
     fn default() -> Self {
-        let hints = ["Helmet", "Chestplate", "Leggings", "Boots", "Ring", "Ring", "Bracelet", "Necklace", "Weapon"];
+        let hints = ["Helmet", "Chestplate", "Leggings", "Boots", "Ring", "Ring", "Bracelet", "Necklace", "Weapon", "Weapon tome", "Weapon tome", "Armour tome", "Armour tome", "Armour tome", "Armour tome", "Mysticism tome", "Mysticism tome", "Marathon tome", "Marathon tome", "Expertise tome", "Expertise tome", "Guild tome", "Lootrun tome"];
         Self {
             page: Page::Items,
             hits: Hits::default(),
@@ -284,6 +294,7 @@ impl Default for Tools {
             craft_level: usize::MAX,
             stars: 2,
             build: Form::new(&hints.map(|hint| (40, hint))),
+            tomes: false,
             level: HIGHEST,
             put: [0; 5],
             summed: None,
@@ -333,11 +344,17 @@ impl Tools {
     }
 
     fn read_build(&mut self, text: &str) {
-        let mut rows = text.lines();
-        for i in 0..SLOTS.len() {
-            self.build.set(i, rows.next().unwrap_or(""));
+        let rows = text.lines();
+        let mut numbers: Vec<i32> = Vec::new();
+        for (row, line) in rows.enumerate() {
+            // The numbers stand between gear and tomes, as builds had no tomes at first.
+            match row {
+                0..GEAR => self.build.set(row, line),
+                GEAR => numbers = line.split(' ').filter_map(|n| n.parse().ok()).collect(),
+                _ if row <= SLOTS.len() => self.build.set(row - 1, line),
+                _ => {}
+            }
         }
-        let numbers: Vec<i32> = rows.next().unwrap_or("").split(' ').filter_map(|n| n.parse().ok()).collect();
         if let [level, put @ ..] = &numbers[..] {
             self.level = (*level).clamp(1, HIGHEST);
             for (slot, n) in self.put.iter_mut().zip(put) {
@@ -347,9 +364,10 @@ impl Tools {
     }
 
     fn build_text(&self) -> String {
-        let names = (0..SLOTS.len()).map(|i| self.build.value(i).trim().to_owned());
+        let mut names: Vec<String> = (0..SLOTS.len()).map(|i| self.build.value(i).trim().to_owned()).collect();
         let numbers = [self.level].into_iter().chain(self.put).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
-        names.chain([numbers]).collect::<Vec<_>>().join("\n")
+        names.insert(GEAR, numbers);
+        names.join("\n")
     }
 
     pub fn shop_changed(&self, host: &dyn ClientHost) {
@@ -468,6 +486,7 @@ impl Tools {
                 let fits: Vec<usize> = (0..SLOTS.len()).filter(|i| gear.is_some_and(|g| fits_slot(g, *i))).collect();
                 if let Some(slot) = fits.iter().find(|i| self.build.value(**i).is_empty()).or(fits.first()) {
                     self.build.set(*slot, &name);
+                    self.tomes = *slot >= GEAR;
                     self.page = Page::Build;
                 }
             }
@@ -486,6 +505,7 @@ impl Tools {
                 self.shop_changed(host);
                 self.page = Page::Shopping;
             }
+            Do::Tomes => self.tomes = !self.tomes,
             Do::Clear => match self.page {
                 Page::Crafter => (0..6).for_each(|i| self.crafter.set(i, "")),
                 Page::Shopping => {
@@ -714,8 +734,11 @@ impl Tools {
 
     fn draw_build(&mut self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, width, height]: [f32; 4], mouse: [f32; 2], scroll: f32) -> f32 {
         let left = 150.0_f32.min(width * 0.4);
+        const AWAY: f32 = -1000.0;
+        let (rows, pitch) = if self.tomes { (SLOTS.len() - GEAR, 13.0) } else { (GEAR, 14.0) };
         for i in 0..SLOTS.len() {
-            self.build.place(i, [x, y + i as f32 * 14.0, left, 13.0]);
+            let row = if self.tomes { i.checked_sub(GEAR) } else { Some(i).filter(|i| *i < GEAR) };
+            self.build.place(i, row.map_or([AWAY, AWAY, left, 13.0], |row| [x, y + row as f32 * pitch, left, pitch - 1.0]));
         }
         self.build.draw(draw, host, mouse);
         let worn: Vec<Option<&Gear>> = (0..SLOTS.len()).map(|i| self.worn(i)).collect();
@@ -724,15 +747,16 @@ impl Tools {
             let worn: Vec<&Gear> = worn.iter().flatten().copied().collect();
             self.summed = Some((text, gear::sums(&worn, self.level, self.put)));
         }
-        let mut top = y + 9.0 * 14.0 + 1.0;
-        self.hits.button(draw, [x, top, 18.0, 14.0], "-", Do::Level(-1), mouse, self.level > 1);
-        self.hits.button(draw, [x + 72.0, top, 18.0, 14.0], "+", Do::Level(1), mouse, self.level < HIGHEST);
+        let mut top = y + rows as f32 * pitch + 1.0;
+        self.hits.button(draw, [x + left - 78.0, top, 38.0, 14.0], if self.tomes { "Gear" } else { "Tomes" }, Do::Tomes, mouse, true);
+        self.hits.button(draw, [x, top, 14.0, 14.0], "-", Do::Level(-1), mouse, self.level > 1);
+        self.hits.button(draw, [x + 56.0, top, 14.0, 14.0], "+", Do::Level(1), mouse, self.level < HIGHEST);
         let shown = format!("Lv. {}", self.level);
-        draw.text(&shown, [x + 45.0 - draw.text_width(&shown) / 2.0, top + 3.0], WHITE, true);
-        self.hits.button(draw, [x + left - 50.0, top, 50.0, 14.0], "Clear", Do::Clear, mouse, true);
+        draw.text(&shown, [x + 35.0 - draw.text_width(&shown) / 2.0, top + 3.0], WHITE, true);
+        self.hits.button(draw, [x + left - 38.0, top, 38.0, 14.0], "Clear", Do::Clear, mouse, true);
         top += 16.0;
         let Some((_, sums)) = &self.summed else { return 0.0 };
-        for (i, skill) in SKILLS.iter().enumerate() {
+        for (i, skill) in SKILLS.iter().enumerate().filter(|_| !self.tomes) {
             let line = top + i as f32 * 11.0;
             let put = self.put[i].max(sums.least[i]);
             draw.text(&skill[..3], [x + 2.0, line + 1.0], GREY, true);
@@ -745,7 +769,7 @@ impl Tools {
         let mut first = vec![(format!("{} of {} skill points", sums.spent, gear::points_at(self.level)), GOLD)];
         first.extend(sums.trouble.iter().map(|line| (line.clone(), RED)));
         let unknown = (0..SLOTS.len()).filter(|i| worn[*i].is_none() && !self.build.value(*i).trim().is_empty());
-        first.extend(unknown.map(|i| (format!("Unknown {}: {}", SLOTS[i], self.build.value(i)), RED)));
+        first.extend(unknown.map(|i| (format!("Unknown {}: {}", SLOTS[i].replace('_', " "), self.build.value(i)), RED)));
         first.extend(sums.lines.iter().map(|line| (line.clone(), WHITE)));
         first.push(("Best rolls, no powders".to_owned(), GREY));
         let stats: Vec<(String, u32)> = sums.stats.iter().map(|line| (line.clone(), WHITE)).collect();
@@ -827,8 +851,11 @@ mod tests {
     fn a_build_is_kept() {
         let mut tools = Tools { level: 100, put: [0, 5, 0, 0, 0], ..Tools::default() };
         tools.build.set(8, "warp");
+        tools.build.set(21, "Brute's Tome of Allegiance");
         let mut again = Tools::default();
         again.read_build(&tools.build_text());
+        assert_eq!(again.worn(21).map(|g| gear::sums(&[g], 105, [0; 5]).skills), Some([4, 0, 0, 0, 0]));
+        again.read_build("Abandoned Tunic\n\n\n\n\n\n\n\nwarp\n100 0 5 0 0 0");
         assert_eq!((again.level, again.put, again.worn(8).map(|g| g.level)), (100, [0, 5, 0, 0, 0], Some(99)));
     }
 }

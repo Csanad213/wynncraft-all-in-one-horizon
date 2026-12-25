@@ -38,8 +38,13 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | World name in the tab list, `Global [EU22]` | seen on Wynncraft | coded, tested |
 | Bomb bells, notices, mentions, clickable places | Wynntils' chat patterns, made-up lines in a local world | not yet seen live |
 | Red edge at low health, healing potions held back, trade market prices, death place, silence key | Wynntils source; prices have unit tests | not yet tried in game |
-| Left out: chat tabs, arrow shield, guardian angel and mantle trackers, trade market bulk sell, quick search and price match, Wynntils' own screens for the content book, guild log, seaskipper and trade market | the trackers go by the resource pack's model tables, which a mod can't read; selling and pricing click and type for the player; the screens are not written | missing |
+| Left out: lootrun beacon counts, arrow shield, guardian angel and mantle trackers, trade market bulk sell and price match, range circles of others and of raid gambits, Wynntils' own screens for the content book, guild log, seaskipper and trade market | the trackers go by the resource pack's model tables, which a mod can't read; selling and pricing click and type for the player; the screens are not written | missing |
 | Summons, shaman mask, damage nearby, lootrun missions, rerolls and results | Wynntils' patterns (its own test lines for labels); made-up labels, subtitle, title and chat in a local world | coded, tested; not yet seen live. The damage counts everyone's nearby, as the original does. Beacon counts are missing |
+| Chat tabs | Wynntils' patterns; made-up lines in a local world | seen: lines go and come back. The mod shows its own copy of each line, as Horizon lets a mod take away only its own; the last 100 are kept. The marks of Wynncraft's channels are not yet seen live |
+| Nicknames, Wynnic and Gavellian | Wynntils source; made-up lines in a local world | reading seen, writing `[[...]]` and `<<...>>` only unit-tested. No transcriber is asked for |
+| Reach of major IDs, token collectors, New Sun bar | Wynntils source; made-up gear, labels and boss bar in a local world | not yet seen live. Circles only for you: Wynncraft doesn't send what others wear |
+| Chests between mythics, durability and pouch bars, hidden armour, command keys, trade market search | Wynntils source; tried in a local world | not yet seen live. The search types the name into the chat box; you press Search and Enter |
+| Blue edge when casting | Wynntils source, from the mana the action bar shows | only unit-tested |
 | The player's own name | read in a local world | was never found before 0.14.0, so own totems, mentions and summons were missed |
 | No trades or duels while fighting | Wynntils source | not yet tried in game; off by default, since it drops the whole click |
 | Wars in 7 days, chains in raids, time before messages | WynnExtras source; war count and time seen in a local world | chains only written, not tried; the clock is UTC plus the hours you set |
@@ -63,7 +68,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Item weights | WynnExtras source, wynnpool.com | coded, not yet seen on an item; off by default |
 | WynnExtras: badges, achievements, aspect uploads, heartbeats | they send player data to wynnextras.com | left out |
 | Item guide, shopping list, crafter | WynnExtras source, public API; tried in a local world | done; the shopping list copies a name for the trade market, it doesn't type or click there |
-| Build planner | WynnExtras' formulas (`BuildCalculator`), public API; tried in a local world | done for gear; no powders, tomes, aspects, set bonuses or WynnBuilder links, and one spell per class |
+| Build planner | WynnExtras' formulas (`BuildCalculator`), public API; tried in a local world | done for gear; 14 tome slots; no powders, aspects, set bonuses or WynnBuilder links, and one spell per class |
 | Ability trees, a player's tree | public API; live answers seen in a local world | done; 50 points, plans are kept per class |
 | Mount feeding helper | WynnExtras source; a made-up stable in a local world | not yet seen live; it only shows what to feed |
 | Tower pace, aura countdown, marker for the next war | WynnExtras source; made-up boss bar and subtitle in a local world | not yet seen live; the marker was only unit-tested as part of the wars list |

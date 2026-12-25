@@ -11,15 +11,20 @@
 - Health and mana bars, effect timers
 - Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
 - Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
+- Chat tabs (all, global, local, guild, party, private, shout); your messages go to the open guild or party tab
+- Real names behind nicknames (off by default); Wynnic and Gavellian read as English, and written with `[[words]]` and `<<words>>`
+- Circles for the reach of Taunt, Saviour's Sacrifice, Altruism and Guardian; token collectors near you; a blue edge when a spell costs mana
+- Chests opened between two mythics
+- Six keys for commands of your own
 - Trackers: summons, shaman mask, damage nearby, lootrun missions, rerolls and results, wars in the last 7 days
 - Healing potions are held back while your health is high
 - Item rolls: percentages, ranges, reroll chances; what unidentified items can be
 - Compare items side by side
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
-- Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
+- Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
 - One-press spell keys, one spell per press
 - Scenery far away: smoke over Mount Wynn, mist over the woods, glow over the Roots of Corruption, the void under the Sky Islands
-- Weapon size and place in your hand, a pose for each spell you cast with a key, the time and weather you see, dropped items lying flat (off by default)
+- Weapon size and place in your hand, a pose for each spell you cast with a key, the time and weather you see, dropped items lying flat, hidden armour (off by default)
 - A search box for the settings
 - From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 
@@ -41,6 +46,7 @@
 | Ctrl | In a menu, held: chances of the best, a better and a worse reroll; item levels |
 | Shift + Ctrl | On an item, held: hidden rolls |
 | Enter | In the search box: next page |
+| none yet | Next chat tab, look up in the trade market, command 1 to 6 |
 
 All of them can be changed under Settings in the menu.
 
@@ -56,6 +62,8 @@ All of them can be changed under Settings in the menu.
 | `/wynntils hide <words>` | Hide messages with these words |
 | `/wynntils hideplayer <name>` | Hide a player |
 | `/wynntils lists` | Show the three lists |
+| `/wynntils tab <name>` | Open a chat tab, such as `guild` or `all` |
+| `/wynntils key <1-6> /<command>` | What a command key sends; without a command it does nothing again |
 
 Say one of the `/wynntils` lists again to take it back.
 

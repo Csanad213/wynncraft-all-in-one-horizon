@@ -367,9 +367,21 @@ pub fn draw_low_health(host: &dyn ClientHost, draw: &mut dyn DrawContext, health
     }
     let pulse = 0.85 + 0.15 * (now as f32 / 250.0).sin();
     let alpha = (0.25 + 0.4 * (1.0 - health.fraction() / limit)) * pulse;
+    draw_edge(draw, 0xE0_1010, alpha);
+}
+
+/// How strong a spell's edge is: the share of the mana that it took. None when mana only ebbed.
+pub fn edge(before: Stat, after: Stat) -> Option<f32> {
+    const LEAST: u32 = 3;
+    let cost = before.now.saturating_sub(after.now);
+    (before.max == after.max && cost >= LEAST).then(|| 0.75 * cost as f32 / before.now as f32)
+}
+
+/// Coloured bands at the top and bottom of the screen.
+pub fn draw_edge(draw: &mut dyn DrawContext, rgb: u32, alpha: f32) {
     let [width, height] = draw.size().map(|v| v as i32);
     let depth = height / 5;
-    let (strong, clear) = (faded(0xE0_1010, alpha), faded(0xE0_1010, 0.0));
+    let (strong, clear) = (faded(rgb, alpha), faded(rgb, 0.0));
     let _ = draw.gui_paint(&[
         GuiDraw::FillGradient { x0: 0, y0: 0, x1: width, y1: depth, top: strong, bottom: clear },
         GuiDraw::FillGradient { x0: 0, y0: height - depth, x1: width, y1: height, top: clear, bottom: strong },
@@ -379,6 +391,13 @@ pub fn draw_low_health(host: &dyn ClientHost, draw: &mut dyn DrawContext, health
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_spell_shows_by_the_mana_it_took() {
+        let mana = |now| Stat { now, max: 100 };
+        assert_eq!((edge(mana(60), mana(30)), edge(mana(60), mana(59)), edge(mana(60), mana(90))), (Some(0.375), None, None));
+        assert_eq!(edge(mana(60), Stat { now: 10, max: 50 }), None);
+    }
 
     #[test]
     fn the_stopwatch_keeps_time_over_pauses() {

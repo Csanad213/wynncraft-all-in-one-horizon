@@ -7,7 +7,7 @@ pub enum Setting {
     Range { key: &'static str, min: f64, max: f64, step: f64, default: f64 },
     Key { id: &'static str, default: &'static str },
 }
-use crate::bag::{FAVOURITE_KEY, LOCK_KEY};
+use crate::bag::{FAVOURITE_KEY, LOCK_KEY, MARKET_KEY};
 use crate::tooltip::{COMPARE_KEY, SELECT_KEY};
 use Setting::{Choice, Key, Range, Toggle};
 
@@ -17,9 +17,10 @@ pub const WATCH_KEY: &str = "stopwatch";
 pub const WATCH_RESET_KEY: &str = "stopwatch_reset";
 pub const SILENCE_KEY: &str = "silence";
 pub const GUILD_KEY: &str = "guild_menu";
+pub const TAB_KEY: &str = "chat_tab";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
-pub const GROUPS: [(&str, &[Setting]); 13] = [
+pub const GROUPS: [(&str, &[Setting]); 14] = [
     (
         "hud",
         &[
@@ -43,6 +44,9 @@ pub const GROUPS: [(&str, &[Setting]); 13] = [
             Toggle { key: "work", default: true },
             Toggle { key: "mounts", default: true },
             Range { key: "mount_food", min: 0.0, max: 115.0, step: 5.0, default: 0.0 },
+            Toggle { key: "tokens", default: true },
+            Toggle { key: "rings", default: true },
+            Toggle { key: "cast_edge", default: true },
             Toggle { key: "info", default: false },
             Toggle { key: "hide_sidebar", default: false },
             Range { key: "low_health_at", min: 0.0, max: 80.0, step: 5.0, default: 25.0 },
@@ -92,6 +96,10 @@ pub const GROUPS: [(&str, &[Setting]); 13] = [
             Toggle { key: "aliases", default: true },
             Toggle { key: "price_words", default: true },
             Toggle { key: "hide_repeats", default: false },
+            Toggle { key: "chat_tabs", default: true },
+            Key { id: TAB_KEY, default: "key.keyboard.unknown" },
+            Choice { key: "nicknames", options: &["keep", "both", "real"], default: 0 },
+            Toggle { key: "scripts", default: true },
             Toggle { key: "chat_times", default: false },
             Range { key: "clock_offset", min: -12.0, max: 14.0, step: 0.5, default: 0.0 },
         ],
@@ -152,6 +160,7 @@ pub const GROUPS: [(&str, &[Setting]); 13] = [
             Choice { key: "sky_time", options: &["server", "morning", "noon", "evening", "night"], default: 0 },
             Choice { key: "sky_weather", options: &["server", "clear", "rain", "storm"], default: 0 },
             Toggle { key: "flat_items", default: false },
+            Choice { key: "hide_armour", options: &["none", "own", "others", "all"], default: 0 },
             Toggle { key: "wynn_smoke", default: true },
             Toggle { key: "woods_mist", default: true },
             Toggle { key: "roots_fog", default: true },
@@ -174,6 +183,17 @@ pub const GROUPS: [(&str, &[Setting]); 13] = [
     ),
     ("party", &[Key { id: PARTY_KEY, default: "key.keyboard.k" }]),
     (
+        "commands",
+        &[
+            Key { id: "command_1", default: "key.keyboard.unknown" },
+            Key { id: "command_2", default: "key.keyboard.unknown" },
+            Key { id: "command_3", default: "key.keyboard.unknown" },
+            Key { id: "command_4", default: "key.keyboard.unknown" },
+            Key { id: "command_5", default: "key.keyboard.unknown" },
+            Key { id: "command_6", default: "key.keyboard.unknown" },
+        ],
+    ),
+    (
         "bag",
         &[
             Key { id: LOCK_KEY, default: "key.keyboard.h" },
@@ -185,6 +205,10 @@ pub const GROUPS: [(&str, &[Setting]); 13] = [
             Toggle { key: "roll_marks", default: true },
             Toggle { key: "unidentified", default: true },
             Toggle { key: "durability_text", default: false },
+            Toggle { key: "durability_bar", default: true },
+            Toggle { key: "pouch_bar", default: true },
+            Toggle { key: "mythic_streak", default: true },
+            Key { id: MARKET_KEY, default: "key.keyboard.unknown" },
             Choice { key: "emeralds", options: &["pictures", "text", "off"], default: 0 },
             Toggle { key: "container_search", default: true },
             Toggle { key: "trade_totals", default: true },
@@ -274,7 +298,7 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
-                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
+                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, MARKET_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))
