@@ -13,14 +13,19 @@ pub struct Market {
     pub changed: bool,
 }
 
-/// The price of one, from the lines of something listed in the trade market.
+/// How many are listed and the price of one, from the lines of something in the trade market:
+/// `Price` and under it `2 x 16,262² (…)` or `878² (…)`.
+pub fn lot(lore: &[String]) -> Option<(u64, u64)> {
+    let at = lore.iter().position(|line| matches!(clean(line).trim_end_matches(':'), "Price"))?;
+    let line = lore.get(at + 1)?.split_once('²')?.0;
+    let line = line.split_once(" - ").map_or(line, |(_, rest)| rest);
+    let digits = |text: &str| text.chars().filter(char::is_ascii_digit).collect::<String>().parse::<u64>().ok();
+    let (count, one) = line.split_once("x ").map_or((Some(1), line), |(count, one)| (digits(count), one));
+    Some((count?, digits(one).filter(|price| *price > 0)?))
+}
+
 pub fn listed(lore: &[String]) -> Option<u64> {
-    let at = lore.iter().position(|line| clean(line).trim() == "Price:")?;
-    let line = lore.get(at + 1)?;
-    let line = line.split_once(" - ")?.1;
-    let one = line.split_once("x ").map_or(line, |(_, one)| one);
-    let digits: String = one.split('²').next()?.chars().filter(char::is_ascii_digit).collect();
-    digits.parse().ok().filter(|price| *price > 0)
+    lot(lore).map(|(_, one)| one)
 }
 
 pub fn today() -> u64 {
@@ -96,5 +101,12 @@ mod tests {
         let again = Market::load(&market.save());
         assert_eq!(again.note("Warp", 10).as_deref(), Some("Market: 1stx 3le (2 days ago)"));
         assert_eq!(again.note("Other", 10), None);
+    }
+
+    #[test]
+    fn todays_price_lines_are_read() {
+        let lore = |line: &str| ["\u{E00A} Price".to_owned(), line.to_owned()];
+        assert_eq!(lot(&lore("\u{F001} 2 x 16,262² (3²½ 62²)")), Some((2, 16_262)));
+        assert_eq!(lot(&lore("\u{F001} 878² (13²½ 46²)")), Some((1, 878)));
     }
 }

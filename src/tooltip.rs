@@ -226,6 +226,14 @@ impl Sheet {
         Self::new(host, lines, Some(stack))
     }
 
+    /// A line below the tooltip.
+    pub fn hint(&mut self, host: &dyn ClientHost, line: &str) {
+        let line = text(line, "#55ffff");
+        self.size[0] = self.size[0].max(host.text_width(&line).unwrap_or(0));
+        self.size[1] += LINE;
+        self.lines.push(line);
+    }
+
     pub fn tag(&mut self, host: &dyn ClientHost, tag: &str) {
         self.lines.insert(0, text(tag, "#ffff55"));
         self.size = [self.size[0].max(host.text_width(&self.lines[0]).unwrap_or(0)), self.size[1] + LINE];

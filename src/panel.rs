@@ -22,6 +22,8 @@ const LIT: u32 = 0xFF2A_3340;
 /// The slots Wynncraft fills; the player's own come after.
 const SLOTS: usize = 54;
 const RIGHT: i32 = 1;
+const RED: u32 = 0xFFFF_5555;
+const SHIFT: u32 = 1;
 const SHIP_ZOOM: f32 = 20.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -92,7 +94,13 @@ struct Entry {
     text: String,
     note: u32,
     price: u64,
+    count: u64,
     words: String,
+}
+
+/// Whether a slot of the trade market is a button rather than something listed.
+fn beside(title: &str, slot: usize) -> bool {
+    if title.contains(MARKET) { slot >= 45 } else { slot % 9 >= 7 }
 }
 
 /// `Page 3` out of the names of the two page buttons, which name the page they lead to.
@@ -137,7 +145,7 @@ fn entry(which: Which, slot: usize, coded: &str, lore: &[String]) -> Option<Entr
     if name.is_empty() || slot >= SLOTS {
         return None;
     }
-    let mut entry = Entry { slot, colour: styled::first(coded), note: GREY, words: format!("{name}\n{}", neat.join("\n")).to_lowercase(), ..Entry::default() };
+    let mut entry = Entry { slot, colour: WHITE, note: GREY, words: format!("{name}\n{}", neat.join("\n")).to_lowercase(), ..Entry::default() };
     match which {
         Which::Ships => {
             (entry.name, entry.price) = pass(&name)?;
@@ -150,19 +158,25 @@ fn entry(which: Which, slot: usize, coded: &str, lore: &[String]) -> Option<Entr
             entry.note = WHITE;
         }
         Which::Results => {
-            if slot % 9 >= 7 || neat.is_empty() {
+            if neat.is_empty() {
                 return None;
             }
-            entry.price = market::listed(&lines).unwrap_or(0);
+            (entry.count, entry.price) = market::lot(&lines).unwrap_or((1, 0));
             entry.name = name;
         }
         Which::Book => {
             let (name, kind) = name.rsplit_once(" [")?;
-            let status = lore.first().map(String::as_str).unwrap_or_default();
-            let wanted = ["Combat Lv", "Distance: ", "Length: ", "Difficulty: "];
-            let about = neat.iter().skip(1).filter(|line| wanted.iter().any(|w| line.contains(w)));
+            // World events and some caves name their place before it.
+            const STATES: [&str; 5] = ["Currently ", "Can be ", "Cannot be ", "Already ", "Event "];
+            let state = |line: &&String| STATES.iter().any(|state| clean(&plain(line)).split(" - ").any(|part| part.starts_with(state)));
+            let status = lore.iter().take(2).find(state).or(lore.first()).map(String::as_str).unwrap_or_default();
+            let level = neat.iter().find_map(|line| {
+                let line = line.strip_prefix("Recommended ").unwrap_or(line).strip_prefix("Combat Lv")?;
+                Some(format!("Lv. {}", line.rsplit(' ').next()?))
+            });
+            let about = ["Distance: ", "Length: ", "Difficulty: "].into_iter().filter_map(|about| neat.iter().find_map(|line| line.strip_prefix(about)).map(str::to_owned));
             entry.name = name.to_owned();
-            entry.text = [kind.trim_end_matches(']').to_owned(), clean(&plain(status))].into_iter().chain(about.cloned()).collect::<Vec<_>>().join(", ");
+            entry.text = [kind.trim_end_matches(']').to_owned(), clean(&plain(status))].into_iter().chain(level).chain(about).collect::<Vec<_>>().join(", ");
             entry.note = styled::last(status);
         }
     }
@@ -308,8 +322,8 @@ impl Panel {
         };
         self.next = self.page;
         let read: Vec<Entry> = (stacks.iter().enumerate().take(SLOTS))
-            .filter(|(slot, _)| which != Which::Results || !turns.contains(slot))
-            .filter_map(|(slot, stack)| Some(Entry { page: self.page, ..entry(which, slot, &self.names[slot], &lore(stack.as_ref()?))? }))
+            .filter(|(slot, _)| which != Which::Results || !beside(title, *slot))
+            .filter_map(|(slot, stack)| Some(Entry { page: self.page, colour: styled::first(&stack.as_ref()?.display_name(host)?), ..entry(which, slot, &self.names[slot], &lore(stack.as_ref()?))? }))
             .collect();
         match which {
             Which::Log => {
@@ -328,7 +342,7 @@ impl Panel {
         }
         self.buttons = which.buttons().iter().map(|(slot, label, right)| (*slot, (*label).to_owned(), *right)).collect();
         if which == Which::Results {
-            for slot in (0..SLOTS).filter(|slot| slot % 9 >= 7 && !turns.contains(slot)) {
+            for slot in (0..SLOTS).filter(|slot| beside(title, *slot) && !turns.contains(slot)) {
                 let label = clean(&named(slot));
                 if !label.is_empty() && self.buttons.iter().all(|(_, other, _)| *other != label) {
                     self.buttons.push((slot, label, true));
@@ -363,6 +377,8 @@ impl Panel {
         let mut out: Vec<&Entry> = self.seen.values().filter(fits).collect();
         if self.cheap && self.which == Some(Which::Results) {
             out.sort_by_key(|entry| if entry.price == 0 { u64::MAX } else { entry.price });
+        } else {
+            out.sort_by_key(|entry| entry.page != self.page);
         }
         out
     }
@@ -404,7 +420,11 @@ impl Panel {
         let count = format!("{} seen{}", self.seen.len(), if which == Which::Results { format!(", page {}", self.page) } else { String::new() });
         draw.text(if self.line.is_empty() { &count } else { &self.line }, [x + 6.0, y + h - 11.0], GREY, true);
         if let Some(stack) = tip.and_then(|slot| self.stacks.get(slot)?.as_ref()) {
-            tooltip::draw_beside(draw, Sheet::of(host, stack, ""), mouse, [width, height]);
+            let mut sheet = Sheet::of(host, stack, "");
+            if rows.is_some() && which == Which::Book {
+                sheet.hint(host, "Right-Click To Open The Wiki");
+            }
+            tooltip::draw_beside(draw, sheet, mouse, [width, height]);
         }
     }
 
@@ -448,7 +468,7 @@ impl Panel {
         let entries: Vec<Entry> = self.found().into_iter().cloned().collect();
         let texts: Vec<Vec<String>> = match which {
             Which::Log => entries.iter().map(|entry| wrapped(&entry.text, w - DATE - 10.0, &|text| draw.text_width(text))).collect(),
-            Which::Book => entries.iter().map(|entry| vec![entry.text.clone()]).collect(),
+            Which::Book => entries.iter().map(|entry| vec![cut(&entry.text, w - 28.0, &|text| draw.text_width(text))]).collect(),
             _ => vec![Vec::new(); entries.len()],
         };
         let tall = |i: usize| match which {
@@ -494,7 +514,11 @@ impl Panel {
                 continue;
             }
             draw.text(&entry.name, [x + 22.0, line], if here { entry.colour } else { GREY }, true);
-            let mut price = if entry.price > 0 { market::counted(entry.price) } else { String::new() };
+            let mut price = match (entry.price, entry.count) {
+                (0, _) => String::new(),
+                (price, ..=1) => market::counted(price),
+                (price, count) => format!("{count} x {}", market::counted(price)),
+            };
             if !here {
                 price = format!("{price}  page {}", entry.page);
             }
@@ -510,6 +534,11 @@ impl Panel {
 
     fn price(&self, place: &str) -> Option<(usize, u64)> {
         self.seen.values().find(|entry| entry.name == place).map(|entry| (entry.slot, entry.price))
+    }
+
+    /// Wynncraft writes a pass in red while its quest isn't done.
+    fn locked(&self, place: &str) -> bool {
+        self.seen.values().any(|entry| entry.name == place && entry.colour == RED)
     }
 
     fn draw_ships(&mut self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, w, h]: [f32; 4], mouse: [f32; 2], seen: &mut Seen, at: Option<([f64; 3], f32)>, gui_scale: f32) {
@@ -540,7 +569,7 @@ impl Panel {
                 let [west, north, east, south] = ship.rect.map(f64::from);
                 let ([x0, y0], [x1, y1]) = (self.view.to_screen(west, north), self.view.to_screen(east, south));
                 let picked = self.picked == Some(ship.name);
-                let rgb = if mine { 0x55_FFFF } else if picked { 0xFF_D35C } else if price.is_some() { 0x55_FF55 } else { 0x90_9090 };
+                let rgb = if mine { 0x55_FFFF } else if picked { 0xFF_D35C } else if self.locked(ship.name) { 0xFF_5555 } else if price.is_some() { 0x55_FF55 } else { 0x90_9090 };
                 draw.fill([x0, y0, x1 - x0, y1 - y0], 0x3000_0000 | rgb);
                 for edge in [[x0, y0, x1 - x0, 1.0], [x0, y1, x1 - x0, 1.0], [x0, y0, 1.0, y1 - y0], [x1, y0, 1.0, y1 - y0]] {
                     draw.fill(edge, 0xFF00_0000 | rgb);
@@ -574,8 +603,8 @@ impl Panel {
                 let rect = [x, y + i as f32 * TALL - self.scroll, LIST, TALL - 1.0];
                 let picked = self.picked == Some(ship.name);
                 draw.fill(rect, if picked || inside(rect, mouse) && inside(list, mouse) { LIT } else { 0xFF1B_2029 });
-                draw.text(ship.name, [x + 4.0, rect[1] + 5.0], if picked { GOLD } else { WHITE }, true);
-                let price = format!("{price}e");
+                draw.text(ship.name, [x + 4.0, rect[1] + 5.0], if picked { GOLD } else if self.locked(ship.name) { RED } else { WHITE }, true);
+                let price = if *price == 0 { "free".to_owned() } else { format!("{price}e") };
                 draw.text(&price, [x + LIST - 4.0 - draw.text_width(&price), rect[1] + 5.0], GREEN | 0xFF00_0000, true);
                 self.hits.within(list, rect, Do::Ship(ship.name));
             }
@@ -588,7 +617,7 @@ impl Panel {
         self.hits.button(draw, [x + 50.0, foot + FOOT, 49.0, 16.0], if self.routes { "- Routes" } else { "+ Routes" }, Do::Routes, mouse, true);
         self.hits.button(draw, [x + 101.0, foot + FOOT, 49.0, 16.0], if self.everywhere { "- All" } else { "+ All" }, Do::Everywhere, mouse, true);
         if let Some((ship, price)) = under {
-            let cost = price.map_or("not from here".to_owned(), |(_, price)| format!("{price} emeralds"));
+            let cost = price.map_or("not from here".to_owned(), |(_, price)| format!("{price} emeralds{}", if self.locked(ship.name) { ", locked" } else { "" }));
             outlined(draw, &format!("{}, Lv. {}, {cost}", ship.name, ship.level), [map[0] + map[2] / 2.0, map[1] + 9.0], 1.0, 0xFF_FFFF, 1.0);
         }
     }
@@ -623,6 +652,15 @@ impl Panel {
                     self.reread = true;
                 }
                 self.click = Some((slot, if right { with } else { MouseButton::Left }));
+            }
+            Some(Do::Row(..)) if self.which == Some(Which::Book) && button == RIGHT && modifiers & SHIFT != 0 => {
+                self.line = "To fast travel, press Original first".to_owned();
+            }
+            Some(Do::Row(_, slot)) if self.which == Some(Which::Book) && button == RIGHT => {
+                let named = self.seen.values().find(|entry| entry.slot == slot);
+                if !named.is_some_and(|entry| host.open_url(&wiki(&entry.name, &entry.text))) {
+                    self.line = "The wiki can't be opened right now".to_owned();
+                }
             }
             Some(Do::Row(page, slot)) if page == self.page => self.click = Some((slot, with)),
             Some(Do::Row(page, _)) => self.line = format!("That one is on page {page}: turn there first"),
@@ -703,9 +741,33 @@ impl Panel {
     pub fn typed(&mut self, host: &dyn ClientHost, c: char) -> bool {
         self.covers(host) && {
             let _ = self.form.widgets.char_typed(host, c);
+            self.scroll = 0.0;
             true
         }
     }
+}
+
+/// The page of an activity. The wiki follows its own redirects. Mini-quests share one page.
+fn wiki(name: &str, kind: &str) -> String {
+    let page = if kind.starts_with("Mini-Quest") {
+        let post = if name.starts_with("Gather") { "Gathering" } else { "Slaying" };
+        format!("Quests#{post}_Posts")
+    } else {
+        let safe = |byte: u8| byte.is_ascii_alphanumeric() || b"-_.()".contains(&byte);
+        name.replace(' ', "_").bytes().map(|byte| if safe(byte) { char::from(byte).to_string() } else { format!("%{byte:02X}") }).collect()
+    };
+    format!("https://wynncraft.wiki.gg/wiki/{page}")
+}
+
+fn cut(text: &str, wide: f32, width: &dyn Fn(&str) -> f32) -> String {
+    if width(text) <= wide {
+        return text.to_owned();
+    }
+    let mut short = text.to_owned();
+    while !short.is_empty() && width(&format!("{short}...")) > wide {
+        short.pop();
+    }
+    short + "..."
 }
 
 fn wrapped(text: &str, wide: f32, width: &dyn Fn(&str) -> f32) -> Vec<String> {
@@ -744,12 +806,12 @@ mod tests {
         let log = entry(Which::Log, 9, "§33 days ago §8(12/21/26 08:15 PM EST)", &lore(&["", "§bSalted§7 joined", "§7the guild", ""])).unwrap();
         assert_eq!((log.name.as_str(), log.text.as_str()), ("12/21/26 08:15 PM EST", "Salted joined the guild"));
         assert_eq!(entry(Which::Log, 2, "§bGeneral", &lore(&["§7Events"])), None);
-        let book = entry(Which::Book, 0, "§eKing's Recruit §7[Quest]", &lore(&["§aCan be started", "", "§aÀ§7 Combat Lv. Min: 1", "§7Distance: §aNear", "§dRewards:"])).unwrap();
-        assert_eq!((book.name.as_str(), book.text.as_str()), ("King's Recruit", "Quest, Can be started, Combat Lv. Min: 1, Distance: Near"));
-        assert_eq!((book.colour, book.note), (0xFFFF_FF55, 0xFF55_FF55));
-        assert_eq!(entry(Which::Results, 8, "§5Warp", &lore(&["x"])), None);
-        assert_eq!(entry(Which::Results, 7, "§5Warp", &lore(&["x"])), None);
-        assert!(entry(Which::Results, 6, "§5Warp", &lore(&["x"])).is_some());
+        let book = entry(Which::Book, 0, "§eKing's Recruit §7[Quest]", &lore(&["§7§aCan be started", " ", "§7Slaying Post §3[Combat Lv. 50]§7 at", "§a✔À§7 Combat Lv. Min: 1", "§7Distance: §aNear", "§dRewards:"])).unwrap();
+        assert_eq!((book.name.as_str(), book.text.as_str()), ("King's Recruit", "Quest, Can be started, Lv. 1, Near"));
+        assert_eq!(book.note, 0xFF55_FF55);
+        let event = entry(Which::Book, 0, "§7§rAmbush §7[World Event]", &lore(&["§bOlux Swamp", "§7§aEvent has started", "§a✔À§7 Recommended Combat Lv: 56"])).unwrap();
+        assert_eq!((event.text.as_str(), event.note), ("World Event, Event has started, Lv. 56", 0xFF55_FF55));
+        assert_eq!((beside(MARKET, 44), beside(MARKET, 45), beside("Search Results", 7)), (false, true, true));
     }
 
     #[test]
@@ -757,6 +819,12 @@ mod tests {
         assert_eq!((page("", "Page 2 >>>"), page("Page 2 <<<", "Page 4 >>>"), page("", "Next Page")), (Some(1), Some(3), None));
         let lore = ["§7Pick one", "§7- §8Quests", "§f- §7Caves"].map(str::to_owned);
         assert_eq!(chosen(&lore).as_deref(), Some("Caves"));
+    }
+
+    #[test]
+    fn wiki_pages_are_named() {
+        assert_eq!(wiki("King's Recruit", "Quest, x"), "https://wynncraft.wiki.gg/wiki/King%27s_Recruit");
+        assert_eq!(wiki("Slay Slimes", "Mini-Quest, x"), "https://wynncraft.wiki.gg/wiki/Quests#Slaying_Posts");
     }
 
     #[test]

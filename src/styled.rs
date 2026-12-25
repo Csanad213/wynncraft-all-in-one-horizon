@@ -42,9 +42,27 @@ fn argb(code: Option<char>) -> u32 {
     0xFF00_0000 | u32::from_str_radix(&COLOURS[at].1[1..], 16).unwrap_or(0xFF_FFFF)
 }
 
-/// The colour of the first words of a coded text.
-pub fn first(coded: &str) -> u32 {
-    argb(coded.split('§').find(|part| part.chars().skip(1).any(|c| c.is_ascii_graphic())).and_then(|part| part.chars().next()))
+/// The colour of the first words, whether the text is styled or holds `§` codes.
+pub fn first(text: &Text) -> u32 {
+    fn look(text: &Text, inherited: u32) -> Option<u32> {
+        let mut colour = match text.style.color.as_deref() {
+            Some(name) => COLOURS.iter().find(|(known, ..)| *known == name).map_or(name, |(_, hex, _)| hex).trim_start_matches('#').get(..6)
+                .and_then(|hex| u32::from_str_radix(hex, 16).ok()).map_or(inherited, |rgb| 0xFF00_0000 | rgb),
+            None => inherited,
+        };
+        if let TextContent::Literal(literal) = &text.content {
+            let mut chars = literal.chars();
+            while let Some(c) = chars.next() {
+                if c == '§' {
+                    colour = argb(chars.next());
+                } else if c.is_ascii_graphic() {
+                    return Some(colour);
+                }
+            }
+        }
+        text.children.iter().find_map(|child| look(child, colour))
+    }
+    look(text, 0xFFFF_FFFF).unwrap_or(0xFFFF_FFFF)
 }
 
 /// The colour of the last words of a coded text.

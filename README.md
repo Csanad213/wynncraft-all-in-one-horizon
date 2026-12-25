@@ -69,7 +69,7 @@ Say one of the `/wynntils` lists again to take it back.
 
 ## Screens over Wynncraft's menus
 
-The seaskipper (map and prices), the guild log, the trade market's results and the content book open as lists you can search. **Original** in the corner shows Wynncraft's menu, and each screen has its own switch in the settings. One press or wheel notch is one click in the menu. The mod never turns pages by itself, so search in the trade market and guild log covers the pages you have turned to.
+The seaskipper (map and prices), the guild log, the trade market's results and the content book open as lists you can search. **Original** in the corner shows Wynncraft's menu, and each screen has its own switch in the settings. In the content book, a right click on an entry offers its page on the [Wynncraft Wiki](https://wynncraft.wiki.gg); the game asks before it opens your browser. One press or wheel notch is one click in the menu. The mod never turns pages by itself, so search in the trade market and guild log covers the pages you have turned to.
 
 ## Network
 
