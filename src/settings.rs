@@ -8,6 +8,7 @@ pub enum Setting {
     Key { id: &'static str, default: &'static str },
 }
 use crate::bag::{FAVOURITE_KEY, LOCK_KEY};
+use crate::tooltip::{COMPARE_KEY, SELECT_KEY};
 use Setting::{Choice, Key, Range, Toggle};
 
 pub const MENU_KEY: &str = "menu";
@@ -95,6 +96,12 @@ pub const GROUPS: [(&str, &[Setting]); 8] = [
         &[
             Toggle { key: "item_rolls", default: true },
             Toggle { key: "item_ranges", default: false },
+            Key { id: COMPARE_KEY, default: "key.keyboard.c" },
+            Key { id: SELECT_KEY, default: "key.keyboard.v" },
+            Toggle { key: "item_guess", default: true },
+            Toggle { key: "pouch_sort", default: true },
+            Toggle { key: "tooltip_fit", default: true },
+            Toggle { key: "hide_technical", default: true },
         ],
     ),
     (
@@ -156,7 +163,7 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
-                let context = if [LOCK_KEY, FAVOURITE_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
+                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))

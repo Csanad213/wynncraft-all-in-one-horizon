@@ -9,7 +9,9 @@
 - Follows the quest Wynncraft tracks in the sidebar
 - Party menu
 - Health and mana bars, effect timers
-- Item roll percentages
+- Item rolls: percentages, ranges, reroll chances; what unidentified items can be
+- Compare items side by side
+- Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
 
@@ -25,7 +27,11 @@
 | Z X V R | Spells 1 to 4 |
 | H | In a menu: lock the slot under the mouse, so its item can't be dropped |
 | J | In a menu: mark the item under the mouse as a favourite |
-| Ctrl, Shift | In a menu, held: item levels, emerald totals |
+| C | On an item, held: compare it with what you wear |
+| V | On an item: pick it for comparing |
+| Shift | In a menu, held: stat ranges, emerald totals |
+| Ctrl | In a menu, held: chances of the best, a better and a worse reroll; item levels |
+| Shift + Ctrl | On an item, held: hidden rolls |
 | Enter | In the search box: next page |
 
 All of them can be changed under Settings in the menu.
@@ -43,4 +49,4 @@ Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-mods` folder o
 
 ## Licence
 
-LGPL-3.0-only, see [LICENSE-LGPL-3.0](LICENSE-LGPL-3.0) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0). The map, waypoints, party menu and inventory features are ported from Wynntils (LGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).
+LGPL-3.0-only, see [LICENSE-LGPL-3.0](LICENSE-LGPL-3.0) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils (LGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).

@@ -78,5 +78,11 @@
   "wynntils_horizon.setting.emeralds.text": "Text",
   "wynntils_horizon.setting.emeralds.off": "Off",
   "wynntils_horizon.key.lock_slot": "Lock slot under the mouse",
-  "wynntils_horizon.key.favourite": "Favourite item under the mouse"
+  "wynntils_horizon.key.favourite": "Favourite item under the mouse",
+  "wynntils_horizon.setting.item_guess": "List what unidentified items can be",
+  "wynntils_horizon.setting.pouch_sort": "Sort the ingredient pouch",
+  "wynntils_horizon.setting.tooltip_fit": "Shrink tooltips that don't fit",
+  "wynntils_horizon.setting.hide_technical": "Hide item ids (F3+H)",
+  "wynntils_horizon.key.compare": "Hold to compare items",
+  "wynntils_horizon.key.compare_select": "Pick an item to compare"
 }

@@ -1,6 +1,6 @@
 # Wynntils for Horizon: what is known
 
-Unofficial. Since 0.4.0 the map, waypoints and party menu, and since 0.5.0 the inventory features, are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
+Unofficial. Since 0.4.0 the map, waypoints and party menu, since 0.5.0 the inventory and since 0.6.0 the tooltip features, are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
 map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
 `assets/wynntils_horizon/notice.txt`. Built for Horizon `ee172b7`.
 
@@ -16,7 +16,7 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Spell keys can be any key or mouse button; with a weapon held, a key the game also uses only casts | casts tested in a local world with Shift, middle, left and F6; blocking the game's action follows Horizon's documented `key_mapping_pre` | blocking not yet seen in game: the control socket skips that hook |
 | Roll % = (value - worst) / (best - worst), ranges from the public item API | 7 captured rolled items, 5 of them in tests; 2 seen on Wynncraft | coded, tested |
 | Dial glyph U+E000 to U+E023 is the roll, no hand is the worst | 16 captured dials | coded; used alone (`~`) when the item is unknown or its range no longer fits |
-| Overall % is the plain average of the rolls | none | assumed; the original may weigh them differently |
+| Overall % is the plain average of the rolls | Wynntils source | coded, tested |
 | Spell names in `... Cost` lines | Bash and Uppercut captured, the rest general game knowledge | assumed for the rest; a wrong name falls back to the dial |
 | Map, minimap, icons, zoom, toolbar, editor, manager, territories, gathering filter | Wynntils source; used in a local world, map and minimap seen on Wynncraft | coded, tested |
 | Party list, "not in a party" | Wynntils' chat patterns; the second seen on Wynncraft | the messages for joining, leaving and inviting are not yet seen live |
@@ -28,8 +28,13 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Search turns one page per Enter; Wynntils pages on by itself | wynncraft.com/rules, rule 2 | differs from the original |
 | Locks belong to slots, not to a character | | differs from the original |
 | Rarity highlights | Wynncraft's own resource pack draws them | left out |
+| Hidden rolls: 30 to 130 % of the base value, 70 to 130 % for bad stats | Wynntils source; gives 18194 of the item API's 18195 ranges | coded, tested; chances seen on Wynncraft |
+| Comparing with worn items | seen on Wynncraft with two rings | boxes are plain, not Wynncraft's own frames |
+| Unidentified items: `Unidentified <kind>`, `a-b Level Range` | Wynntils' patterns, sample item in a local world | not yet seen live; items the API marks as never dropped are left out, Wynntils uses its own source list |
+| Ingredient pouch lines `n x Name` | Wynntils' pattern, sample item in a local world | only an empty pouch seen live |
+| Item weights | come from other sites over the network | left out |
 | Not possible for a sandboxed mod | no network, no clipboard | far away players and territory owners are missing; export and import use files |
 
 Map tables and pictures come from `tools/make_map.py`.
 
-Item ranges are in `src/items.tsv`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.
+Item data is in `src/items.tsv` and `src/ingredients.tsv`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.

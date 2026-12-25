@@ -6,9 +6,10 @@ use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
 use crate::rules::pressed_by;
 use crate::settings::{chosen, on};
+use crate::tooltip::{SELECT_KEY, Sheet};
 use crate::world::inside;
 use mod_api::client::widgets::Outcome;
-use mod_api::{ClientHost, DrawContext, Identifier, ItemStack, MenuClick, MenuRef, MenuSlotBacking, MouseButton, ScreenView};
+use mod_api::{ClientHost, DrawContext, EquipmentSlot, Identifier, ItemStack, MenuClick, MenuRef, MenuSlotBacking, MouseButton, ScreenView};
 use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
@@ -222,6 +223,8 @@ pub struct Bag {
     pub locks: BTreeSet<usize>,
     pub favourites: BTreeSet<String>,
     pub changed: bool,
+    /// Items picked for comparing, until the menu closes.
+    picked: Vec<ItemStack>,
     due: bool,
     /// Whether a menu was drawn since the last tick.
     drawn: bool,
@@ -240,6 +243,7 @@ impl Default for Bag {
             locks: BTreeSet::new(),
             favourites: BTreeSet::new(),
             changed: false,
+            picked: Vec::new(),
             due: false,
             drawn: false,
             closes: 0,
@@ -286,6 +290,7 @@ impl Bag {
             self.closes = 0;
             self.turn_page = false;
             self.paged = None;
+            self.picked.clear();
             self.slots.clear();
             self.search.set(0, "");
             self.search.widgets.set_focus(host, None);
@@ -421,10 +426,11 @@ impl Bag {
                 let rgb = if share > 0.5 { GREEN } else if share > 0.2 { ORANGE } else { RED };
                 outlined(draw, &format!("{:.0}%", share * 100.0), [x + 8.0, y + 13.5], 0.5, rgb, 1.0);
             }
-            if self.matches(look) {
-                const FOUND: u32 = 0xFFFF_00FF;
+            let picked = self.slots[slot].as_ref().is_some_and(|(stack, _)| self.picked.contains(stack));
+            if picked || self.matches(look) {
+                let frame = if picked { 0xFF55_AAFF } else { 0xFFFF_00FF };
                 for edge in [[x - 1.0, y - 1.0, 18.0, 1.0], [x - 1.0, y + 16.0, 18.0, 1.0], [x - 1.0, y, 1.0, 16.0], [x + 16.0, y, 1.0, 16.0]] {
-                    draw.fill(edge, FOUND);
+                    draw.fill(edge, frame);
                 }
             }
         }
@@ -514,6 +520,16 @@ impl Bag {
             }
             return true;
         }
+        if bound(SELECT_KEY) {
+            let stack = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()).map(|(stack, _)| stack.clone());
+            if let Some(stack) = stack.filter(|stack| gear_kind(host, stack).is_some()) {
+                match self.picked.iter().position(|picked| *picked == stack) {
+                    Some(at) => drop(self.picked.remove(at)),
+                    None => self.picked.push(stack),
+                }
+            }
+            return true;
+        }
         if game_key(host, "key.drop", key) {
             return hovered.is_some_and(|slot| self.locked(slot));
         }
@@ -559,6 +575,38 @@ impl Bag {
     pub fn holds(&self, host: &dyn ClientHost) -> bool {
         host.local_selected_slot().is_some_and(|slot| self.locks.contains(&usize::from(slot)))
     }
+}
+
+impl Bag {
+    /// The worn and picked items of the same kind as the one under the mouse.
+    pub fn rivals(&self, host: &dyn ClientHost, stack: &ItemStack) -> Vec<Sheet> {
+        const ACCESSORIES: std::ops::Range<usize> = 9..13;
+        const MOST: usize = 4;
+        let Some(kind) = gear_kind(host, stack) else { return Vec::new() };
+        let worn: Vec<ItemStack> = match kind {
+            "helmet" => host.local_equipment(EquipmentSlot::Head).into_iter().collect(),
+            "chestplate" => host.local_equipment(EquipmentSlot::Chest).into_iter().collect(),
+            "leggings" => host.local_equipment(EquipmentSlot::Legs).into_iter().collect(),
+            "boots" => host.local_equipment(EquipmentSlot::Feet).into_iter().collect(),
+            "ring" | "bracelet" | "necklace" => {
+                let mut slots = host.local_inventory().unwrap_or_default();
+                slots.truncate(ACCESSORIES.end);
+                slots.into_iter().skip(ACCESSORIES.start).flatten().collect()
+            }
+            _ => host.local_equipment(EquipmentSlot::MainHand).into_iter().collect(),
+        };
+        let fits = |other: &&ItemStack| *other != stack && gear_kind(host, other) == Some(kind);
+        // A picked item is weighed against the other picked ones only.
+        let worn = worn.iter().filter(|_| !self.picked.contains(stack)).filter(fits);
+        let worn: Vec<&ItemStack> = worn.collect();
+        let picked = self.picked.iter().filter(fits).filter(|other| !worn.contains(other)).take(MOST);
+        let picked = picked.map(|other| Sheet::of(host, other, "Selected"));
+        worn.iter().map(|other| Sheet::of(host, other, "Equipped")).chain(picked).collect()
+    }
+}
+
+fn gear_kind(host: &dyn ClientHost, stack: &ItemStack) -> Option<&'static str> {
+    items::kind(&stack.display_name_plain(host)?)
 }
 
 fn game_key(host: &dyn ClientHost, mapping: &str, key: &str) -> bool {

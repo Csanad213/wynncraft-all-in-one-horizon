@@ -10,17 +10,17 @@ mod quest;
 mod rules;
 mod settings;
 mod styled;
+mod tooltip;
 mod waypoints;
 mod world;
 
 use map::{Scene, Seen};
 use menu::{Action, Lists, Menu, Tab};
-use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
     ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
-    KeyMappingPreEvent, Registrar, RegisterHudElementsEvent, RegistrationContext,
+    KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
@@ -30,6 +30,7 @@ use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
 use settings::{number, on};
 use std::collections::{BTreeSet, VecDeque};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+use tooltip::Sheet;
 use waypoints::{Marker, Visibility, Waypoint};
 
 const MOD_ID: &str = "wynntils_horizon";
@@ -446,17 +447,6 @@ fn testing(host: &dyn ClientHost) -> bool {
     host.setting_bool("test_anywhere").unwrap_or(false)
 }
 
-/// Red for the worst roll through yellow to green for the best.
-fn coloured(label: String, quality: f32) -> Text {
-    let ramp = |v: f32| (85.0 + 170.0 * v.clamp(0.0, 1.0)) as u8;
-    let (red, green) = (ramp(2.0 - 2.0 * quality), ramp(2.0 * quality));
-    let mut style = TextStyle::default();
-    style.color = Some(format!("#{red:02x}{green:02x}55"));
-    style.font = Some("minecraft:default".to_owned());
-    style.italic = Some(false);
-    Text::literal(label).with_style(style)
-}
-
 #[mod_api::horizon_mod]
 impl Hooks for Wynntils {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
@@ -695,30 +685,43 @@ impl Hooks for Wynntils {
     }
 
     fn item_tooltip(&self, host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
-        let active = self.state().on_wynncraft || testing(host);
-        if !active || !on(host, "item_rolls") {
+        if !(self.state().on_wynncraft || testing(host)) {
             return;
         }
-        let Some(name) = event.stack.display_name_plain(host) else { return };
-        let lines: Vec<String> = event.lines.iter().map(|(line, _)| line.plain()).collect();
-        let rolls = items::rolls(&name, &lines);
-        let ranges = on(host, "item_ranges");
-        for roll in &rolls {
-            let percent = (roll.quality * 100.0).round();
-            let label = match roll.range {
-                Some((worst, best)) if ranges => format!(" {percent}% [{worst}, {best}]"),
-                Some(_) => format!(" {percent}%"),
-                // Read off the dial, so only near.
-                None => format!(" ~{percent}%"),
-            };
-            event.lines[roll.line].0.children.push(coloured(label, roll.quality));
+        if event.advanced && on(host, "hide_technical") {
+            event.lines.retain(|(line, _)| !tooltip::is_technical(&line.plain()));
         }
-        if let Some(quality) = items::overall(&rolls) {
-            let title = items::clean(&name);
-            let at = lines.iter().rposition(|line| items::clean(line) == title).unwrap_or(0);
-            let label = format!(" [{:.1}%]", quality * 100.0);
-            event.lines[at].0.children.push(coloured(label, quality));
+        let Some(name) = event.stack.display_name(host) else { return };
+        let lines = std::mem::take(event.lines);
+        let colours: Vec<u32> = lines.iter().map(|(_, colour)| *colour).collect();
+        let mut lines: Vec<Text> = lines.into_iter().map(|(line, _)| line).collect();
+        tooltip::adorn(host, &name, &mut lines);
+        // Lines that weren't there keep their own colours.
+        *event.lines = lines.into_iter().enumerate().map(|(i, line)| (line, colours.get(i).copied().unwrap_or(u32::MAX))).collect();
+    }
+
+    fn render_tooltip_pre(&self, host: &dyn ClientHost, event: &mut RenderTooltipPreEvent<'_>) -> Flow {
+        if !(self.state().on_wynncraft || testing(host)) {
+            return Flow::Continue;
         }
+        let Some(lines) = tooltip::only_text(event.elements) else { return Flow::Continue };
+        let screen = [event.screen_width as f32, event.screen_height as f32];
+        let mut sheet = Sheet::new(host, lines, event.stack);
+        if let Some(stack) = event.stack.filter(|_| host.screen_menu().is_some() && tooltip::comparing(host)) {
+            let mut sheets = self.state().bag.rivals(host, stack);
+            if !sheets.is_empty() {
+                sheet.tag(host, "Hovered");
+                sheets.push(sheet);
+                tooltip::draw_row(event.draw, sheets, screen);
+                event.cancelled = true;
+                return Flow::Continue;
+            }
+        }
+        if on(host, "tooltip_fit") && sheet.height() as f32 + 10.0 > screen[1] {
+            tooltip::draw_fitted(event.draw, sheet, [event.place.x as f32, event.place.y as f32], screen);
+            event.cancelled = true;
+        }
+        Flow::Continue
     }
 
     fn gui_layer_draw(&self, host: &dyn ClientHost, event: &mut GuiLayerDrawEvent<'_>) {

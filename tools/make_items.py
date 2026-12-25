@@ -1,4 +1,4 @@
-"""Builds src/items.tsv from Wynncraft's public item API.
+"""Builds src/items.tsv and src/ingredients.tsv from Wynncraft's public item API.
 
 python3 tools/make_items.py [database.json]   (downloads it when no file is given)
 """
@@ -24,17 +24,24 @@ if len(sys.argv) > 1:
     items = json.load(open(sys.argv[1]))
 else:
     items = json.load(urllib.request.urlopen(URL))
-rows = set()
+rows, ingredients = set(), set()
 for item in items:
+    name, level = clean(item["displayName"]), item.get("requirements", {}).get("level", 0)
     if item["type"] == "ingredient":
+        ingredients.add(f"{name}\t{item['tier'][-1]}\t{level}")
+        continue
+    if item["type"] not in ("weapon", "armour", "accessory", "tome", "charm"):
         continue
     stats = []
     for key, v in sorted((item.get("identifications") or {}).items()):
         if isinstance(v, dict) and v["min"] != v["max"]:
             label, raw = stat(key)
-            stats.append(f"{label}:{'r' if raw else 'p'}:{v['min']}:{v['max']}")
-    if stats:
-        rows.add(clean(item["displayName"]) + "\t" + ",".join(stats))
-out = pathlib.Path(__file__).resolve().parent.parent / "src" / "items.tsv"
-out.write_text("\n".join(sorted(rows, key=lambda r: r.split("\t")[0].encode())) + "\n")
-print(len(rows), "items,", out.stat().st_size, "bytes")
+            stats.append(f"{label}:{'r' if raw else 'p'}:{v['min']}:{v['max']}:{v['raw']}")
+    kind = item["type"] if item["type"] in ("tome", "charm") else item["subType"]
+    boxed = item.get("dropRestriction") != "never" and not item.get("identified")
+    rows.add("\t".join([name, kind, item["tier"], str(level), "box" if boxed else "", ",".join(stats)]))
+src = pathlib.Path(__file__).resolve().parent.parent / "src"
+for file, lines in (("items.tsv", rows), ("ingredients.tsv", ingredients)):
+    text = "\n".join(sorted(lines, key=lambda r: r.split("\t")[0].encode())) + "\n"
+    (src / file).write_text(text)
+    print(file, len(lines), "rows,", len(text), "bytes")
