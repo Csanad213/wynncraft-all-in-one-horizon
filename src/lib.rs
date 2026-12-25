@@ -1,7 +1,10 @@
 //! Wynncraft HUD bars, effect timers, spell keys, map and party menu. See PORT.md for what is
 //! known and what comes from Wynntils.
 mod bag;
+mod chat;
+mod feeds;
 mod items;
+mod live;
 mod map;
 mod menu;
 mod paint;
@@ -17,8 +20,8 @@ mod world;
 use map::{Scene, Seen};
 use menu::{Action, Lists, Menu, Tab};
 use mod_api::{
-    ClickInput, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow,
+    ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -60,6 +63,10 @@ struct State {
     menu: Menu,
     bag: bag::Bag,
     seen: Seen,
+    live: live::Live,
+    silent: bool,
+    /// The trade market has asked for a price in chat.
+    price_asked: bool,
     files_read: bool,
     waypoints: Vec<Waypoint>,
     /// What the last delete took, to put back.
@@ -171,6 +178,37 @@ impl Wynntils {
         }
         if std::mem::take(&mut state.unsaved) {
             write(host, WAYPOINTS, &waypoints::save(&state.waypoints));
+        }
+    }
+
+    fn live_tick(&self, host: &mut dyn ClientHost, state: &mut State) {
+        const HOLD_TICKS: u32 = 40;
+        let now = host.millis();
+        if state.live.look(host, now)
+            && on(host, "death_place")
+            && let Some((at, _)) = player(host)
+        {
+            let [x, y, z] = at.map(|v| v.floor() as i32);
+            let mut line = Text::literal(format!("You died at [{x}, {y}, {z}]"));
+            chat::link_places(&mut line);
+            let _ = host.chat_line(line);
+        }
+        if host.consume_click(MOD_ID, settings::WATCH_KEY) {
+            state.live.watch.toggle(now);
+        }
+        if host.consume_click(MOD_ID, settings::WATCH_RESET_KEY) {
+            state.live.watch.reset();
+        }
+        if host.consume_click(MOD_ID, settings::SILENCE_KEY) {
+            state.silent = !state.silent;
+            state.live.say(if state.silent { "Game silenced" } else { "Sound back on" }.to_owned(), now);
+            if !state.silent {
+                host.muffle_sounds(0.0, 0.0, 0, &[]);
+            }
+        }
+        if state.silent {
+            // A muffle fades back by itself, so it is set anew before it has begun to show.
+            host.muffle_sounds(1.0, 0.0, HOLD_TICKS * 50, &[]);
         }
     }
 
@@ -430,6 +468,15 @@ fn held_weapon(host: &dyn ClientHost) -> Option<Weapon> {
     rules::weapon(&lore)
 }
 
+fn holds_healing(host: &dyn ClientHost) -> bool {
+    host.local_held_stack(Hand::Main)
+        .and_then(|stack| stack.display_name(host))
+        .is_some_and(|name| {
+            let name = feeds::clean(&name.plain());
+            name.contains("Potion of Healing") || name.contains("Potions of Healing")
+        })
+}
+
 /// Whether a spell key bound to the same input as the game's `mapping` is being pressed.
 fn shares_spell_key(host: &dyn ClientHost, mapping: &str) -> bool {
     let binds = host.all_keybinds();
@@ -457,23 +504,102 @@ impl Hooks for Wynntils {
         event.elements.push(HudElement::new(HUD, GuiLayerPlacement::Above(HOTBAR.into()), HOTBAR));
     }
 
-    fn client_chat_received(
-        &self,
-        _: &mut dyn ClientHost,
-        event: &mut ClientChatReceivedEvent<'_>,
-    ) -> Flow {
+    fn client_chat_received(&self, host: &mut dyn ClientHost, event: &mut ClientChatReceivedEvent<'_>) -> Flow {
         let mut state = self.state();
-        if state.on_wynncraft {
-            let message = event.message.plain();
-            if event.overlay {
-                state.bar = rules::parse_action_bar(&message);
-                state.bar_age = 0;
-            } else {
-                let leader = styled::leader(&styled::coded(event.message));
-                let own = std::mem::take(&mut state.own);
-                state.party.hear(&message, leader, &own);
-                state.own = own;
+        if !state.on_wynncraft && !testing(host) {
+            return Flow::Continue;
+        }
+        let message = event.message.plain();
+        if event.overlay {
+            state.bar = rules::parse_action_bar(&message);
+            state.bar_age = 0;
+            return Flow::Continue;
+        }
+        let leader = styled::leader(&styled::coded(event.message));
+        let own = std::mem::take(&mut state.own);
+        state.party.hear(&message, leader, &own);
+        let now = host.millis();
+        let world = state.live.world.clone();
+        state.live.bombs.hear(&message, &world, now);
+        let line = feeds::clean(&message);
+        if line.contains("Type the price in emeralds") {
+            state.price_asked = true;
+        } else if line.contains("your chat input was canceled") {
+            state.price_asked = false;
+        }
+        if on(host, "hide_greetings") && chat::is_greeting(&line)
+            || on(host, "hide_level_ups") && chat::is_level_up(&line)
+            || on(host, "hide_party_adverts") && chat::is_party_advert(&line)
+        {
+            event.cancelled = true;
+        } else if on(host, "notices")
+            && let Some(notice) = chat::notice(&line)
+        {
+            state.live.say(notice, now);
+            event.cancelled = true;
+        } else {
+            if on(host, "chat_places") {
+                chat::link_places(event.message);
             }
+            if on(host, "mentions") && chat::mark_mentions(event.message, &own) && on(host, "mention_sound") {
+                host.play_local_sound(&SoundPlay::ui("minecraft:block.note_block.pling"), 0);
+            }
+        }
+        state.own = own;
+        Flow::Continue
+    }
+
+    /// Prices such as `2stx 5le`, written out for the trade market.
+    fn client_chat(&self, host: &mut dyn ClientHost, event: &mut ClientChatEvent<'_>) -> Flow {
+        let mut state = self.state();
+        if std::mem::take(&mut state.price_asked)
+            && on(host, "price_words")
+            && let Some(price) = feeds::price(event.message)
+        {
+            *event.message = price.to_string();
+        }
+        Flow::Continue
+    }
+
+    fn command(&self, host: &mut dyn ClientHost, event: &mut CommandEvent<'_>) -> Flow {
+        let mut state = self.state();
+        if !state.on_wynncraft && !testing(host) {
+            return Flow::Continue;
+        }
+        if let Some(order) = event.command.strip_prefix(chat::COMMAND).and_then(|rest| rest.strip_prefix(" go ")) {
+            let at: Vec<i32> = order.split(' ').filter_map(|n| n.parse().ok()).collect();
+            if let [x, y, z] = at[..] {
+                let marker = Marker { at: [x, y, z], name: "Marked place".to_owned(), icon: world::icon("waypoint"), colour: 0xFF_FFFF };
+                state.markers.retain(|m| m.at != marker.at);
+                state.markers.push(marker);
+                let now = host.millis();
+                state.live.say(format!("Marked {x}, {y}, {z}"), now);
+                event.cancelled = true;
+            }
+            return Flow::Continue;
+        }
+        // Sending comes back here, so the state is let go first.
+        drop(state);
+        if on(host, "aliases")
+            && let Some(command) = chat::unalias(event.command)
+        {
+            event.cancelled = host.send_chat(&format!("/{command}")).is_ok();
+        }
+        Flow::Continue
+    }
+
+    fn customize_boss_event_progress(&self, host: &dyn ClientHost, event: &mut CustomizeBossEventProgressEvent<'_>) -> Flow {
+        let state = self.state();
+        if (state.on_wynncraft || testing(host)) && state.live.replaces(host, &styled::coded(&event.bar.name)) {
+            event.cancelled = true;
+            event.increment = 0;
+        }
+        Flow::Continue
+    }
+
+    fn gui_layer_pre(&self, host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
+        if event.layer == "minecraft:scoreboard_sidebar" && on(host, "hide_sidebar") && (self.state().on_wynncraft || testing(host)) {
+            event.cancelled = true;
         }
         Flow::Continue
     }
@@ -491,14 +617,24 @@ impl Hooks for Wynntils {
             markers: old.markers,
             gather: old.gather,
             unsaved: old.unsaved,
+            live: old.live.kept(),
+            silent: old.silent,
             ..State::default()
         };
     }
 
-    fn client_packet_body(&self, _: &mut dyn ClientHost, event: &mut ClientPacketBodyEvent<'_>) {
+    fn client_packet_body(&self, host: &mut dyn ClientHost, event: &mut ClientPacketBodyEvent<'_>) {
         let packet = event.packet.id.to_string();
         if quest::Board::wants(&packet) {
             self.state().board.hear(&packet, event.body);
+        } else if packet == "minecraft:set_entity_data"
+            && let Some((entity, text)) = feeds::label_text(event.body)
+        {
+            let now = host.millis();
+            let mut state = self.state();
+            let own = std::mem::take(&mut state.own);
+            state.live.label(entity, &text, &own, now);
+            state.own = own;
         }
     }
 
@@ -510,6 +646,9 @@ impl Hooks for Wynntils {
         if !std::mem::take(&mut state.board.changed) && state.ticks % 5 == 0 {
             let shown = on(host, "follow_quest");
             state.quest = state.board.tracked().filter(|_| shown).and_then(|t| t.marker);
+        }
+        if state.ticks % 5 == 0 && (state.on_wynncraft || testing(host)) {
+            self.live_tick(host, &mut state);
         }
         if state.ticks % 20 == 0 {
             let session = host.client_session();
@@ -570,6 +709,18 @@ impl Hooks for Wynntils {
         event: &mut ClientClickInputEvent,
     ) -> Option<ClickInput> {
         let mut state = self.state();
+        if (state.on_wynncraft || testing(host)) && on(host, "potion_guard") && (event.vanilla.use_clicks > 0 || event.vanilla.use_down) {
+            let limit = number(host, "potion_guard_at") as f32 / 100.0;
+            let full = state.bar_age < STALE_TICKS && state.bar.health.is_some_and(|h| h.fraction() >= limit);
+            if full && !state.casting && holds_healing(host) {
+                let now = host.millis();
+                state.live.say("Potion saved: health is high".to_owned(), now);
+                let mut input = event.vanilla;
+                input.use_clicks = 0;
+                input.use_down = false;
+                return Some(input);
+            }
+        }
         if !event.held_repeat {
             // Switching items mid-combo would click with the wrong thing.
             if let Some(weapon) = state.caster.weapon()
@@ -770,6 +921,14 @@ impl Hooks for Wynntils {
                 event.draw.text(&line, [4.0, y], colour, true);
                 y += 10.0;
             }
+        }
+        let now = host.millis();
+        state.live.draw_column(host, event.draw, y, now);
+        state.live.draw_middle(host, event.draw);
+        if state.bar_age < STALE_TICKS
+            && let Some(health) = state.bar.health
+        {
+            live::draw_low_health(host, event.draw, health, now);
         }
     }
 }

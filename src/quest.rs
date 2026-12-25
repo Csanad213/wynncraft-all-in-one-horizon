@@ -21,10 +21,10 @@ pub struct Tracked {
     pub marker: Option<Marker>,
 }
 
-struct Body<'a>(&'a [u8]);
+pub struct Body<'a>(pub &'a [u8]);
 
 impl Body<'_> {
-    fn varint(&mut self) -> Option<i32> {
+    pub fn varint(&mut self) -> Option<i32> {
         let mut value = 0_u32;
         for shift in (0..35).step_by(7) {
             let (byte, rest) = self.0.split_first()?;

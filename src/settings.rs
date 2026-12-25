@@ -13,15 +13,52 @@ use Setting::{Choice, Key, Range, Toggle};
 
 pub const MENU_KEY: &str = "menu";
 pub const PARTY_KEY: &str = "party_menu";
+pub const WATCH_KEY: &str = "stopwatch";
+pub const WATCH_RESET_KEY: &str = "stopwatch_reset";
+pub const SILENCE_KEY: &str = "silence";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
-pub const GROUPS: [(&str, &[Setting]); 8] = [
+pub const GROUPS: [(&str, &[Setting]); 10] = [
     (
         "hud",
         &[
             Toggle { key: "bars", default: true },
             Toggle { key: "effects", default: true },
             Range { key: "hud_y", min: 0.0, max: 100.0, step: 5.0, default: 35.0 },
+        ],
+    ),
+    (
+        "overlays",
+        &[
+            Toggle { key: "ability_bars", default: true },
+            Toggle { key: "tower", default: true },
+            Toggle { key: "totems", default: true },
+            Toggle { key: "bombs", default: true },
+            Range { key: "bombs_most", min: 1.0, max: 12.0, step: 1.0, default: 4.0 },
+            Toggle { key: "combat_xp", default: false },
+            Toggle { key: "info", default: false },
+            Toggle { key: "hide_sidebar", default: false },
+            Range { key: "low_health_at", min: 0.0, max: 80.0, step: 5.0, default: 25.0 },
+            Toggle { key: "potion_guard", default: true },
+            Range { key: "potion_guard_at", min: 50.0, max: 100.0, step: 5.0, default: 95.0 },
+            Key { id: WATCH_KEY, default: "key.keyboard.unknown" },
+            Key { id: WATCH_RESET_KEY, default: "key.keyboard.unknown" },
+            Key { id: SILENCE_KEY, default: "key.keyboard.unknown" },
+        ],
+    ),
+    (
+        "chat",
+        &[
+            Toggle { key: "chat_places", default: true },
+            Toggle { key: "mentions", default: true },
+            Toggle { key: "mention_sound", default: true },
+            Toggle { key: "death_place", default: true },
+            Toggle { key: "notices", default: true },
+            Toggle { key: "hide_greetings", default: true },
+            Toggle { key: "hide_level_ups", default: false },
+            Toggle { key: "hide_party_adverts", default: false },
+            Toggle { key: "aliases", default: true },
+            Toggle { key: "price_words", default: true },
         ],
     ),
     (

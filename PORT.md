@@ -33,6 +33,12 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Unidentified items: `Unidentified <kind>`, `a-b Level Range` | Wynntils' patterns, sample item in a local world | not yet seen live; items the API marks as never dropped are left out, Wynntils uses its own source list |
 | Ingredient pouch lines `n x Name` | Wynntils' pattern, sample item in a local world | only an empty pouch seen live |
 | Item weights | come from other sites over the network | left out |
+| Class bars, tower bar, bomb bars | Wynntils' boss bar patterns, made-up bars in a local world | not yet seen live |
+| Totem and kill labels, from entity data packets | Wynntils' label patterns, made-up labels in a local world | not yet seen live |
+| World name in the tab list, `Global [EU22]` | seen on Wynncraft | coded, tested |
+| Bomb bells, notices, mentions, clickable places | Wynntils' chat patterns, made-up lines in a local world | not yet seen live |
+| Red edge at low health, healing potions held back, trade market prices, death place, silence key | Wynntils source; prices have unit tests | not yet tried in game |
+| Left out: chat timestamps and tabs, mask, beast, shield and angel trackers, lootrun and raid overlays, damage per second | a mod can't read the time of day; the rest is not written | missing |
 | Not possible for a sandboxed mod | no network, no clipboard | far away players and territory owners are missing; export and import use files |
 
 Map tables and pictures come from `tools/make_map.py`.

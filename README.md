@@ -9,6 +9,9 @@
 - Follows the quest Wynncraft tracks in the sidebar
 - Party menu
 - Health and mana bars, effect timers
+- Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
+- Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
+- Healing potions are held back while your health is high
 - Item rolls: percentages, ranges, reroll chances; what unidentified items can be
 - Compare items side by side
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
