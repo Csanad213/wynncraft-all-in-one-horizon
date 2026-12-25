@@ -32,7 +32,15 @@ The Assassin's four spells, in a test world
 
 You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `ee172b7` (24 December 2026).
 
-1. Download `wynntils_horizon.hmod` from the [latest release](https://github.com/Csanad213/wynntils-horizon/releases/latest).
+The quick way:
+
+1. Make an instance: `horizon-launcher instance create Wynncraft`
+2. Install the mod: `horizon-launcher mods add-github https://github.com/Csanad213/wynncraft-all-in-one-horizon --instance Wynncraft --trust-native-code`. The first time takes a while, since the launcher compiles the mod on your computer.
+3. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
+
+By hand:
+
+1. Download `wynntils_horizon.hmod` from the [latest release](https://github.com/Csanad213/wynncraft-all-in-one-horizon/releases/latest).
 2. Make an instance: `horizon-launcher instance create Wynncraft`
 3. Find its folder: `horizon-launcher instance list`
 4. Make a folder `horizon-native-mods` in it and put the file there. In a text file `horizon-mods.txt` beside that folder, add the line `mod.wynntils_horizon:true`.
