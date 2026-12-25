@@ -1,5 +1,6 @@
 //! Remembers what things cost when the player last saw them in the trade market.
 //! In the place of Wynnventory's prices, whose server only answers that mod.
+use crate::chat;
 use crate::items::clean;
 use std::collections::BTreeMap;
 
@@ -23,7 +24,7 @@ pub fn listed(lore: &[String]) -> Option<u64> {
 }
 
 pub fn today() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_secs() / DAY)
+    chat::unix() / DAY
 }
 
 /// `1stx 2¼² 5` as Wynncraft's players count: stacks, liquid emeralds, blocks and emeralds.

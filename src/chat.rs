@@ -3,6 +3,17 @@ use mod_api::Text;
 use mod_api::text::{TextClick, TextContent, TextHover, TextStyle};
 use std::ops::Range;
 
+/// Seconds since 1970, UTC.
+pub fn unix() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |since| since.as_secs())
+}
+
+/// `14:05` at so many hours from UTC.
+pub fn time_of_day(unix: u64, offset: f64) -> String {
+    let minutes = (unix / 60) as i64 + (offset * 60.0) as i64;
+    format!("{:02}:{:02}", minutes.div_euclid(60).rem_euclid(24), minutes.rem_euclid(60))
+}
+
 /// Tried on each literal; gives the part to restyle and how.
 type Find<'a> = &'a dyn Fn(&str) -> Option<(Range<usize>, TextStyle)>;
 
@@ -240,6 +251,13 @@ pub fn unalias(command: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_clock_follows_the_offset() {
+        assert_eq!(time_of_day(0, 0.0), "00:00");
+        assert_eq!(time_of_day(0, -1.5), "22:30");
+        assert_eq!(time_of_day(86_400 + 3660, 5.5), "06:31");
+    }
 
     #[test]
     fn places_are_found_and_other_numbers_are_not() {

@@ -9,6 +9,7 @@ mod gear;
 mod items;
 mod json;
 mod live;
+mod lootrun;
 mod map;
 mod market;
 mod menu;
@@ -26,6 +27,7 @@ mod styled;
 mod tetris;
 mod tools;
 mod tooltip;
+mod trackers;
 mod tree;
 mod ui;
 mod voice;
@@ -62,6 +64,11 @@ const HOTBAR: &str = "minecraft:hotbar";
 const SPELLS: [&str; 4] = ["spell_1", "spell_2", "spell_3", "spell_4"];
 /// How long a message counts as said again.
 const REPEAT: u64 = 60_000;
+/// A tower gone for longer than this belongs to another war.
+const SAME_WAR: u64 = 25_000;
+const WEEK: u64 = 604_800;
+/// How long after the last damage nearby a fight goes on.
+const FIGHT: u64 = 10_000;
 const WAYPOINTS: &str = "waypoints.tsv";
 const EXPORTED: &str = "waypoints_export.tsv";
 const IMPORTED: &str = "waypoints_import.tsv";
@@ -70,6 +77,8 @@ const LOCKS: &str = "locked_slots.txt";
 const RAIDS: &str = "raids.tsv";
 const WORDS: &str = "words.tsv";
 const MARKET: &str = "market.tsv";
+const LOOTRUNS: &str = "lootruns.tsv";
+const WARS: &str = "wars.txt";
 const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -100,6 +109,11 @@ struct State {
     looked: u32,
     raids: raid::Raids,
     market: market::Market,
+    lootrun: lootrun::Lootruns,
+    /// When each war of the last week began, in seconds since 1970.
+    wars: Vec<u64>,
+    /// When a guild tower was last seen.
+    tower_seen: Option<u64>,
     voice: voice::Voice,
     /// The recording that is playing.
     saying: Option<SoundRef>,
@@ -169,6 +183,8 @@ impl Wynntils {
             state.bag.load(&read(host, LOCKS).unwrap_or_default(), &read(host, FAVOURITES).unwrap_or_default());
             state.market = market::Market::load(&read(host, MARKET).unwrap_or_default());
             state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
+            state.lootrun.load(&read(host, LOOTRUNS).unwrap_or_default());
+            state.wars = read(host, WARS).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect();
             state.raids.load(&read(host, RAIDS).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
             let resources = world::resources();
@@ -223,7 +239,7 @@ impl Wynntils {
             let members = state.party.members.as_deref().unwrap_or_default();
             state.friends = near.iter().filter(|(_, name)| members.contains(name)).cloned().collect();
             state.menu.nearby = near.into_iter().map(|(_, name)| name).collect();
-            state.own = host.local_player().and_then(|p| p.name(host)).unwrap_or_default();
+            state.own = host.local_player().and_then(|p| p.entity().name(host)).unwrap_or_default();
         }
         if state.party_again.is_some_and(|tick| tick == state.ticks) {
             state.party_again = None;
@@ -283,10 +299,13 @@ impl Wynntils {
         let lines = state.board.lines();
         state.live.wars(&lines);
         if let Some(title) = host.client_session().client_titles().and_then(|t| t.title) {
-            state.raids.title(&feeds::clean(&title.plain()), now);
+            let title = feeds::clean(&title.plain());
+            state.raids.title(&title, now);
+            state.lootrun.title(&title);
         }
         if let Some(subtitle) = host.client_session().client_titles().and_then(|t| t.subtitle) {
             state.live.subtitle(&subtitle.plain(), now);
+            state.live.track.subtitle(&subtitle);
         }
         state.war = state.live.next_war().filter(|_| on(host, "war_marker")).and_then(|place| {
             let [west, north, east, south] = world::territories().iter().find(|t| t.name == place)?.rect;
@@ -294,6 +313,21 @@ impl Wynntils {
         });
         if let Some(told) = state.raids.sidebar(&lines, now).filter(|_| on(host, "raid_times")) {
             tell(host, &told);
+        }
+        for bar in host.client_session().client_boss_bars().unwrap_or_default() {
+            if let Some(told) = state.raids.chains(&bar.name.plain(), now).filter(|_| on(host, "raid_times")) {
+                tell(host, &told);
+            }
+        }
+        state.lootrun.sidebar(&lines);
+        if std::mem::take(&mut state.lootrun.changed) {
+            write(host, LOOTRUNS, &state.lootrun.save());
+        }
+        if state.live.in_war() && state.tower_seen.replace(now).is_none_or(|at| at + SAME_WAR < now) {
+            let today = chat::unix();
+            state.wars.retain(|at| at + WEEK > today);
+            state.wars.push(today);
+            write(host, WARS, &state.wars.iter().map(|at| format!("{at}\n")).collect::<String>());
         }
         if std::mem::take(&mut state.raids.changed) {
             write(host, RAIDS, &state.raids.save());
@@ -584,6 +618,13 @@ fn nearby_players(host: &dyn ClientHost) -> Vec<([f64; 3], String)> {
     players
 }
 
+fn sneaks_at_player(host: &dyn ClientHost) -> bool {
+    let Some(CrosshairTarget::Entity { entity, .. }) = host.crosshair_target() else { return false };
+    host.local_player().is_some_and(|own| own.entity().is_shift_key_down(host) == Some(true))
+        && entity.kind(host).is_some_and(|kind| kind.id(host) == "minecraft:player")
+        && entity.name(host).is_some_and(|name| party::is_player_name(&name))
+}
+
 fn gui_scale(host: &dyn ClientHost) -> f32 {
     host.gui_scale().unwrap_or(1).max(1) as f32
 }
@@ -699,6 +740,10 @@ impl Hooks for Wynntils {
             ping(host, "alert_sound");
         }
         state.live.work.hear(&line, now);
+        state.live.track.hear(&line);
+        if let Some(told) = state.lootrun.hear(&line).filter(|_| on(host, "lootrun")) {
+            tell(host, &told);
+        }
         let alert = state.words.alert(&line).map(str::to_owned);
         if let Some(word) = alert {
             state.live.shout(&word, now);
@@ -728,6 +773,13 @@ impl Hooks for Wynntils {
             if on(host, "mentions") && chat::mark_mentions(event.message, &own) {
                 ping(host, "mention_sound");
             }
+        }
+        if on(host, "chat_times") && !event.cancelled && !line.trim().is_empty() {
+            let time = chat::time_of_day(chat::unix(), number(host, "clock_offset"));
+            let mut style = TextStyle::default();
+            style.color = Some("dark_gray".to_owned());
+            let said = std::mem::replace(event.message, Text::literal(""));
+            *event.message = Text::literal("").append(Text::literal(format!("{time} ")).with_style(style)).append(said);
         }
         state.own = own;
         Flow::Continue
@@ -960,6 +1012,9 @@ impl Hooks for Wynntils {
             channel: old.channel,
             words: old.words,
             market: old.market,
+            lootrun: old.lootrun,
+            wars: old.wars,
+            tower_seen: old.tower_seen,
             menu,
             ..State::default()
         };
@@ -1076,6 +1131,20 @@ impl Hooks for Wynntils {
                 input.use_down = false;
                 return Some(input);
             }
+        }
+        if on(host, "trade_guard")
+            && event.vanilla.use_clicks + event.vanilla.attack_clicks > 0
+            && !state.casting
+            && state.live.track.quiet_for(host.millis()).is_some_and(|quiet| quiet < FIGHT)
+            && held_weapon(host).is_some()
+            && sneaks_at_player(host)
+        {
+            let now = host.millis();
+            state.live.say("No trades or duels while fighting".to_owned(), now);
+            let mut input = event.vanilla;
+            (input.use_clicks, input.attack_clicks) = (0, 0);
+            (input.use_down, input.attack_down) = (false, false);
+            return Some(input);
         }
         if !event.held_repeat {
             // Switching items mid-combo would click with the wrong thing.
@@ -1310,6 +1379,18 @@ impl Hooks for Wynntils {
                 event.draw.text(&text, [4.0, y], paint::GOLD, true);
                 y += 10.0;
             }
+        }
+        if on(host, "lootrun") {
+            for text in state.lootrun.status() {
+                event.draw.text(&text, [4.0, y], 0xFFF0_D080, true);
+                y += 10.0;
+            }
+        }
+        if on(host, "war_count") && !state.wars.is_empty() {
+            let since = chat::unix().saturating_sub(WEEK);
+            let count = state.wars.iter().filter(|at| **at > since).count();
+            event.draw.text(&format!("Wars in 7 days: {count}"), [4.0, y], 0xFFFF_90FF, true);
+            y += 10.0;
         }
         state.live.draw_column(host, event.draw, y, now);
         state.live.draw_middle(host, event.draw, now);

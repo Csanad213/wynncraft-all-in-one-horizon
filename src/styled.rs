@@ -35,6 +35,16 @@ fn write(text: &Text, inherited: Option<char>, out: &mut String) {
     }
 }
 
+/// Whether `sign` stands in the text in just this colour, given as `#rrggbb`.
+pub fn has(text: &Text, colour: &str, sign: char) -> bool {
+    fn look(text: &Text, inherited: Option<&str>, colour: &str, sign: char) -> bool {
+        let own = text.style.color.as_deref().or(inherited);
+        let here = matches!(&text.content, TextContent::Literal(literal) if literal.contains(sign));
+        here && own.is_some_and(|own| own.eq_ignore_ascii_case(colour)) || text.children.iter().any(|child| look(child, own, colour, sign))
+    }
+    look(text, None, colour, sign)
+}
+
 /// The first player name in aqua: how `/party list` marks the leader.
 pub fn leader(coded: &str) -> Option<String> {
     let name = |part: &str| part.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect::<String>();

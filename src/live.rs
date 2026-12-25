@@ -4,6 +4,7 @@ use crate::paint::{GOLD, GREY, WHITE, faded, outlined};
 use crate::rules::{Effect, Stat};
 use crate::settings::{number, on};
 use crate::styled::coded;
+use crate::trackers::Trackers;
 use crate::work::Work;
 use mod_api::{ClientHost, DrawContext, GuiDraw, Hand};
 use std::collections::{BTreeMap, VecDeque};
@@ -40,6 +41,7 @@ pub struct Live {
     warned: Vec<String>,
     worn_out: Option<u32>,
     pub work: Work,
+    pub track: Trackers,
     /// The blood pool's last share, when it last fell far, and when Blood Sorrow was heard.
     blood: Option<f32>,
     spilt: Option<u64>,
@@ -135,6 +137,7 @@ impl Live {
             }
         }
         self.work.label(entity, text, now);
+        self.track.label(entity, text, own, now);
         match feeds::label(text, own) {
             Some(Label::Totem { name, seconds }) => {
                 self.totems.insert(entity, (name, seconds, now));
@@ -232,6 +235,10 @@ impl Live {
             }
         }
         self.siege.look(self.tower.as_ref(), now);
+        self.track.forget_old(now);
+        if dead {
+            self.track.died();
+        }
         self.sorrow(host, now);
         self.bombs.forget_old(now);
         self.totems.retain(|_, (_, seconds, seen)| now < *seen + u64::from(*seconds) * 1000 + 1000);
@@ -252,6 +259,15 @@ impl Live {
                 let left = (seen + u64::from(*seconds) * 1000).saturating_sub(now) / 1000;
                 line(draw, &format!("{name} {}", clock(left)), 0xFFE0_A0F0);
             }
+        }
+        if on(host, "trackers") {
+            for (text, colour) in self.track.lines() {
+                line(draw, &text, colour);
+            }
+        }
+        if let Some(damage) = self.track.damage(now).filter(|_| on(host, "damage")) {
+            let [last, mean] = damage.map(feeds::short);
+            line(draw, &format!("Damage {last} a second, {mean} over 10 s"), 0xFFFF_B080);
         }
         if on(host, "bombs") {
             for bomb in self.bombs.0.iter().take(number(host, "bombs_most") as usize) {

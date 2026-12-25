@@ -38,7 +38,11 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | World name in the tab list, `Global [EU22]` | seen on Wynncraft | coded, tested |
 | Bomb bells, notices, mentions, clickable places | Wynntils' chat patterns, made-up lines in a local world | not yet seen live |
 | Red edge at low health, healing potions held back, trade market prices, death place, silence key | Wynntils source; prices have unit tests | not yet tried in game |
-| Left out: chat timestamps and tabs, mask, beast, shield and angel trackers, lootrun and raid overlays, damage per second | a mod can't read the time of day; the rest is not written | missing |
+| Left out: chat tabs, arrow shield, guardian angel and mantle trackers, trade market bulk sell, quick search and price match, Wynntils' own screens for the content book, guild log, seaskipper and trade market | the trackers go by the resource pack's model tables, which a mod can't read; selling and pricing click and type for the player; the screens are not written | missing |
+| Summons, shaman mask, damage nearby, lootrun missions, rerolls and results | Wynntils' patterns (its own test lines for labels); made-up labels, subtitle, title and chat in a local world | coded, tested; not yet seen live. The damage counts everyone's nearby, as the original does. Beacon counts are missing |
+| The player's own name | read in a local world | was never found before 0.14.0, so own totems, mentions and summons were missed |
+| No trades or duels while fighting | Wynntils source | not yet tried in game; off by default, since it drops the whole click |
+| Wars in 7 days, chains in raids, time before messages | WynnExtras source; war count and time seen in a local world | chains only written, not tried; the clock is UTC plus the hours you set |
 | Not possible for a sandboxed mod | no network, no clipboard | far away players and territory owners are missing; export and import use files |
 
 Map tables and pictures come from `tools/make_map.py`.

@@ -350,6 +350,23 @@ pub fn label_text(body: &[u8]) -> Option<(i32, String)> {
     })
 }
 
+/// The game's own UTF-8 writes a sign beyond the basic plane as two halves of three bytes each.
+fn modified(bytes: &[u8]) -> String {
+    let mut units = Vec::with_capacity(bytes.len());
+    let mut rest = bytes;
+    while let Some(&first) = rest.first() {
+        let low = |i: usize| u16::from(rest.get(i).copied().unwrap_or(0) & 0x3F);
+        let (unit, length) = match first {
+            0..=0x7F => (u16::from(first), 1),
+            0xC0..=0xDF => (u16::from(first & 0x1F) << 6 | low(1), 2),
+            _ => (u16::from(first & 0x0F) << 12 | low(1) << 6 | low(2), 3),
+        };
+        units.push(unit);
+        rest = rest.get(length..).unwrap_or_default();
+    }
+    String::from_utf16_lossy(&units).replace('\u{FFFD}', "")
+}
+
 struct Nbt<'a>(&'a [u8]);
 
 impl Nbt<'_> {
@@ -363,8 +380,7 @@ impl Nbt<'_> {
     }
     fn string(&mut self) -> Option<String> {
         let length = self.number(2)?;
-        // The game writes signs beyond the basic plane in its own way; none of them matter here.
-        Some(String::from_utf8_lossy(self.take(length)?).replace('\u{FFFD}', ""))
+        Some(modified(self.take(length)?))
     }
     fn value(&mut self, kind: u8, key: &str, out: &mut String, depth: u8) -> Option<()> {
         if depth > 24 {
@@ -461,6 +477,13 @@ pub fn price(text: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn signs_in_two_halves_are_joined() {
+        assert_eq!(modified(b"2k\xED\xAC\x80\xED\xB0\x8A3k"), "2k\u{D000A}3k");
+        assert_eq!(modified("é❤\u{E024}".as_bytes()), "é❤\u{E024}");
+        assert_eq!(modified(&[0xE2]), " ".replace(' ', "\u{2000}"));
+    }
 
     #[test]
     fn a_trade_tells_its_price() {

@@ -85,6 +85,8 @@ struct Run {
     since: u64,
     rooms: Vec<Room>,
     room: Option<(&'static str, u64)>,
+    /// The next count of chains to tell.
+    chains: u8,
 }
 
 #[derive(Default)]
@@ -121,7 +123,7 @@ impl Raids {
             && self.ended.is_none_or(|at| now > at + LATE)
             && let Some(kind) = KINDS.into_iter().find(|kind| kind.name().eq_ignore_ascii_case(title.trim()))
         {
-            self.run = Some(Run { kind, since: now, rooms: Vec::new(), room: None });
+            self.run = Some(Run { kind, since: now, rooms: Vec::new(), room: None, chains: 0 });
             self.began.get_or_insert(now);
             (self.late, self.shown, self.lost) = (0, false, None);
         }
@@ -201,6 +203,15 @@ impl Raids {
         self.changed = true;
         let note = if won && best.is_none_or(|best| time < best) { ", your best" } else { "" };
         Some(format!("{} {} after {}{note}", run.kind.short(), if won { "completed" } else { "failed" }, clock(time / 1000)))
+    }
+
+    /// A boss bar counts a raid's chains, `3/6 Chains`. Each count is told once a run.
+    pub fn chains(&mut self, title: &str, now: u64) -> Option<String> {
+        let run = self.run.as_mut().filter(|_| title.to_lowercase().contains("chain"))?;
+        let count = (run.chains..=6).rev().find(|n| title.contains(&format!("{n}/6")))?;
+        run.chains = count + 1;
+        let time = clock(now.saturating_sub(run.room.map_or(run.since, |(_, since)| since)) / 1000);
+        Some(if count == 0 { format!("Chains begin at {time}") } else { format!("{count}/6 chains at {time}") })
     }
 
     pub fn best(&self, kind: Kind) -> Option<u64> {
@@ -284,6 +295,15 @@ pub fn alert(line: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn chains_are_told_once_each() {
+        let mut raids = Raids::default();
+        assert_eq!(raids.chains("0/6 Chains", 0), None);
+        raids.run = Some(Run { kind: Anomaly, since: 0, rooms: Vec::new(), room: Some(("The Anomaly", 10_000)), chains: 0 });
+        let told: Vec<_> = ["0/6 Chains", "0/6 Chains", "2/6 Chains", "1/6 Chains"].iter().filter_map(|t| raids.chains(t, 75_000)).collect();
+        assert_eq!(told, ["Chains begin at 1:05", "2/6 chains at 1:05"]);
+    }
 
     fn side(lines: &[&str]) -> Vec<String> {
         lines.iter().map(|l| (*l).to_owned()).collect()

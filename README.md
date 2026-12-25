@@ -11,6 +11,7 @@
 - Health and mana bars, effect timers
 - Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
 - Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
+- Trackers: summons, shaman mask, damage nearby, lootrun missions, rerolls and results, wars in the last 7 days
 - Healing potions are held back while your health is high
 - Item rolls: percentages, ranges, reroll chances; what unidentified items can be
 - Compare items side by side
