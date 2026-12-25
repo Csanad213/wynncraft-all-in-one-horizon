@@ -10,6 +10,7 @@
 - Party menu
 - Health and mana bars, effect timers
 - Item roll percentages
+- Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.
@@ -22,6 +23,10 @@
 | N | New waypoint where you stand |
 | K | Party menu |
 | Z X V R | Spells 1 to 4 |
+| H | In a menu: lock the slot under the mouse, so its item can't be dropped |
+| J | In a menu: mark the item under the mouse as a favourite |
+| Ctrl, Shift | In a menu, held: item levels, emerald totals |
+| Enter | In the search box: next page |
 
 All of them can be changed under Settings in the menu.
 
@@ -38,4 +43,4 @@ Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-mods` folder o
 
 ## Licence
 
-LGPL-3.0-only, see [LICENSE-LGPL-3.0](LICENSE-LGPL-3.0) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0). The map, waypoints and party menu are ported from Wynntils (LGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).
+LGPL-3.0-only, see [LICENSE-LGPL-3.0](LICENSE-LGPL-3.0) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0). The map, waypoints, party menu and inventory features are ported from Wynntils (LGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).

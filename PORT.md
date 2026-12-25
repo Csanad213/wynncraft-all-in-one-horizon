@@ -1,6 +1,6 @@
 # Wynntils for Horizon: what is known
 
-Unofficial. Since 0.4.0 the map, waypoints and party menu are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
+Unofficial. Since 0.4.0 the map, waypoints and party menu, and since 0.5.0 the inventory features, are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
 map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
 `assets/wynntils_horizon/notice.txt`. Built for Horizon `ee172b7`.
 
@@ -22,6 +22,12 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Party list, "not in a party" | Wynntils' chat patterns; the second seen on Wynncraft | the messages for joining, leaving and inviting are not yet seen live |
 | Tracked quest: sidebar "Tracked ...:", name in white, place as `[x, y, z]` | Wynntils source; sidebar packets and line format seen on Wynncraft with a daily objective | no tracked quest seen live yet; a step without coordinates gets no marker |
 | Waypoints for opened loot chests | Wynntils source | not yet seen live |
+| Tool tier, mount potential, scroll place, potion uses, emerald count | captured items; seen on Wynncraft | coded, tested |
+| Powders, keys, amplifiers, unidentified items, durability | Wynntils' name patterns, sample items in a local world | not yet seen live |
+| Lock, favourite, drop blocking, loot chest guard, search box | tested in a local world with chests named like Wynncraft's | menu titles and page buttons are Wynntils' patterns, not yet seen live |
+| Search turns one page per Enter; Wynntils pages on by itself | wynncraft.com/rules, rule 2 | differs from the original |
+| Locks belong to slots, not to a character | | differs from the original |
+| Rarity highlights | Wynncraft's own resource pack draws them | left out |
 | Not possible for a sandboxed mod | no network, no clipboard | far away players and territory owners are missing; export and import use files |
 
 Map tables and pictures come from `tools/make_map.py`.

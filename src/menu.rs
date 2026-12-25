@@ -114,13 +114,13 @@ pub struct Menu {
 }
 
 /// Some text boxes that share one focus.
-struct Form {
-    widgets: Widgets,
+pub struct Form {
+    pub widgets: Widgets,
     boxes: Vec<(WidgetId, &'static str)>,
 }
 
 impl Form {
-    fn new(boxes: &[(usize, &'static str)]) -> Self {
+    pub fn new(boxes: &[(usize, &'static str)]) -> Self {
         let mut widgets = Widgets::new();
         let boxes = boxes
             .iter()
@@ -128,22 +128,25 @@ impl Form {
             .collect();
         Self { widgets, boxes }
     }
-    fn value(&self, index: usize) -> &str {
+    pub fn rect(&self, index: usize) -> [f32; 4] {
+        self.widgets.text_field(self.boxes[index].0).map_or([0.0; 4], |field| field.rect)
+    }
+    pub fn value(&self, index: usize) -> &str {
         self.widgets.text_field(self.boxes[index].0).map_or("", TextField::value)
     }
-    fn set(&mut self, index: usize, value: &str) {
+    pub fn set(&mut self, index: usize, value: &str) {
         if let Some(field) = self.widgets.text_field_mut(self.boxes[index].0) {
             field.set_value(value);
         }
     }
-    fn place(&mut self, index: usize, rect: [f32; 4]) {
+    pub fn place(&mut self, index: usize, rect: [f32; 4]) {
         let (id, hint) = self.boxes[index];
         if let Some(field) = self.widgets.text_field_mut(id) {
             field.rect = rect;
             field.suggestion = field.value().is_empty().then(|| hint.to_owned());
         }
     }
-    fn draw(&mut self, draw: &mut dyn DrawContext, host: &dyn ClientHost, mouse: [f32; 2]) {
+    pub fn draw(&mut self, draw: &mut dyn DrawContext, host: &dyn ClientHost, mouse: [f32; 2]) {
         let _ = self.widgets.draw(draw, host, mouse);
     }
 }

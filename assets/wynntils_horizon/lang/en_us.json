@@ -63,5 +63,20 @@
   "wynntils_horizon.key.new_waypoint": "New waypoint here",
   "wynntils_horizon.group.minimap": "Minimap",
   "wynntils_horizon.group.world": "Markers in the world",
-  "wynntils_horizon.group.party": "Party"
+  "wynntils_horizon.group.party": "Party",
+  "wynntils_horizon.group.bag": "Inventory",
+  "wynntils_horizon.setting.lock_all": "Block every click on locked slots",
+  "wynntils_horizon.setting.favourite_guard": "Warn before leaving a favourite in a chest",
+  "wynntils_horizon.setting.slot_text": "Tiers and places on icons",
+  "wynntils_horizon.setting.uses": "Uses left",
+  "wynntils_horizon.setting.roll_marks": "Mark very good and worst rolls",
+  "wynntils_horizon.setting.unidentified": "Kind of unidentified items",
+  "wynntils_horizon.setting.durability_text": "Durability in percent",
+  "wynntils_horizon.setting.emeralds": "Emerald count",
+  "wynntils_horizon.setting.container_search": "Search box in banks and lists",
+  "wynntils_horizon.setting.emeralds.pictures": "Pictures",
+  "wynntils_horizon.setting.emeralds.text": "Text",
+  "wynntils_horizon.setting.emeralds.off": "Off",
+  "wynntils_horizon.key.lock_slot": "Lock slot under the mouse",
+  "wynntils_horizon.key.favourite": "Favourite item under the mouse"
 }

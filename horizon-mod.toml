@@ -1,6 +1,6 @@
 id = "wynntils_horizon"
 name = "Wynntils for Horizon (unofficial)"
-version = "0.4.0"
+version = "0.5.0"
 description = "Wynntils' map, minimap and waypoints, a party menu, HUD bars, effect timers, item rolls and one-press spell keys for Wynncraft. Unofficial."
 authors = ["Csanad213", "Claude"]
 license = "LGPL-3.0-only"
@@ -10,5 +10,5 @@ side = "client"
 capabilities = ["registries"]
 
 [wasm]
-sha512 = "d9c1d14e8eb91091e3d5b077e9fcd2c10b504f40f6786dd00cdbd92acb3c031f69379ad5ad51730d5bdbfbca3d031d4df6f85c8e96acfd189fb0cd926ca165b6"
+sha512 = "8859e538d4329524bd03ba4081d7e2370e5f35d736d79162f5c9997f7a9e30c51bd04d68fb687a510ac02b9cb51a620bf6cc19108bfed28997c78d52f3aacfcc"
 toolchain = "1.99.1 58cf8f9c35b355199727627d07ae34a4e2846d67"

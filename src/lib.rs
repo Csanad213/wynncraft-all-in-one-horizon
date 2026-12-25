@@ -1,5 +1,6 @@
 //! Wynncraft HUD bars, effect timers, spell keys, map and party menu. See PORT.md for what is
 //! known and what comes from Wynntils.
+mod bag;
 mod items;
 mod map;
 mod menu;
@@ -22,7 +23,7 @@ use mod_api::{
     KeyMappingPreEvent, Registrar, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, Text,
+    ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -39,6 +40,8 @@ const WAYPOINTS: &str = "waypoints.tsv";
 const EXPORTED: &str = "waypoints_export.tsv";
 const IMPORTED: &str = "waypoints_import.tsv";
 const GATHER: &str = "gathering.txt";
+const LOCKS: &str = "locked_slots.txt";
+const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
 const STALE_TICKS: u32 = 100;
@@ -54,6 +57,7 @@ struct State {
     caster: Caster,
     casting: bool,
     menu: Menu,
+    bag: bag::Bag,
     seen: Seen,
     files_read: bool,
     waypoints: Vec<Waypoint>,
@@ -104,6 +108,7 @@ impl Wynntils {
         if !state.files_read {
             state.files_read = true;
             state.waypoints = read(host, WAYPOINTS).map(|t| waypoints::load(&t)).unwrap_or_default();
+            state.bag.load(&read(host, LOCKS).unwrap_or_default(), &read(host, FAVOURITES).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
             let resources = world::resources();
             state.gather = (0..resources.len()).filter(|i| shown.lines().any(|l| l == resources[*i].name)).collect();
@@ -155,6 +160,14 @@ impl Wynntils {
             let near = number(host, "reached_at");
             state.markers.retain(|m| world::distance(m.at, at) > near);
         }
+        if state.ticks % 3 == 0 {
+            state.bag.tick(host);
+        }
+        if std::mem::take(&mut state.bag.changed) {
+            let (locks, favourites) = state.bag.save();
+            write(host, LOCKS, &locks);
+            write(host, FAVOURITES, &favourites);
+        }
         if std::mem::take(&mut state.unsaved) {
             write(host, WAYPOINTS, &waypoints::save(&state.waypoints));
         }
@@ -187,6 +200,12 @@ impl Wynntils {
     /// Runs `f` on the menu while it is the open screen.
     fn with_menu<T>(&self, host: &dyn ClientHost, f: impl FnOnce(&mut State) -> T) -> Option<T> {
         (host.mod_screen() == Some(MOD_ID)).then(|| f(&mut self.state()))
+    }
+
+    /// The state while an item menu is open on Wynncraft.
+    fn on_items(&self, host: &dyn ClientHost) -> Option<MutexGuard<'_, State>> {
+        let state = self.state();
+        (host.screen_menu().is_some() && (state.on_wynncraft || testing(host))).then_some(state)
     }
 
     fn state(&self) -> MutexGuard<'_, State> {
@@ -474,6 +493,7 @@ impl Hooks for Wynntils {
         let old = std::mem::take(&mut *state);
         // What the player chose outlives a change of world, and the pictures stay decoded.
         *state = State {
+            bag: old.bag,
             seen: old.seen,
             files_read: old.files_read,
             waypoints: old.waypoints,
@@ -548,6 +568,9 @@ impl Hooks for Wynntils {
         {
             event.cancelled = true;
         }
+        if event.pressed && allowed && event.mapping == "key.drop" && self.state().bag.holds(host) {
+            event.cancelled = true;
+        }
         Flow::Continue
     }
 
@@ -589,6 +612,12 @@ impl Hooks for Wynntils {
         Some(input)
     }
 
+    fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
+        if let Some(mut state) = self.on_items(host) {
+            state.bag.draw_screen(host, event.draw, event.screen);
+        }
+    }
+
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         self.mark_chest(host, event);
         self.with_menu(host, |state| {
@@ -619,6 +648,9 @@ impl Hooks for Wynntils {
             state.menu.pressed(host, event.screen.mouse, event.button, event.modifiers);
         });
         event.cancelled |= used.is_some();
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.bag.pressed(host, event.screen.mouse, event.button, event.modifiers);
+        }
         Flow::Continue
     }
 
@@ -642,6 +674,9 @@ impl Hooks for Wynntils {
     fn screen_key_pressed_pre(&self, host: &dyn ClientHost, event: &mut ScreenKeyPressedPreEvent<'_>) -> Flow {
         let used = self.with_menu(host, |state| state.menu.key(host, event.key, event.modifiers));
         event.cancelled |= used == Some(true);
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.bag.key(host, event.screen, event.key, event.modifiers);
+        }
         Flow::Continue
     }
 
@@ -653,6 +688,9 @@ impl Hooks for Wynntils {
     fn screen_char_typed_pre(&self, host: &dyn ClientHost, event: &mut ScreenCharTypedPreEvent<'_>) -> Flow {
         let used = self.with_menu(host, |state| state.menu.typed(host, event.c));
         event.cancelled |= used == Some(true);
+        if let Some(mut state) = self.on_items(host) {
+            event.cancelled |= state.bag.typed(host, event.c);
+        }
         Flow::Continue
     }
 
@@ -707,6 +745,7 @@ impl Hooks for Wynntils {
                 gui_scale: gui_scale(host),
             };
             map::draw_world(host, event.draw, &scene);
+            state.bag.draw_hotbar(host, event.draw);
             if on(host, "minimap")
                 && let Some(below) = map::draw_minimap(host, event.draw, &scene, &mut state.seen)
             {

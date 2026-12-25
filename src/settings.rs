@@ -7,13 +7,14 @@ pub enum Setting {
     Range { key: &'static str, min: f64, max: f64, step: f64, default: f64 },
     Key { id: &'static str, default: &'static str },
 }
+use crate::bag::{FAVOURITE_KEY, LOCK_KEY};
 use Setting::{Choice, Key, Range, Toggle};
 
 pub const MENU_KEY: &str = "menu";
 pub const PARTY_KEY: &str = "party_menu";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
-pub const GROUPS: [(&str, &[Setting]); 7] = [
+pub const GROUPS: [(&str, &[Setting]); 8] = [
     (
         "hud",
         &[
@@ -73,6 +74,22 @@ pub const GROUPS: [(&str, &[Setting]); 7] = [
         ],
     ),
     ("party", &[Key { id: PARTY_KEY, default: "key.keyboard.k" }]),
+    (
+        "bag",
+        &[
+            Key { id: LOCK_KEY, default: "key.keyboard.h" },
+            Toggle { key: "lock_all", default: false },
+            Key { id: FAVOURITE_KEY, default: "key.keyboard.j" },
+            Toggle { key: "favourite_guard", default: true },
+            Toggle { key: "slot_text", default: true },
+            Toggle { key: "uses", default: true },
+            Toggle { key: "roll_marks", default: true },
+            Toggle { key: "unidentified", default: true },
+            Toggle { key: "durability_text", default: false },
+            Choice { key: "emeralds", options: &["pictures", "text", "off"], default: 0 },
+            Toggle { key: "container_search", default: true },
+        ],
+    ),
     (
         "items",
         &[
@@ -139,10 +156,11 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
+                let context = if [LOCK_KEY, FAVOURITE_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))
-                        .context(KeyConflictContext::InGame),
+                        .context(context),
                 );
                 continue;
             }
