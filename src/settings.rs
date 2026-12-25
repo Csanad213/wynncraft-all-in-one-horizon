@@ -158,6 +158,7 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
             Key { id: COMPARE_KEY, default: "key.keyboard.c" },
             Key { id: SELECT_KEY, default: "key.keyboard.v" },
             Toggle { key: "item_guess", default: true },
+            Toggle { key: "item_weights", default: false },
             Toggle { key: "pouch_sort", default: true },
             Toggle { key: "tooltip_fit", default: true },
             Toggle { key: "hide_technical", default: true },

@@ -73,7 +73,7 @@ fn roman(text: &str) -> bool {
 fn destination(place: &str) -> String {
     static PLACES: OnceLock<HashMap<&str, &str>> = OnceLock::new();
     let places = PLACES.get_or_init(|| {
-        include_str!("destinations.tsv").lines().filter_map(|line| line.split_once('\t')).collect()
+        include!("table_destinations.rs").lines().filter_map(|line| line.split_once('\t')).collect()
     });
     places.get(place).map_or_else(|| place.chars().filter(|c| *c != ' ').take(3).collect(), |short| (*short).to_owned())
 }

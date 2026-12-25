@@ -43,7 +43,7 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 
 Map tables and pictures come from `tools/make_map.py`.
 
-Item data is in `src/items.tsv` and `src/ingredients.tsv`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.
+Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.
 | Raid rooms, times, best run, history, session; large alerts | WynnExtras source; one made-up raid played in a local world | coded, tested; no real raid seen yet |
 | Bank pages remembered when opened, searchable in the Bank tab | WynnExtras source; a made-up bank chest in a local world | titles and page buttons not yet seen live; it never turns pages by itself |
 | Character bank kept apart by the id in the compass lore | WynnExtras source | not yet seen live |
@@ -55,3 +55,7 @@ Item data is in `src/items.tsv` and `src/ingredients.tsv`. After a Wynncraft upd
 | Profession XP, from chat and labels | WynnExtras source; made-up chat in a local world | not yet seen live |
 | Alert words, hidden words | tested in a local world | done |
 | Hidden players, guild raid click guard, Blood Sorrow timer | WynnExtras source | coded, not yet tried in game |
+| Look up: player, guild, rankings, loot pools | WynnExtras source; live answers seen in a local world | done; one page each, simpler than the original's screens |
+| Item weights | WynnExtras source, wynnpool.com | coded, not yet seen on an item; off by default |
+| WynnExtras: badges, achievements, aspect uploads, heartbeats | they send player data to wynnextras.com | left out |
+| WynnExtras: build planner, ability tree viewer, Tetris, class selection screen, crafting helper's recipe search, shopping list, tomes, mount helper, media preview | | not ported yet |

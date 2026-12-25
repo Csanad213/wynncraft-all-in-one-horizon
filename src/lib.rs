@@ -6,9 +6,11 @@ mod chat;
 mod craft;
 mod feeds;
 mod items;
+mod json;
 mod live;
 mod map;
 mod menu;
+mod nbt;
 mod paint;
 mod party;
 mod quest;
@@ -18,6 +20,7 @@ mod settings;
 mod styled;
 mod tooltip;
 mod waypoints;
+mod web;
 mod words;
 mod work;
 mod world;
@@ -33,7 +36,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
+    ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -80,6 +83,8 @@ struct State {
     raids: raid::Raids,
     channel: chat::Channel,
     words: words::Words,
+    /// Asked for by a command: the chat closes first, then the menu can open.
+    look_up: Option<web::Ask>,
     /// The next words are an answer to the server.
     asked: bool,
     /// The trade market has asked for a price in chat.
@@ -151,6 +156,14 @@ impl Wynntils {
                     act(host, state, Action::Edit(None, at.map(|v| v.floor() as i32)));
                 }
             }
+        }
+        if on(host, "item_weights") {
+            state.menu.web.want_weights(host);
+        }
+        if let Some(ask) = state.look_up.take()
+            && (host.mod_screen() == Some(MOD_ID) || host.mod_screen_open(MOD_ID))
+        {
+            act(host, state, Action::Look(ask));
         }
         for action in std::mem::take(&mut state.menu.queue) {
             act(host, state, action);
@@ -314,6 +327,10 @@ fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
         Action::Open(tab) => {
             state.menu.show(tab);
             state.party_asked = false;
+        }
+        Action::Look(ask) => {
+            state.menu.web.ask(host, ask);
+            state.menu.show(Tab::Look);
         }
         Action::Close => host.mod_screen_close(MOD_ID),
         Action::Toggle(key) => {
@@ -669,6 +686,20 @@ impl Hooks for Wynntils {
         if !state.on_wynncraft && !testing(host) {
             return Flow::Continue;
         }
+        let (verb, rest) = event.command.split_once(' ').unwrap_or((event.command, ""));
+        let rest = rest.trim().to_owned();
+        let ask = match verb {
+            "pv" => Some(web::Ask::Player(if rest.is_empty() { state.own.clone() } else { rest })),
+            "gv" if !rest.is_empty() => Some(web::Ask::Guild(rest)),
+            "lootpools" => Some(web::Ask::Loot),
+            "rankings" => Some(web::Ask::Board(rest)),
+            _ => None,
+        };
+        if ask.is_some() {
+            state.look_up = ask;
+            event.cancelled = true;
+            return Flow::Continue;
+        }
         if let Some(channel) = event.command.strip_prefix("chat ").and_then(chat::Channel::named) {
             state.channel = channel;
             tell(host, &format!("You now talk to {}", channel.name()));
@@ -717,6 +748,10 @@ impl Hooks for Wynntils {
             event.cancelled = true;
         }
         Flow::Continue
+    }
+
+    fn client_http_response(&self, _: &mut dyn ClientHost, event: &mut ClientHttpResponseEvent<'_>) {
+        self.state().menu.web.answer(event.token, event.outcome);
     }
 
     fn render_player_pre(&self, host: &dyn ClientHost, event: &mut RenderPlayerPreEvent<'_>) -> Flow {

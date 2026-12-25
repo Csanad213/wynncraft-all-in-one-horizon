@@ -11,19 +11,19 @@ pub const MAINLAND: [i32; 4] = [-2560, -6144, 4608, 6144];
 pub const OVERVIEW: [i32; 2] = [1152, 1536];
 
 macro_rules! table {
-    ($name:ident, $row:ty, $file:literal, $read:expr) => {
+    ($name:ident, $row:ty, $table:expr, $read:expr) => {
         pub fn $name() -> &'static [$row] {
             static LIST: OnceLock<Vec<$row>> = OnceLock::new();
-            LIST.get_or_init(|| include_str!($file).lines().filter_map($read).collect())
+            LIST.get_or_init(|| $table.lines().filter_map($read).collect())
         }
     };
 }
-table!(icons, Icon, "icons.tsv", icon_row);
-table!(tiles, Tile, "tiles.tsv", tile_row);
-table!(markers, Marker, "markers.tsv", marker_row);
-table!(places, Place, "places.tsv", place_row);
-table!(resources, Resource, "nodes.tsv", resource_row);
-table!(territories, Territory, "territories.tsv", territory_row);
+table!(icons, Icon, include!("table_icons.rs"), icon_row);
+table!(tiles, Tile, include!("table_tiles.rs"), tile_row);
+table!(markers, Marker, include!("table_markers.rs"), marker_row);
+table!(places, Place, include!("table_places.rs"), place_row);
+table!(resources, Resource, include!("table_nodes.rs"), resource_row);
+table!(territories, Territory, include!("table_territories.rs"), territory_row);
 
 /// A picture in the icon sheet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -344,17 +344,17 @@ mod tests {
 
     #[test]
     fn every_line_of_every_table_reads() {
-        assert_eq!(icons().len(), include_str!("icons.tsv").lines().count());
-        assert_eq!(tiles().len(), include_str!("tiles.tsv").lines().count());
-        assert_eq!(markers().len(), include_str!("markers.tsv").lines().count());
-        assert_eq!(places().len(), include_str!("places.tsv").lines().count());
-        assert_eq!(resources().len(), include_str!("nodes.tsv").lines().count());
-        assert_eq!(territories().len(), include_str!("territories.tsv").lines().count());
+        assert_eq!(icons().len(), include!("table_icons.rs").lines().count());
+        assert_eq!(tiles().len(), include!("table_tiles.rs").lines().count());
+        assert_eq!(markers().len(), include!("table_markers.rs").lines().count());
+        assert_eq!(places().len(), include!("table_places.rs").lines().count());
+        assert_eq!(resources().len(), include!("table_nodes.rs").lines().count());
+        assert_eq!(territories().len(), include!("table_territories.rs").lines().count());
     }
 
     #[test]
     fn markers_name_real_icons_and_links_real_territories() {
-        for line in include_str!("markers.tsv").lines() {
+        for line in include!("table_markers.rs").lines() {
             let name = line.split('\t').nth(1).unwrap();
             assert!(icons().iter().any(|i| i.name == name), "{name}");
         }

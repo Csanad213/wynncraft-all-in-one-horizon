@@ -1,4 +1,4 @@
-A16-L31 Handheld Mortar	relik	fabled	96		exploding:p:12:52:40,mainattackdamage:p:9:39:30,spellcost1:r:-5:-22:-17,walkspeed:p:-26:-14:-20
+r##"A16-L31 Handheld Mortar	relik	fabled	96		exploding:p:12:52:40,mainattackdamage:p:9:39:30,spellcost1:r:-5:-22:-17,walkspeed:p:-26:-14:-20
 Abandoned Tunic	chestplate	unique	6	box	loot:p:2:7:5,maxmana:r:5:20:15,spelldamage:p:2:8:6
 Abdomen	chestplate	rare	20		
 Aberrant Clock	bracelet	rare	25		combatexperience:p:2:8:6,sprint:p:8:36:28,sprintregen:p:7:31:24
@@ -5592,3 +5592,4 @@ Zombie Eye Pendant	necklace	rare	27		mainattackdamage:r:5:20:15
 Zombie Helm	helmet	unique	18	box	combatexperience:p:3:12:9,earthdamage:p:4:16:12,health:r:5:20:15,walkspeed:p:-9:-5:-7
 Zombified Branch	wand	unique	51	box	lifesteal:p:21:91:70,manasteal:p:2:10:8,walkspeed:p:-16:-8:-12,weakenenemy:p:1:5:4
 Zombified Pants	leggings	unique	30	box	combatexperience:p:3:12:9,earthdamage:p:3:12:9,loot:p:3:12:9,earthdamage:r:8:33:25,walkspeed:p:-9:-5:-7
+"##

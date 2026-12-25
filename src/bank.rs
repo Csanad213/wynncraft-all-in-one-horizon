@@ -4,8 +4,8 @@ use crate::live::Live;
 use crate::menu::Form;
 use crate::paint::{GOLD, GREY};
 use crate::tooltip::{Sheet, draw_fitted, draw_row};
-use horizon_core::nbt::{Compound, Limits, Tag, read_network, write_network};
-use mod_api::{ClientHost, ConfigPath, DrawContext, ItemStack};
+use crate::nbt;
+use mod_api::{Compound, Tag, ClientHost, ConfigPath, DrawContext, ItemStack};
 use std::collections::BTreeMap;
 
 const INDEX: &str = "bank_pages.txt";
@@ -29,7 +29,7 @@ const OWNED: [u8; 1] = [1];
 
 impl Key {
     fn file(&self) -> String {
-        format!("bank_{}_{}_{}.nbt", self.store, self.owner, self.page)
+        format!("bank_{}_{}_{}.dat", self.store, self.owner, self.page)
     }
     fn line(&self) -> String {
         format!("{}\t{}\t{}", self.store, self.owner, self.page)
@@ -103,7 +103,7 @@ impl Bank {
         let read = |name: &str| files.read(&ConfigPath::new(name).ok()?).ok();
         let index = read(INDEX).map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).unwrap_or_default();
         for key in index.lines().filter_map(Key::parse) {
-            let Some((Tag::Compound(root), _)) = read(&key.file()).and_then(|bytes| read_network(&bytes, Limits::default()).ok()) else {
+            let Some(Tag::Compound(root)) = read(&key.file()).and_then(|bytes| nbt::read(&bytes)) else {
                 continue;
             };
             let items = (0..SLOTS).filter_map(|slot| match root.get(&slot.to_string().as_str().into())? {
@@ -157,7 +157,8 @@ impl Bank {
                 root.insert(item.slot.to_string().as_str().into(), Tag::Compound(stack));
             }
         }
-        let Ok(bytes) = write_network(&Tag::Compound(root), Limits::default()) else { return false };
+        let mut bytes = Vec::new();
+        nbt::write(&mut bytes, &Tag::Compound(root));
         let put = |name: &str, bytes: &[u8]| ConfigPath::new(name).is_ok_and(|path| host.data_files().write(&path, bytes).is_ok());
         let mut lines: Vec<String> = self.pages.keys().map(Key::line).collect();
         if !self.pages.contains_key(key) {

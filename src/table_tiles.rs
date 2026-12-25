@@ -1,4 +1,4 @@
--2560	-6144	1536	1024	Main 1-1
+r##"-2560	-6144	1536	1024	Main 1-1
 -1024	-6144	2048	1024	Main 1-2
 1024	-6144	1024	1024	Main 1-3
 -2560	-5120	1536	1024	Main 2-1
@@ -63,3 +63,4 @@
 -512	-15360	1024	512	Redbeard's Booty, Island 4
 -9216	7168	1024	1024	Reclaiming the House, Fort
 5120	6656	1024	1536	Aldorei's Secret Part II, Canyon
+"##

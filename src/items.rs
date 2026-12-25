@@ -3,9 +3,9 @@ use std::sync::OnceLock;
 
 /// `name<TAB>kind<TAB>tier<TAB>level<TAB>box|<TAB>label:r|p:worst:best:base,...`, sorted by name;
 /// made by tools/make_items.py. `box` marks what an unidentified item can be.
-static TABLE: &str = include_str!("items.tsv");
+static TABLE: &str = include!("table_items.rs");
 /// `name<TAB>stars<TAB>level`, sorted by name.
-static INGREDIENTS: &str = include_str!("ingredients.tsv");
+static INGREDIENTS: &str = include!("table_ingredients.rs");
 
 /// The roll dial: this glyph is its frame, and the next one its hand, U+E000 (lowest above
 /// zero) to U+E023 (best). A dial with no hand is the worst roll.
@@ -96,6 +96,35 @@ pub fn rolls(name: &str, lines: &[String]) -> Vec<Roll> {
 pub fn overall(rolls: &[Roll]) -> Option<f32> {
     let exact = !rolls.is_empty() && rolls.iter().all(|r| r.known.is_some());
     exact.then(|| rolls.iter().map(|r| r.quality).sum::<f32>() / rolls.len() as f32)
+}
+
+/// A stat's name in Wynncraft's API as the table spells it.
+pub fn api_label(key: &str) -> String {
+    let name = key.strip_prefix("raw").unwrap_or(key);
+    let name = name.strip_suffix("Raw").unwrap_or(name);
+    if let Some(number) = name.strip_suffix("SpellCost").and_then(|n| n.chars().next()) {
+        return format!("spellcost{number}");
+    }
+    match key {
+        "lootBonus" => "loot".to_owned(),
+        "criticalDamageBonus" => "criticaldamage".to_owned(),
+        _ => name.to_lowercase(),
+    }
+}
+
+/// The rolls summed up by what each stat counts, 1.0 at best. A stat that counts below zero is
+/// better the lower it rolled.
+pub fn weighted(name: &str, lines: &[String], weights: &[(String, bool, f32)]) -> Option<f32> {
+    let shown: Vec<Shown> = lines.iter().enumerate().filter_map(|(line, text)| shown(line, text)).collect();
+    let rolls = rolls(name, lines);
+    let mut sum = 0.0;
+    for (label, raw, weight) in weights {
+        let same = || shown.iter().filter(|s| s.label == *label);
+        let line = same().find(|s| s.percent != *raw).or_else(|| same().next())?.line;
+        let quality = rolls.iter().find(|roll| roll.line == line && roll.known.is_some())?.quality;
+        sum += if *weight < 0.0 { (1.0 - quality) * -weight } else { quality * weight };
+    }
+    (sum > 0.0).then_some(sum)
 }
 
 fn exact(shown: &Shown, ranges: &[Range<'_>]) -> Option<(f32, Known)> {

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 /// `I name level skills durability duration charges needs sides stats` and
 /// `R kind skill lowest highest durability power duration basic`; made by tools/make_crafts.py.
-static TABLE: &str = include_str!("crafts.tsv");
+static TABLE: &str = include!("table_crafts.rs");
 const SKILLS: [&str; 5] = ["Strength", "Dexterity", "Intelligence", "Defence", "Agility"];
 const WEAPONS: [&str; 5] = ["spear", "dagger", "bow", "wand", "relik"];
 const EATEN: [&str; 3] = ["potion", "scroll", "food"];

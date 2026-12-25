@@ -89,6 +89,12 @@ pub fn adorn(host: &dyn ClientHost, name: &Text, lines: &mut Vec<Text>) {
             let label = roll_label(roll, detail, on(host, "item_ranges"));
             lines[roll.line].children.push(text(label, &ramp(roll.quality)));
         }
+        if on(host, "item_weights")
+            && let Some(score) = crate::web::weighted(&title, &plain)
+        {
+            let at = plain.iter().rposition(|line| items::clean(line) == title).unwrap_or(0);
+            lines[at].children.push(text(format!(" [weighted {:.1}%]", score * 100.0), &ramp(score)));
+        }
         if let Some(quality) = items::overall(&rolls) {
             let at = plain.iter().rposition(|line| items::clean(line) == title).unwrap_or(0);
             let label = match quality {

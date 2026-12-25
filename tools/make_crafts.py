@@ -1,4 +1,4 @@
-"""Builds src/crafts.tsv, the ingredients and recipe ranges behind the crafting preview.
+"""Builds src/table_crafts.rs, the ingredients and recipe ranges behind the crafting preview.
 
 python3 tools/make_crafts.py [items.json recipes.json]   (downloads both when no files are given)
 """
@@ -46,6 +46,6 @@ for recipe in load(2, RECIPES):
     level = recipe["level"]
     rows.add("\t".join(["R", recipe["type"], recipe["skill"], str(level["minimum"]), str(level["maximum"]),
         span(recipe, "durability", 1000), span(recipe, "healthOrDamage"), span(recipe, "duration"), span(recipe, "basicDuration")]))
-out = pathlib.Path(__file__).resolve().parent.parent / "src" / "crafts.tsv"
-out.write_text("\n".join(sorted(rows)) + "\n")
+out = pathlib.Path(__file__).resolve().parent.parent / "src" / "table_crafts.rs"
+out.write_text('r##"' + "\n".join(sorted(rows)) + '\n"##\n')
 print(len(rows), "rows,", out.stat().st_size, "bytes")

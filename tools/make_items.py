@@ -1,4 +1,4 @@
-"""Builds src/items.tsv and src/ingredients.tsv from Wynncraft's public item API.
+"""Builds src/table_items.rs and src/table_ingredients.rs from Wynncraft's public item API.
 
 python3 tools/make_items.py [database.json]   (downloads it when no file is given)
 """
@@ -41,7 +41,7 @@ for item in items:
     boxed = item.get("dropRestriction") != "never" and not item.get("identified")
     rows.add("\t".join([name, kind, item["tier"], str(level), "box" if boxed else "", ",".join(stats)]))
 src = pathlib.Path(__file__).resolve().parent.parent / "src"
-for file, lines in (("items.tsv", rows), ("ingredients.tsv", ingredients)):
+for file, lines in (("table_items.rs", rows), ("table_ingredients.rs", ingredients)):
     text = "\n".join(sorted(lines, key=lambda r: r.split("\t")[0].encode())) + "\n"
-    (src / file).write_text(text)
+    (src / file).write_text(f'r##"{text}"##\n')
     print(file, len(lines), "rows,", len(text), "bytes")

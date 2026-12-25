@@ -56,7 +56,9 @@ def ascii_name(text):
 
 
 def write(name, rows):
-    (src / name).write_text("".join("\t".join(map(str, r)) + "\n" for r in rows))
+    text = "".join("\t".join(map(str, r)) + "\n" for r in rows)
+    # A native package carries only .rs files, so tables are Rust text.
+    (src / f"table_{name}.rs").write_text(f'r##"{text}"##\n')
     print(name, len(rows))
 
 
@@ -95,13 +97,13 @@ for m in load(API + "map/locations/markers"):
         image = "quest_icon" if kind == "quest" else "mini_quest_icon"
         markers.add((kind, image, m["x"], m["y"], m["z"], levels.get(name, 0), name))
         quests += name in levels
-write("markers.tsv", sorted(markers))
+write("markers", sorted(markers))
 print("quests with a level:", quests)
 
 places = load(STORAGE + "Reference/places.json")
 if isinstance(places, dict):
     places = places["labels"]
-write("places.tsv", sorted((p["layer"], str(p.get("level") or ""), p["x"], p["z"], ascii_name(p["name"])) for p in places))
+write("places", sorted((p["layer"], str(p.get("level") or ""), p["x"], p["z"], ascii_name(p["name"])) for p in places))
 
 profession = {}
 for f in load(STORAGE + "Reference/gathering_node_mapfeatures.json"):
@@ -114,7 +116,7 @@ for n in load(STORAGE + "Reference/gathering_nodes.json"):
     assert job in PROFESSIONS, (n, job)
     key = PROFESSIONS.index(job), n["level"], n["resource"].capitalize()
     nodes.setdefault(key, set()).add((n["x"], n["z"]))
-write("nodes.tsv", [(PROFESSIONS[job], level, name, " ".join(f"{x},{z}" for x, z in sorted(at)))
+write("nodes", [(PROFESSIONS[job], level, name, " ".join(f"{x},{z}" for x, z in sorted(at)))
                     for (job, level, name), at in sorted(nodes.items())])
 
 rows = []
@@ -124,7 +126,7 @@ for name, t in sorted(load(API + "guild/list/territory").items()):
     kinds = [k.lower() for k in ("ORE", "WOOD", "CROP", "FISH") if made.get(k)]
     rows.append((min(x1, x2), min(z1, z2), max(x1, x2), max(z1, z2), ",".join(kinds) or "emerald",
                  ascii_name(name), "|".join(map(ascii_name, t["links"]))))
-write("territories.tsv", rows)
+write("territories", rows)
 
 sheet, table = Image.new("RGBA", (SHEET, SHEET)), []
 pictures = []
@@ -144,7 +146,7 @@ for name, picture in pictures:
     table.append((name, x, y, w, h))
     x, row = x + w + 1, max(row, h)
 sheet.save(textures / "icons.png", optimize=True)
-write("icons.tsv", table)
+write("icons", table)
 for border in ("gilded", "paper", "wynn"):
     (textures / f"border_{border}.png").write_bytes(
         get(f"{WYNNTILS}map/map_borders/{border}_map_textures.png").read_bytes())
@@ -165,4 +167,4 @@ for i, tile in enumerate(load(STORAGE + "Reference/maps.json")):
         overview.paste(small, corner, small)
 overview.quantize(256).save(textures / "map/overview.png", optimize=True)
 (textures / "map/overview.png.mcmeta").write_text('{"texture":{"blur":true,"clamp":true}}\n')
-write("tiles.tsv", rows)
+write("tiles", rows)

@@ -17,7 +17,7 @@
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
-- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players
+- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.
 
@@ -45,12 +45,18 @@ All of them can be changed under Settings in the menu.
 | Command | Does |
 |---|---|
 | `/chat a`, `/chat p`, `/chat g` | Talk to all, party or guild |
+| `/pv [name]`, `/gv <guild>` | Look up a player or guild |
+| `/rankings [name]`, `/lootpools` | Rankings, loot pools |
 | `/wynntils alert <words> \| <shown>` | Large alert when a message has these words |
 | `/wynntils hide <words>` | Hide messages with these words |
 | `/wynntils hideplayer <name>` | Hide a player |
 | `/wynntils lists` | Show the three lists |
 
-Say one again to take it back.
+Say one of the `/wynntils` lists again to take it back.
+
+## Network
+
+The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
 ## Build
 
@@ -58,10 +64,10 @@ Needs `cargo-horizon-mod` and Horizon build `ee172b7`.
 
 ```sh
 cargo test
-cargo horizon-mod build --wasm
+cargo horizon-mod build
 ```
 
-Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-mods` folder of your Horizon instance.
+Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-native-mods` folder of your Horizon instance, then build the instance's mods in the launcher, or with `horizon-launcher native-build --instance <name>`.
 
 ## Licence
 

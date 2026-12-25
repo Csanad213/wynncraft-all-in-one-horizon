@@ -2,6 +2,7 @@
 use crate::map::{self, Scene, Seen, Spot, Target, gold_if};
 use crate::paint::{GOLD, GREY, PANEL, Paint, WHITE, faded};
 use crate::bank::Bank;
+use crate::web::{Ask, Web};
 use crate::live::clock;
 use crate::raid::{KINDS, Raids, best_room};
 use crate::party::{Order, Party, names};
@@ -29,15 +30,17 @@ pub enum Tab {
     Party,
     Bank,
     Raids,
+    Look,
     Settings,
 }
-const TABS: [(Tab, &str); 7] = [
+const TABS: [(Tab, &str); 8] = [
     (Tab::Map, "Map"),
     (Tab::Quests, "Quests"),
     (Tab::Waypoints, "Waypoints"),
     (Tab::Party, "Party"),
     (Tab::Bank, "Bank"),
     (Tab::Raids, "Raids"),
+    (Tab::Look, "Look up"),
     (Tab::Settings, "Settings"),
 ];
 
@@ -81,6 +84,7 @@ pub enum Action {
     Gather(Vec<usize>, bool),
     Party(Order),
     InviteTyped,
+    Look(Ask),
 }
 
 /// The rest of what the menu shows but doesn't own.
@@ -95,6 +99,7 @@ pub struct Lists<'a> {
 
 pub struct Menu {
     pub bank: Bank,
+    pub web: Web,
     pub tab: Tab,
     pub nearby: Vec<String>,
     pub queue: Vec<Action>,
@@ -209,6 +214,7 @@ impl Default for Menu {
     fn default() -> Self {
         Self {
             bank: Bank::default(),
+            web: Web::default(),
             tab: Tab::Map,
             nearby: Vec::new(),
             queue: Vec::new(),
@@ -314,6 +320,7 @@ impl Menu {
                 self.scroll = self.scroll.min(self.max_scroll);
             }
             Tab::Raids => self.draw_raids(lists, draw, body),
+            Tab::Look => self.draw_look(host, draw, body, mouse),
             Tab::Settings => self.draw_settings(host, draw, body, mouse),
         }
         if self.hits.iter().any(|(rect, _)| inside(*rect, mouse)) {
@@ -684,6 +691,26 @@ impl Menu {
         let _ = draw.pop_clip();
     }
 
+    fn draw_look(&mut self, host: &dyn ClientHost, draw: &mut dyn DrawContext, body: [f32; 4], mouse: [f32; 2]) {
+        let [x, y, width, height] = body;
+        let form = self.web.form.get_or_insert_with(|| Form::new(&[(30, "Player, guild or ranking")]));
+        form.place(0, [x, y, 150.0_f32.min(width), 18.0]);
+        form.draw(draw, host, mouse);
+        let typed = self.web.typed();
+        let some = !typed.is_empty();
+        let asks = [
+            ("Player", Ask::Player(typed.clone()), some),
+            ("Guild", Ask::Guild(typed.clone()), some),
+            ("Ranking", Ask::Board(typed), true),
+            ("Loot pools", Ask::Loot, true),
+        ];
+        for (i, (label, ask, active)) in asks.into_iter().enumerate() {
+            self.button(draw, [x + 156.0 + i as f32 * 64.0, y, 62.0, 18.0], label, Action::Look(ask), mouse, active);
+        }
+        self.max_scroll = self.web.draw(draw, [x, y + 24.0, width, height - 24.0], self.scroll);
+        self.scroll = self.scroll.min(self.max_scroll);
+    }
+
     fn draw_party(&mut self, lists: &Lists<'_>, host: &dyn ClientHost, draw: &mut dyn DrawContext, body: [f32; 4], mouse: [f32; 2]) {
         const MOST: usize = 10;
         let [x, y, width, height] = body;
@@ -849,6 +876,7 @@ impl Menu {
             Tab::Party => Some(&mut self.invite),
             Tab::Map => self.editor.as_mut().map(|e| &mut e.form),
             Tab::Bank => self.bank.search.as_mut(),
+            Tab::Look => self.web.form.as_mut(),
             Tab::Raids | Tab::Settings => None,
         }
     }
@@ -981,6 +1009,7 @@ impl Menu {
             match tab {
                 Tab::Party => self.queue.push(Action::InviteTyped),
                 Tab::Map => self.queue.push(Action::SaveEdit),
+                Tab::Look => self.queue.push(Action::Look(Ask::Player(self.web.typed()))),
                 _ => {}
             }
         }
