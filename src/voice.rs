@@ -127,6 +127,10 @@ pub struct Voice {
 }
 
 impl Voice {
+    pub fn speaker(&self) -> Option<&str> {
+        self.line.as_ref()?.speaker.as_deref()
+    }
+
     /// The recording to play now, if the dialogue calls for one.
     pub fn hear(&mut self, text: &Text, own: &str, now: u64) -> Option<&'static str> {
         let (speaker, body) = dialogue(text);
@@ -195,10 +199,38 @@ impl Voice {
     }
 }
 
+/// Who says a line of chat.
+pub fn speaker_in_chat(line: &str) -> Option<&str> {
+    Some(line.split_once("] ")?.1.split_once(": ")?.0)
+}
+
+/// Whether the name over an entity is the speaker's; under it stands what they are.
+pub fn is_name_of(label: &str, speaker: &str) -> bool {
+    label.lines().any(|line| crate::feeds::clean(line).trim() == speaker)
+}
+
+/// Where to play a voice: from the speaker, but never so far off that it can't be heard.
+pub fn placed(speaker: [f64; 3], ear: [f64; 3]) -> [f64; 3] {
+    const FAR: f64 = 7.0;
+    let away: [f64; 3] = std::array::from_fn(|i| speaker[i] - ear[i]);
+    let distance = away.iter().map(|v| v * v).sum::<f64>().sqrt();
+    let share = if distance > FAR { FAR / distance } else { 1.0 };
+    std::array::from_fn(|i| ear[i] + away[i] * share)
+}
+
 pub struct Sound {
     pub samples: Vec<i16>,
     pub rate: u32,
     pub channels: u16,
+}
+
+impl Sound {
+    /// Only a sound with one channel can come from a place.
+    pub fn single(self) -> Self {
+        let channels = usize::from(self.channels);
+        let samples = self.samples.chunks(channels).map(|all| (all.iter().map(|v| i32::from(*v)).sum::<i32>() / all.len() as i32) as i16);
+        Self { samples: samples.collect(), channels: 1, ..self }
+    }
 }
 
 pub fn decoded(outcome: &HttpOutcome) -> Option<Sound> {
@@ -269,6 +301,16 @@ mod tests {
         assert_eq!(voice.tick(9100), None);
         assert_eq!(voice.tick(9400), Some("kingsrecruit-caravandriver-1"));
         assert_eq!(voice.tick(9500), None);
+    }
+
+    #[test]
+    fn a_voice_comes_from_its_speaker() {
+        assert_eq!(speaker_in_chat("[2/9] Aledar: Hello: you"), Some("Aledar"));
+        assert!(is_name_of("§dAledar\n§7NPC", "Aledar") && !is_name_of("Aledar's Horse", "Aledar"));
+        assert_eq!(placed([3.0, 1.0, 0.0], [0.0; 3]), [3.0, 1.0, 0.0]);
+        assert_eq!(placed([0.0, 0.0, 20.0], [0.0, 0.0, 6.0]), [0.0, 0.0, 13.0]);
+        let sound = Sound { samples: vec![100, 300, -4, 0], rate: 48_000, channels: 2 }.single();
+        assert_eq!((sound.samples, sound.channels), (vec![200, -2], 1));
     }
 
     #[test]

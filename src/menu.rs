@@ -425,7 +425,7 @@ impl Menu {
             draw.text(&line, [middle - draw.text_width(&line) / 2.0, bottom - 38.0], WHITE, true);
         }
         self.draw_zoom(draw, [left + wide - 26.0, bottom - 128.0], mouse);
-        let tip = self.draw_toolbar(scene, draw, [middle, bottom - 25.0], mouse);
+        let tip = self.draw_toolbar(scene, host, draw, [middle, bottom - 25.0], mouse);
         if self.gather_panel {
             self.draw_gather(scene, draw, mouse);
         }
@@ -442,9 +442,17 @@ impl Menu {
         }
     }
 
-    fn draw_toolbar(&mut self, scene: &Scene<'_>, draw: &mut dyn DrawContext, [middle, y]: [f32; 2], mouse: [f32; 2]) -> Option<&'static [&'static str]> {
+    fn draw_toolbar(&mut self, scene: &Scene<'_>, host: &dyn ClientHost, draw: &mut dyn DrawContext, [middle, y]: [f32; 2], mouse: [f32; 2]) -> Option<&'static [&'static str]> {
         let here = scene.at.map(|v| v.floor() as i32);
-        let tools: [(&str, Action, bool, &[&str]); 7] = [
+        let which = crate::settings::chosen(host, map::QUESTS);
+        let quests: &[&str] = match which {
+            0 => &["Quests: none", "Click: selected ones"],
+            1 => &["Quests: selected", "The tracked one and those you follow", "Click: also those you can start"],
+            _ if scene.book.is_empty() => &["Quests: you can start", "Scroll through your content book once,", "so the map knows which those are", "Click: none"],
+            _ => &["Quests: you can start", "As seen in your content book", "Click: none"],
+        };
+        let tools: [(&str, Action, bool, &[&str]); 8] = [
+            ("quest_icon", Action::Set(map::QUESTS, ((which + 1) % 3).to_string()), which > 0, quests),
             ("add_icon", Action::Edit(None, here), false, &["New waypoint", "Where you stand"]),
             ("waypoint_focus_icon", Action::NextMarker, false, &["Centre", "Click: next marker", "Shift + click: you"]),
             (

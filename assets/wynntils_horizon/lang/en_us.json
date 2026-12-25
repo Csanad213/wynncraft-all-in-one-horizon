@@ -22,8 +22,6 @@
   "wynntils_horizon.setting.minimap_zoom": "Minimap zoom (1-100)",
   "wynntils_horizon.setting.beacons": "Icons and distances",
   "wynntils_horizon.setting.follow_quest": "Follow your tracked quest",
-  "wynntils_horizon.setting.map_quest": "Quests",
-  "wynntils_horizon.setting.map_miniquest": "Mini-quests",
   "wynntils_horizon.setting.map_travel": "Travel",
   "wynntils_horizon.setting.map_cave": "Caves",
   "wynntils_horizon.setting.minimap_follow": "Turn with you",
@@ -231,5 +229,16 @@
   "wynntils_horizon.setting.compare_tags": "Label compared items",
   "wynntils_horizon.setting.guess_price": "Identifying cost in that list",
   "wynntils_horizon.key.roll_range": "Hold for stat ranges",
-  "wynntils_horizon.key.roll_chances": "Hold for reroll chances"
+  "wynntils_horizon.key.roll_chances": "Hold for reroll chances",
+  "wynntils_horizon.setting.hide_signs": "Hide Wynncraft's own activity icons",
+  "wynntils_horizon.setting.map_quests": "Quests on the maps",
+  "wynntils_horizon.setting.map_quests.none": "None",
+  "wynntils_horizon.setting.map_quests.selected": "Selected",
+  "wynntils_horizon.setting.map_quests.startable": "You can start",
+  "wynntils_horizon.setting.hand_attacks": "Weapon moves when attacking",
+  "wynntils_horizon.setting.hand_spells": "Weapon moves when casting",
+  "wynntils_horizon.setting.hand_idle": "Weapon sways at rest and walking",
+  "wynntils_horizon.setting.body_attacks": "Body moves when attacking (F5)",
+  "wynntils_horizon.setting.body_idle": "Body sways at rest (F5)",
+  "wynntils_horizon.setting.voice_from_npc": "Voices come from the speaker"
 }

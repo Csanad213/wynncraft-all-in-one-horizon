@@ -82,7 +82,8 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
     (
         "chat",
         &[
-            Toggle { key: "voices", default: false },
+            Toggle { key: "voices", default: true },
+            Toggle { key: "voice_from_npc", default: true },
             Range { key: "voice_volume", min: 0.0, max: 100.0, step: 5.0, default: 100.0 },
             Toggle { key: "message_sound", default: true },
             Toggle { key: "chat_places", default: true },
@@ -133,8 +134,8 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Range { key: "map_icons", min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
             Toggle { key: "map_labels", default: true },
             Toggle { key: "follow_quest", default: true },
-            Toggle { key: "map_quest", default: true },
-            Toggle { key: "map_miniquest", default: true },
+            Toggle { key: "hide_signs", default: true },
+            Choice { key: crate::map::QUESTS, options: &["none", "selected", "startable"], default: 1 },
             Toggle { key: "map_combat", default: true },
             Toggle { key: "map_cave", default: true },
             Toggle { key: "map_travel", default: true },
@@ -144,6 +145,11 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
     (
         "looks",
         &[
+            Toggle { key: "hand_attacks", default: true },
+            Toggle { key: "hand_spells", default: true },
+            Toggle { key: "hand_idle", default: true },
+            Toggle { key: "body_attacks", default: true },
+            Toggle { key: "body_idle", default: true },
             Toggle { key: "spell_poses", default: true },
             Range { key: "hand_scale", min: 20.0, max: 200.0, step: 5.0, default: 100.0 },
             Range { key: "hand_x", min: -100.0, max: 100.0, step: 5.0, default: 0.0 },

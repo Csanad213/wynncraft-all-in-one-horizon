@@ -92,8 +92,7 @@ impl Kind {
             Self::Cave => "map_cave",
             Self::Combat => "map_combat",
             Self::Travel => "map_travel",
-            Self::Miniquest => "map_miniquest",
-            Self::Quest => "map_quest",
+            Self::Miniquest | Self::Quest => crate::map::QUESTS,
         }
     }
     /// The zoom from which the icons show in full.
@@ -277,6 +276,10 @@ pub fn quests(search: &str, from: [f64; 3]) -> Vec<Marker> {
         .collect();
     found.sort_by(|a, b| distance(a.at, from).total_cmp(&distance(b.at, from)));
     found
+}
+
+pub fn apart(a: [f64; 3], b: [f64; 3]) -> f64 {
+    a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum()
 }
 
 /// Level distance: heights would make a quest under a mountain look far away.

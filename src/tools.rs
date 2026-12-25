@@ -15,7 +15,6 @@ const SHOP: &str = "shopping.tsv";
 const BUILD: &str = "build.txt";
 const TREES: &str = "trees.txt";
 const LINE: f32 = 10.0;
-const ROW: f32 = 14.0;
 const SLOTS: [&str; 23] = [
     "helmet", "chestplate", "leggings", "boots", "ring", "ring", "bracelet", "necklace", "weapon", "weapon_tome", "weapon_tome", "armour_tome",
     "armour_tome", "armour_tome", "armour_tome", "mysticism_tome", "mysticism_tome", "marathon_tome", "marathon_tome", "expertise_tome",
@@ -115,6 +114,11 @@ fn known(typed: &str) -> Option<&'static str> {
     find(&|name| name == wanted).or_else(|| find(&|name| name.starts_with(&wanted)))
 }
 
+fn named(name: &str) -> Option<Item> {
+    let gear = gear::all().iter().find(|gear| gear.name == name).map(Item::Gear);
+    gear.or_else(|| craft::ingredients().iter().find(|entry| entry.name == name).map(Item::Ingredient))
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Item {
     Gear(&'static Gear),
@@ -137,6 +141,15 @@ impl Item {
         match self {
             Item::Gear(gear) => gear.name,
             Item::Ingredient(entry) => entry.name,
+        }
+    }
+    fn draw(self, host: &dyn ClientHost, draw: &mut dyn DrawContext, at: [f32; 2], size: f32) {
+        let (kind, tier) = match self {
+            Item::Gear(gear) => (gear.kind, gear.tier),
+            Item::Ingredient(_) => ("ingredient", ""),
+        };
+        if let Some(stack) = crate::sprites::stack(host, self.name(), kind, tier) {
+            let _ = draw.item_stack(&stack, at, size);
         }
     }
     fn level(self) -> i32 {
@@ -565,7 +578,7 @@ impl Tools {
         let scroll = self.scrolls[index];
         self.most = match self.page {
             Page::Items => self.draw_items(host, draw, body, mouse, scroll),
-            Page::Shopping => self.draw_shop(draw, body, mouse, scroll, stock),
+            Page::Shopping => self.draw_shop(host, draw, body, mouse, scroll, stock),
             Page::Crafter => self.draw_crafter(host, draw, body, mouse, scroll),
             Page::Build => self.draw_build(host, draw, body, mouse, scroll),
             Page::Abilities => self.draw_trees(host, draw, body, mouse, scroll),
@@ -580,6 +593,8 @@ impl Tools {
     }
 
     fn draw_items(&mut self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, width, height]: [f32; 4], mouse: [f32; 2], scroll: f32) -> f32 {
+        /// Room for an item's picture.
+        const TALL: f32 = 18.0;
         self.guide.place(0, [x, y, 170.0, 16.0]);
         self.guide.draw(draw, host, mouse);
         self.hits.button(draw, [x + 174.0, y, 80.0, 16.0], KINDS[self.kind], Do::NextKind, mouse, true);
@@ -591,17 +606,18 @@ impl Tools {
         draw.text(&format!("{} found", self.results.len()), [x + 260.0, y + 4.0], GREY, true);
         let wide = if self.picked.is_some() { (width * 0.5).floor() } else { width };
         let view = [x, y + 20.0, wide - 4.0, height - 20.0];
-        let most = (self.results.len() as f32 * ROW - view[3]).max(0.0);
+        let most = (self.results.len() as f32 * TALL - view[3]).max(0.0);
         let scroll = scroll.min(most);
-        let first = (scroll / ROW) as usize;
+        let first = (scroll / TALL) as usize;
         if draw.push_clip(view).is_ok() {
-            for (i, item) in self.results.iter().enumerate().skip(first).take((view[3] / ROW) as usize + 2) {
-                let top = view[1] + i as f32 * ROW - scroll;
-                let rect = [x, top, view[2], ROW - 1.0];
+            for (i, item) in self.results.iter().enumerate().skip(first).take((view[3] / TALL) as usize + 2) {
+                let top = view[1] + i as f32 * TALL - scroll;
+                let rect = [x, top, view[2], TALL - 1.0];
                 draw.fill(rect, if self.picked == Some(*item) { 0xC040_5060 } else { PANEL });
-                draw.text(item.name(), [x + 4.0, top + 3.0], item.colour(), true);
+                item.draw(host, draw, [x + 1.0, top + 0.5], 16.0);
+                draw.text(item.name(), [x + 21.0, top + 5.0], item.colour(), true);
                 let level = format!("Lv. {}", item.level());
-                draw.text(&level, [x + view[2] - 4.0 - draw.text_width(&level), top + 3.0], GREY, true);
+                draw.text(&level, [x + view[2] - 4.0 - draw.text_width(&level), top + 5.0], GREY, true);
                 self.hits.within(view, rect, Do::Pick(i));
             }
             let _ = draw.pop_clip();
@@ -612,6 +628,7 @@ impl Tools {
             let mut list = vec![(name.clone(), item.colour())];
             list.extend(item.lines().into_iter().map(|line| (line, WHITE)));
             let most = lines(draw, [left, y + 20.0, width - wide, height - 40.0], &list, self.detail[1]);
+            item.draw(host, draw, [x + width - 36.0, y + 22.0], 32.0);
             self.detail = [left, self.detail[1].min(most), most];
             let use_it = match item {
                 Item::Gear(_) => ("Wear in build", Do::Wear(name.clone())),
@@ -626,7 +643,7 @@ impl Tools {
         most
     }
 
-    fn draw_shop(&mut self, draw: &mut dyn DrawContext, [x, y, width, height]: [f32; 4], mouse: [f32; 2], scroll: f32, stock: &dyn Stock) -> f32 {
+    fn draw_shop(&mut self, host: &dyn ClientHost, draw: &mut dyn DrawContext, [x, y, width, height]: [f32; 4], mouse: [f32; 2], scroll: f32, stock: &dyn Stock) -> f32 {
         const TALL: f32 = 18.0;
         let help = "Add from Items, or: /wynntils want 12 Name. Framed green in menus";
         draw.text(help, [x + 2.0, y + 4.0], GREY, true);
@@ -644,7 +661,10 @@ impl Tools {
             draw.fill([x, top, width, TALL - 1.0], PANEL);
             let (carried, banked) = (stock.carried(name), stock.banked(name));
             let enough = carried + banked >= *count;
-            draw.text(name, [x + 4.0, top + 5.0], if enough { 0xFF80_FF80 } else { WHITE }, true);
+            if let Some(item) = named(name) {
+                item.draw(host, draw, [x + 1.0, top + 0.5], 16.0);
+            }
+            draw.text(name, [x + 21.0, top + 5.0], if enough { 0xFF80_FF80 } else { WHITE }, true);
             let state = format!("{} of {count}  ({carried} on you, {banked} in the bank)", carried + banked);
             let right = x + width - 158.0;
             draw.text(&state, [right - 6.0 - draw.text_width(&state), top + 5.0], GREY, true);

@@ -13,7 +13,7 @@ use crate::world::{self, Ship, View, inside, zoom_of};
 use crate::{market, styled};
 use mod_api::client::widgets::Outcome;
 use mod_api::{ClientHost, DrawContext, ItemStack, MenuClick, MenuRef, MouseButton, ScreenView};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 const LINE: f32 = 10.0;
 const TALL: f32 = 18.0;
@@ -199,6 +199,8 @@ enum Do {
 }
 
 pub struct Panel {
+    /// What the content book said of the quests seen in it.
+    pub quests: HashMap<String, bool>,
     which: Option<Which>,
     menu: Option<MenuRef>,
     title: String,
@@ -237,6 +239,7 @@ pub struct Panel {
 impl Default for Panel {
     fn default() -> Self {
         Self {
+            quests: HashMap::new(),
             which: None,
             menu: None,
             title: String::new(),
@@ -325,6 +328,9 @@ impl Panel {
             .filter(|(slot, _)| which != Which::Results || !beside(title, *slot))
             .filter_map(|(slot, stack)| Some(Entry { page: self.page, colour: styled::first(&stack.as_ref()?.display_name(host)?), ..entry(which, slot, &self.names[slot], &lore(stack.as_ref()?))? }))
             .collect();
+        if which == Which::Book {
+            self.quests.extend(read.iter().filter_map(|entry| Some((entry.name.clone(), startable(&entry.text)?))));
+        }
         match which {
             Which::Log => {
                 for entry in read {
@@ -747,6 +753,12 @@ impl Panel {
     }
 }
 
+/// Whether a quest of the content book can be started or goes on. None for other activities.
+fn startable(text: &str) -> Option<bool> {
+    let (kind, status) = text.split_once(", ")?;
+    matches!(kind, "Quest" | "Mini-Quest" | "Storyline Quest").then(|| status.starts_with("Currently ") || status.starts_with("Can be "))
+}
+
 /// The page of an activity. The wiki follows its own redirects. Mini-quests share one page.
 fn wiki(name: &str, kind: &str) -> String {
     let page = if kind.starts_with("Mini-Quest") {
@@ -841,5 +853,14 @@ mod tests {
     #[test]
     fn ships_have_places() {
         assert!(world::ships().len() > 15 && world::ships().iter().all(|ship| ship.contains(ship.centre())));
+    }
+
+    #[test]
+    fn the_book_tells_which_quests_can_be_started() {
+        assert_eq!(startable("Quest, Can be started, Lv. 1"), Some(true));
+        assert_eq!(startable("Mini-Quest, Currently in progress"), Some(true));
+        assert_eq!(startable("Quest, Cannot be started, Lv. 90"), Some(false));
+        assert_eq!(startable("Quest, Already completed"), Some(false));
+        assert_eq!(startable("Cave, Can be explored"), None);
     }
 }

@@ -21,6 +21,10 @@
 - Item rolls: percentages, ranges, reroll chances, the item's average; decimals and colours to choose; what unidentified items can be
 - Stats in Wynntils', Wynncraft's or the old order, in groups; what each stat counts by Wynnpool's weights
 - Compare items side by side
+- Item guide and shopping list with Wynncraft's own item pictures
+- Your weapon and body move with attacks, spells, walking and standing, each weapon type in its own way
+- Wynncraft's floating activity icons give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
+- Voices of Wynn, heard from where the speaker stands (from voicesofwynn.com, can be switched off)
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
 - One-press spell keys, one spell per press
@@ -75,7 +79,7 @@ The seaskipper (map and prices), the guild log, the trade market's results and t
 
 ## Network
 
-The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; off by default) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
+The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
 ## Build
 

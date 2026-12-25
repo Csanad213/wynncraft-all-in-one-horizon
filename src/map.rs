@@ -7,7 +7,7 @@ use crate::waypoints::{Marker, Waypoint};
 use crate::world::{self, Kind, View, icon_alpha, zoom_of};
 use mod_api::client::hud_layout::PoseOp;
 use mod_api::{ClientHost, DrawContext, GuiVertex};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 /// What the map shows but doesn't own.
 pub struct Scene<'a> {
@@ -17,6 +17,10 @@ pub struct Scene<'a> {
     pub gather: &'a BTreeSet<usize>,
     /// Party members close enough for the game to know where they are.
     pub friends: &'a [([f64; 3], String)],
+    /// The tracked quest's name.
+    pub tracked: Option<&'a str>,
+    /// What the content book last said of each quest: whether it can be started or goes on.
+    pub book: &'a HashMap<String, bool>,
     pub at: [f64; 3],
     pub yaw: f32,
     pub gui_scale: f32,
@@ -118,10 +122,12 @@ fn spots(host: &dyn ClientHost, view: &View, scene: &Scene<'_>) -> Vec<(Spot, [f
         }
     }
     for kind in Kind::ALL {
-        if !on(host, kind.setting()) {
+        let quest = matches!(kind, Kind::Quest | Kind::Miniquest);
+        if !quest && !on(host, kind.setting()) {
             continue;
         }
-        for m in world::markers().iter().filter(|m| m.kind == kind) {
+        let wanted = |m: &&world::Marker| m.kind == kind && (!quest || shows_quest(m.name, chosen(host, QUESTS), scene));
+        for m in world::markers().iter().filter(wanted) {
             add(kind.zoom(), m.at, &|| Spot {
                 target: Target::Place,
                 at: m.at,
@@ -145,6 +151,15 @@ fn spots(host: &dyn ClientHost, view: &View, scene: &Scene<'_>) -> Vec<(Spot, [f
         }
     }
     found
+}
+
+/// Which quests the maps show: none, the selected ones, or also those that can be started.
+pub const QUESTS: &str = "map_quests";
+
+/// The selected quests are markers already, but the tracked one's step may not say where it is.
+fn shows_quest(name: &str, which: usize, scene: &Scene<'_>) -> bool {
+    let selected = scene.tracked == Some(name) && scene.markers.iter().all(|m| m.name != name);
+    which > 0 && selected || which == 2 && scene.book.get(name) == Some(&true)
 }
 
 /// From this zoom on gathering nodes are icons; below it, dots.
@@ -597,5 +612,21 @@ mod tests {
         let corner = std::f32::consts::FRAC_1_SQRT_2;
         assert!((to_edge([corner, corner], 50.0, false) - 70.71).abs() < 0.01);
         assert_eq!(to_edge([corner, corner], 50.0, true), 50.0);
+    }
+
+    #[test]
+    fn quests_show_by_choice() {
+        let book = HashMap::from([("Open".to_owned(), true), ("Locked".to_owned(), false)]);
+        let mut scene = Scene {
+            waypoints: &[], markers: &[], gather: &BTreeSet::new(), friends: &[], tracked: Some("Tracked"), book: &book,
+            at: [0.0; 3], yaw: 0.0, gui_scale: 1.0,
+        };
+        let shown = |scene: &Scene<'_>, which| ["Tracked", "Open", "Locked", "Unread"].map(|name| shows_quest(name, which, scene));
+        assert_eq!(shown(&scene, 0), [false; 4]);
+        assert_eq!(shown(&scene, 1), [true, false, false, false]);
+        assert_eq!(shown(&scene, 2), [true, true, false, false]);
+        let marker = [Marker { at: [0; 3], name: "Tracked".to_owned(), icon: 0, colour: 0 }];
+        scene.markers = &marker;
+        assert_eq!(shown(&scene, 1), [false; 4]);
     }
 }

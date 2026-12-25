@@ -26,6 +26,8 @@ mod rings;
 mod rules;
 mod scenery;
 mod settings;
+mod signs;
+mod sprites;
 mod styled;
 mod talk;
 mod tetris;
@@ -46,7 +48,7 @@ use menu::{Action, Lists, Menu, Tab};
 use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, RenderHandEvent, SoundRef, SoundSource, RenderLevelStage, RenderLevelStageEvent,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, RenderHandEvent, SoundRef, SoundSource, SoundAttenuation, EntityRef, RenderLevelStage, RenderLevelStageEvent,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -103,6 +105,9 @@ struct State {
     casting: bool,
     /// The last spell cast with a key, and when.
     cast: Option<(usize, u64)>,
+    moves: pose::Moves,
+    /// Whether spells pose the body, for where settings can't be read.
+    body_spells: bool,
     /// The player's entity as models name it.
     own_id: Option<u32>,
     now: u64,
@@ -125,6 +130,12 @@ struct State {
     voice: voice::Voice,
     /// The recording that is playing.
     saying: Option<SoundRef>,
+    /// Who says it, and where they stand if that is known.
+    speaker: (String, Option<[f64; 3]>),
+    /// The texts floating in the world, by entity.
+    labels: HashMap<i32, String>,
+    signs: signs::Signs,
+    tracked: Option<String>,
     channel: chat::Channel,
     tabs: talk::Tabs,
     /// Reaches to draw around the player.
@@ -760,6 +771,28 @@ fn ask_voice(host: &mut dyn ClientHost, state: &mut State, file: &str) {
     state.voice.waiting = state.menu.web.fetch(host, &format!("{}{file}.ogg", voice::FROM));
 }
 
+/// Labels come again whenever they are near, so forgetting them all now and then does no harm.
+const MOST_LABELS: usize = 2000;
+
+/// Where the one who speaks stands: under their name.
+fn speaker_place(host: &dyn ClientHost, state: &State) -> Option<[f64; 3]> {
+    const REACH: f64 = 32.0;
+    let name = state.speaker.0.as_str();
+    let (at, _) = player(host).filter(|_| !name.is_empty())?;
+    let near = host.client_session().client_level()?.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH))?;
+    let named = |entity: &EntityRef| {
+        state.labels.get(&(entity.id() as i32)).is_some_and(|label| voice::is_name_of(label, name))
+            || entity.name(host).is_some_and(|label| voice::is_name_of(&label, name))
+    };
+    let places = near.into_iter().filter(named).filter_map(|entity| entity.position(host));
+    places.min_by(|a, b| world::apart(*a, at).total_cmp(&world::apart(*b, at)))
+}
+
+/// The player's ears, a little under the top of the head.
+fn ears(host: &dyn ClientHost) -> Option<[f64; 3]> {
+    player(host).map(|([x, y, z], _)| [x, y + 1.6, z])
+}
+
 fn hush(host: &dyn ClientHost, state: &mut State) {
     if let Some(sound) = state.saying.take() {
         sound.fade(host, 0.0, 3);
@@ -855,6 +888,7 @@ impl Hooks for Wynntils {
         if on(host, "voices")
             && let Some(file) = voice::recording_in_chat(&line)
         {
+            state.speaker.0 = voice::speaker_in_chat(line.trim()).unwrap_or_default().to_owned();
             ask_voice(host, &mut state, file);
         }
         if let Some(told) = state.raids.hear(&line, now).filter(|_| on(host, "raid_times")) {
@@ -1029,10 +1063,17 @@ impl Hooks for Wynntils {
         let mut state = self.state();
         if state.voice.waiting == Some(event.token) {
             state.voice.waiting = None;
-            if let Some(sound) = voice::decoded(event.outcome) {
+            if let Some(mut sound) = voice::decoded(event.outcome) {
                 hush(host, &mut state);
                 let mut how = SoundPlay::ui("wynntils_horizon:voice").with_volume(number(host, "voice_volume") as f32 / 100.0);
                 how.source = SoundSource::Voice;
+                state.speaker.1 = if on(host, "voice_from_npc") { speaker_place(host, &state) } else { None };
+                if let (Some(place), Some(ear)) = (state.speaker.1, ears(host)) {
+                    sound = sound.single();
+                    how.relative = false;
+                    how.attenuation = SoundAttenuation::Linear;
+                    how.position = voice::placed(place, ear);
+                }
                 state.saying = host.play_local_pcm(&how, &sound.samples, sound.rate, sound.channels, 0, 0);
             }
         } else if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
@@ -1084,19 +1125,28 @@ impl Hooks for Wynntils {
     }
 
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
-        if event.render.hand == Hand::Main
-            && pose::moved(host)
-            && (self.state().on_wynncraft || testing(host))
-            && held_weapon(host).is_some()
-        {
-            pose::hand(host, event.render);
+        let mut state = self.state();
+        if event.render.hand == Hand::Main && (state.on_wynncraft || testing(host)) && state.moves.arm.is_some() {
+            let now = host.millis();
+            if !state.casting {
+                state.moves.swung(event.render.swing, now);
+            }
+            let spell = state.cast.filter(|_| on(host, "hand_spells"));
+            let pose = state.moves.weapon(now, spell, on(host, "hand_attacks"), on(host, "hand_idle"));
+            if pose != ([0.0; 3], [0.0; 3]) || pose::moved(host) {
+                pose::hand(host, event.render, pose);
+            }
         }
         Flow::Continue
     }
 
     fn living_model_posed(&self, _: &dyn LoopContext, event: &mut LivingModelPosedEvent<'_>) {
         let mut state = self.state();
-        let Some((spell, at)) = state.cast.filter(|_| state.own_id == Some(event.entity.id)) else { return };
+        if state.own_id != Some(event.entity.id) {
+            return;
+        }
+        state.moves.pose(event.model, state.now);
+        let Some((spell, at)) = state.cast.filter(|_| state.body_spells) else { return };
         let since = state.now.saturating_sub(at) as f32 / 1000.0;
         if !pose::cast(event.model, spell, since) {
             state.cast = None;
@@ -1118,6 +1168,10 @@ impl Hooks for Wynntils {
     }
 
     fn render_non_living_pre(&self, host: &dyn ClientHost, event: &mut RenderNonLivingPreEvent<'_>) -> Flow {
+        if event.kind == "minecraft:text_display" && on(host, "hide_signs") && self.state().signs.hides(event.entity.id) {
+            event.cancelled = true;
+            return Flow::Continue;
+        }
         if event.kind == "minecraft:item"
             && on(host, "flat_items")
             && (self.state().on_wynncraft || testing(host))
@@ -1196,6 +1250,9 @@ impl Hooks for Wynntils {
         let packet = event.packet.id.to_string();
         if quest::Board::wants(&packet) {
             self.state().board.hear(&packet, event.body);
+        } else if matches!(packet.as_str(), "minecraft:remove_entities" | "minecraft:set_default_spawn_position") {
+            let mut state = self.state();
+            state.signs.hear(&packet, event.body);
         } else if packet == "minecraft:set_entity_data"
             && let Some((entity, text)) = feeds::label_text(event.body)
         {
@@ -1204,6 +1261,11 @@ impl Hooks for Wynntils {
             let own = std::mem::take(&mut state.own);
             state.live.label(entity, &text, &own, now);
             state.own = own;
+            state.signs.label(entity, &text);
+            if state.labels.len() >= MOST_LABELS {
+                state.labels.clear();
+            }
+            state.labels.insert(entity, text);
         }
     }
 
@@ -1214,7 +1276,9 @@ impl Hooks for Wynntils {
         // A step comes in several packets, so it is read once a tick has brought none.
         if !std::mem::take(&mut state.board.changed) && state.ticks % 5 == 0 {
             let shown = on(host, "follow_quest");
-            state.quest = state.board.tracked().filter(|_| shown).and_then(|t| t.marker);
+            let (name, marker) = state.board.tracked().map_or((None, None), |t| (Some(t.name), t.marker));
+            state.quest = marker.or_else(|| state.signs.marker(name.as_deref())).filter(|_| shown);
+            state.tracked = name;
         }
         if state.ticks % 5 == 0 && (state.on_wynncraft || testing(host)) {
             self.live_tick(host, &mut state);
@@ -1245,11 +1309,26 @@ impl Hooks for Wynntils {
             let shown = shown.unwrap_or_else(|| Text::literal(""));
             let file = state.voice.hear(&shown, &own, now).or_else(|| state.voice.tick(now));
             if let Some(file) = file {
+                state.speaker.0 = state.voice.speaker().unwrap_or_default().to_owned();
                 ask_voice(host, &mut state, file);
+            }
+            if let (Some(sound), Some(place), Some(ear)) = (state.saying, state.speaker.1, ears(host)) {
+                sound.set_position(host, voice::placed(place, ear));
             }
         }
         if !host.playing() {
             state.caster.abort();
+        }
+        if state.ticks % 2 == 0 {
+            let lore = host.local_held_stack(Hand::Main).filter(|_| allowed).map(|stack| stack.lore(host));
+            state.moves.arm = lore.and_then(|lore| pose::arm(&lore.iter().map(|line| line.plain()).collect::<Vec<_>>()));
+            (state.moves.body, state.moves.idle) = (on(host, "body_attacks"), on(host, "body_idle"));
+            state.body_spells = on(host, "spell_poses");
+        }
+        if let Some(own) = host.local_player().map(|p| p.entity())
+            && let (Some(now), Some(before)) = (own.position(host), own.previous_position(host))
+        {
+            state.moves.walk((now[0] - before[0]).hypot(now[2] - before[2]) as f32);
         }
         // Their clicks are for an open menu, when the player isn't "playing".
         if allowed {
@@ -1268,7 +1347,7 @@ impl Hooks for Wynntils {
             if clicked && !was_held && on(host, "spell_keys") && allowed {
                 if let Some(weapon) = held_weapon(host) {
                     if state.caster.start(i, weapon) {
-                        state.cast = Some((i, host.millis())).filter(|_| on(host, "spell_poses"));
+                        state.cast = Some((i, host.millis()));
                     }
                 }
             }
@@ -1324,6 +1403,10 @@ impl Hooks for Wynntils {
             (input.use_clicks, input.attack_clicks) = (0, 0);
             (input.use_down, input.attack_down) = (false, false);
             return Some(input);
+        }
+        let clicks = if state.moves.arm == Some(pose::Arm::Bow) { event.vanilla.use_clicks } else { event.vanilla.attack_clicks };
+        if clicks > 0 && !state.casting {
+            state.moves.strike(host.millis());
         }
         if !event.held_repeat {
             // Switching items mid-combo would click with the wrong thing.
@@ -1397,6 +1480,8 @@ impl Hooks for Wynntils {
                 markers: &markers,
                 gather: &state.gather,
                 friends: &state.friends,
+                tracked: state.tracked.as_deref(),
+                book: &state.panel.quests,
                 at,
                 yaw,
                 gui_scale: gui_scale(host),
@@ -1548,6 +1633,8 @@ impl Hooks for Wynntils {
                 markers: &markers,
                 gather: &state.gather,
                 friends: &state.friends,
+                tracked: state.tracked.as_deref(),
+                book: &state.panel.quests,
                 at,
                 yaw,
                 gui_scale: gui_scale(host),
