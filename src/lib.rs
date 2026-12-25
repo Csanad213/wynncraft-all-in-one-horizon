@@ -1,6 +1,7 @@
 //! Wynncraft HUD bars, effect timers, spell keys, map and party menu. See PORT.md for what is
 //! known and what comes from Wynntils.
 mod bag;
+mod bank;
 mod chat;
 mod feeds;
 mod items;
@@ -10,6 +11,7 @@ mod menu;
 mod paint;
 mod party;
 mod quest;
+mod raid;
 mod rules;
 mod settings;
 mod styled;
@@ -19,6 +21,7 @@ mod world;
 
 use map::{Scene, Seen};
 use menu::{Action, Lists, Menu, Tab};
+use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
     ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay,
@@ -45,6 +48,7 @@ const EXPORTED: &str = "waypoints_export.tsv";
 const IMPORTED: &str = "waypoints_import.tsv";
 const GATHER: &str = "gathering.txt";
 const LOCKS: &str = "locked_slots.txt";
+const RAIDS: &str = "raids.tsv";
 const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -65,6 +69,12 @@ struct State {
     seen: Seen,
     live: live::Live,
     silent: bool,
+    /// The tick the open menu was last looked at for the bank.
+    looked: u32,
+    raids: raid::Raids,
+    channel: chat::Channel,
+    /// The next words are an answer to the server.
+    asked: bool,
     /// The trade market has asked for a price in chat.
     price_asked: bool,
     files_read: bool,
@@ -117,6 +127,7 @@ impl Wynntils {
             state.files_read = true;
             state.waypoints = read(host, WAYPOINTS).map(|t| waypoints::load(&t)).unwrap_or_default();
             state.bag.load(&read(host, LOCKS).unwrap_or_default(), &read(host, FAVOURITES).unwrap_or_default());
+            state.raids.load(&read(host, RAIDS).unwrap_or_default());
             let shown = read(host, GATHER).unwrap_or_default();
             let resources = world::resources();
             state.gather = (0..resources.len()).filter(|i| shown.lines().any(|l| l == resources[*i].name)).collect();
@@ -192,6 +203,34 @@ impl Wynntils {
             let mut line = Text::literal(format!("You died at [{x}, {y}, {z}]"));
             chat::link_places(&mut line);
             let _ = host.chat_line(line);
+        }
+        let lines = state.board.lines();
+        state.live.wars(&lines);
+        if let Some(title) = host.client_session().client_titles().and_then(|t| t.title) {
+            state.raids.title(&feeds::clean(&title.plain()), now);
+        }
+        if let Some(told) = state.raids.sidebar(&lines, now).filter(|_| on(host, "raid_times")) {
+            tell(host, &told);
+        }
+        if std::mem::take(&mut state.raids.changed) {
+            write(host, RAIDS, &state.raids.save());
+        }
+        let limit = number(host, "effect_warning") as u32;
+        let effects = std::mem::take(&mut state.effects);
+        if let Some(warning) = state.live.ending(&effects, limit).filter(|_| limit > 0) {
+            state.live.say(warning, now);
+        }
+        state.effects = effects;
+        let limit = number(host, "wear_warning") as f32 / 100.0;
+        if limit > 0.0
+            && let Some(broken) = state.live.wearing(held_durability(host), limit)
+        {
+            if broken {
+                state.live.shout("ITEM BROKE", now);
+            } else {
+                state.live.say("Item nearly worn out".to_owned(), now);
+            }
+            ping(host, "alert_sound");
         }
         if host.consume_click(MOD_ID, settings::WATCH_KEY) {
             state.live.watch.toggle(now);
@@ -468,6 +507,24 @@ fn held_weapon(host: &dyn ClientHost) -> Option<Weapon> {
     rules::weapon(&lore)
 }
 
+fn held_durability(host: &dyn ClientHost) -> Option<(u32, u32)> {
+    let stack = host.local_held_stack(Hand::Main)?;
+    let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
+    bag::look("", 1, "", &lore).durability
+}
+
+fn tell(host: &mut dyn ClientHost, line: &str) {
+    let mut style = TextStyle::default();
+    style.color = Some("gold".to_owned());
+    let _ = host.chat_line(Text::literal(line).with_style(style));
+}
+
+fn ping(host: &dyn ClientHost, setting: &str) {
+    if on(host, setting) {
+        host.play_local_sound(&SoundPlay::ui("minecraft:block.note_block.pling"), 0);
+    }
+}
+
 fn holds_healing(host: &dyn ClientHost) -> bool {
     host.local_held_stack(Hand::Main)
         .and_then(|stack| stack.display_name(host))
@@ -527,6 +584,19 @@ impl Hooks for Wynntils {
         } else if line.contains("your chat input was canceled") {
             state.price_asked = false;
         }
+        state.asked |= chat::asks_for_words(&line);
+        if let Some(told) = state.raids.hear(&line, now).filter(|_| on(host, "raid_times")) {
+            tell(host, &told);
+        }
+        if on(host, "raid_alerts")
+            && let Some(word) = raid::alert(&line)
+        {
+            state.live.shout(word, now);
+            ping(host, "alert_sound");
+        }
+        if chat::is_direct(event.message, &own) {
+            ping(host, "message_sound");
+        }
         if on(host, "hide_greetings") && chat::is_greeting(&line)
             || on(host, "hide_level_ups") && chat::is_level_up(&line)
             || on(host, "hide_party_adverts") && chat::is_party_advert(&line)
@@ -541,8 +611,8 @@ impl Hooks for Wynntils {
             if on(host, "chat_places") {
                 chat::link_places(event.message);
             }
-            if on(host, "mentions") && chat::mark_mentions(event.message, &own) && on(host, "mention_sound") {
-                host.play_local_sound(&SoundPlay::ui("minecraft:block.note_block.pling"), 0);
+            if on(host, "mentions") && chat::mark_mentions(event.message, &own) {
+                ping(host, "mention_sound");
             }
         }
         state.own = own;
@@ -558,12 +628,26 @@ impl Hooks for Wynntils {
         {
             *event.message = price.to_string();
         }
+        if !std::mem::take(&mut state.asked)
+            && (state.on_wynncraft || testing(host))
+            && let Some(command) = state.channel.say(event.message)
+        {
+            // Sending comes back to the hooks, so the state is let go first.
+            drop(state);
+            event.cancelled = host.send_chat(&command).is_ok();
+        }
         Flow::Continue
     }
 
     fn command(&self, host: &mut dyn ClientHost, event: &mut CommandEvent<'_>) -> Flow {
         let mut state = self.state();
         if !state.on_wynncraft && !testing(host) {
+            return Flow::Continue;
+        }
+        if let Some(channel) = event.command.strip_prefix("chat ").and_then(chat::Channel::named) {
+            state.channel = channel;
+            tell(host, &format!("You now talk to {}", channel.name()));
+            event.cancelled = true;
             return Flow::Continue;
         }
         if let Some(order) = event.command.strip_prefix(chat::COMMAND).and_then(|rest| rest.strip_prefix(" go ")) {
@@ -604,9 +688,10 @@ impl Hooks for Wynntils {
         Flow::Continue
     }
 
-    fn client_player_logging_out(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingOutEvent) {
+    fn client_player_logging_out(&self, host: &mut dyn ClientHost, _: &mut ClientPlayerLoggingOutEvent) {
         let mut state = self.state();
-        let old = std::mem::take(&mut *state);
+        let mut old = std::mem::take(&mut *state);
+        old.raids.world_changed(host.millis());
         // What the player chose outlives a change of world, and the pictures stay decoded.
         *state = State {
             bag: old.bag,
@@ -619,6 +704,8 @@ impl Hooks for Wynntils {
             unsaved: old.unsaved,
             live: old.live.kept(),
             silent: old.silent,
+            raids: old.raids,
+            channel: old.channel,
             ..State::default()
         };
     }
@@ -756,6 +843,14 @@ impl Hooks for Wynntils {
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
         if let Some(mut state) = self.on_items(host) {
             state.bag.draw_screen(host, event.draw, event.screen);
+            let tick = state.ticks;
+            if tick % 4 == 0
+                && std::mem::replace(&mut state.looked, tick) != tick
+                && let Some(title) = event.screen.title
+            {
+                let state = &mut *state;
+                state.menu.bank.see(host, &title.plain(), &state.bag.stacks(), &mut state.live);
+            }
         }
     }
 
@@ -779,6 +874,8 @@ impl Hooks for Wynntils {
                 own: &state.own,
                 deleted: !state.deleted.is_empty(),
                 notice: notice.map(|(line, _)| line.as_str()),
+                raids: &state.raids,
+                now: host.millis(),
             };
             state.menu.draw(&scene, &lists, &mut state.seen, host, event.draw, event.screen.mouse);
         });
@@ -923,8 +1020,14 @@ impl Hooks for Wynntils {
             }
         }
         let now = host.millis();
+        for (key, text) in [("raid_timer", state.raids.status(now)), ("raid_session", state.raids.session(now))] {
+            if let Some(text) = text.filter(|_| on(host, key)) {
+                event.draw.text(&text, [4.0, y], paint::GOLD, true);
+                y += 10.0;
+            }
+        }
         state.live.draw_column(host, event.draw, y, now);
-        state.live.draw_middle(host, event.draw);
+        state.live.draw_middle(host, event.draw, now);
         if state.bar_age < STALE_TICKS
             && let Some(health) = state.bar.health
         {

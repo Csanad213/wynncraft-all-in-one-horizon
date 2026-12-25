@@ -1,6 +1,6 @@
 # Wynntils for Horizon: what is known
 
-Unofficial. Since 0.4.0 the map, waypoints and party menu, since 0.5.0 the inventory and since 0.6.0 the tooltip features, are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
+Unofficial. Since 0.4.0 the map, waypoints and party menu, since 0.5.0 the inventory and since 0.6.0 the tooltip features, are ported from Wynntils (LGPL-3.0, commit `97106f9`), and since 0.8.0 raids and bank from WynnExtras (GPL-3.0, commit `c8c9dd2`), with Wynntils'
 map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
 `assets/wynntils_horizon/notice.txt`. Built for Horizon `ee172b7`.
 
@@ -44,3 +44,9 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 Map tables and pictures come from `tools/make_map.py`.
 
 Item data is in `src/items.tsv` and `src/ingredients.tsv`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.
+| Raid rooms, times, best run, history, session; large alerts | WynnExtras source; one made-up raid played in a local world | coded, tested; no real raid seen yet |
+| Bank pages remembered when opened, searchable in the Bank tab | WynnExtras source; a made-up bank chest in a local world | titles and page buttons not yet seen live; it never turns pages by itself |
+| Character bank kept apart by the id in the compass lore | WynnExtras source | not yet seen live |
+| War start and curse timers, ending effects, low durability | WynnExtras source, unit tests | not yet seen live |
+| `/chat a`, `/chat p`, `/chat g` | switching tested in a local world | sending to party or guild not yet tried on Wynncraft |
+| WynnExtras: skill point assignment, quick repair, requeue, aspect scanning, starting crafts, skipping dialogue, bank paging | wynncraft.com/rules, rule 2 | left out: they act for the player |

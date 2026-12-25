@@ -168,6 +168,57 @@ pub fn notice(line: &str) -> Option<String> {
     line.strip_suffix(" left the game.").filter(|name| !name.contains(' ')).map(|name| format!("{name} left"))
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Channel {
+    #[default]
+    All,
+    Party,
+    Guild,
+}
+
+impl Channel {
+    pub fn named(name: &str) -> Option<Self> {
+        Some(match name {
+            "a" | "all" => Self::All,
+            "p" | "party" => Self::Party,
+            "g" | "guild" => Self::Guild,
+            _ => return None,
+        })
+    }
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::All => "everyone",
+            Self::Party => "your party",
+            Self::Guild => "your guild",
+        }
+    }
+    /// The command that says `message` there, or None to say it as typed.
+    pub fn say(self, message: &str) -> Option<String> {
+        match self {
+            Self::All => None,
+            Self::Party => Some(format!("/p {message}")),
+            Self::Guild => Some(format!("/g {message}")),
+        }
+    }
+}
+
+/// Whether the server waits for a typed answer, which must not go to a channel.
+pub fn asks_for_words(line: &str) -> bool {
+    let lower = line.to_ascii_lowercase();
+    lower.contains("type") && (lower.contains("cancel") || lower.contains("clear"))
+}
+
+/// Direct messages are in a sand colour and name who they are for before the colon.
+pub fn is_direct(message: &Text, own: &str) -> bool {
+    fn first(text: &Text) -> Option<&str> {
+        text.style.color.as_deref().or_else(|| text.children.iter().find_map(first))
+    }
+    let plain = message.plain();
+    let Some((head, _)) = plain.split_once(':') else { return false };
+    let to: String = head.rsplit(' ').next().unwrap_or_default().chars().filter(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+    first(message).is_some_and(|c| c.eq_ignore_ascii_case("#ddcc99")) && !own.is_empty() && to.eq_ignore_ascii_case(own)
+}
+
 /// Short commands written out, as Wynntils' own aliases.
 pub fn unalias(command: &str) -> Option<String> {
     let mut parts: Vec<&str> = command.split(' ').collect();
@@ -221,6 +272,19 @@ mod tests {
         assert_eq!(notice("Someone has logged into server EU5 as a Mage"), Some("Someone joined EU5".into()));
         assert_eq!(notice("Bob: he left the game."), None);
         assert!(is_level_up("Bob is now level 20") && !is_level_up("Bob: he is now level 20"));
+    }
+
+    #[test]
+    fn channels_and_direct_messages() {
+        assert_eq!(Channel::named("p").and_then(|c| c.say("hi")).as_deref(), Some("/p hi"));
+        assert_eq!(Channel::All.say("hi"), None);
+        assert!(asks_for_words("Type the item name or type 'cancel' to cancel:"));
+        let message = |to: &str| {
+            let mut style = TextStyle::default();
+            style.color = Some("#DDCC99".to_owned());
+            Text::literal("").append(Text::literal(format!("\u{E000} Bob \u{E001} {to}: hi")).with_style(style))
+        };
+        assert!(is_direct(&message("Me"), "Me") && !is_direct(&message("Bob"), "Me"));
     }
 
     #[test]

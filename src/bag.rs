@@ -326,6 +326,10 @@ impl Bag {
         }
     }
 
+    pub fn stacks(&self) -> Vec<Option<ItemStack>> {
+        self.slots.iter().map(|slot| slot.as_ref().map(|(stack, _)| stack.clone())).collect()
+    }
+
     fn look(&self, slot: usize) -> Option<&Look> {
         self.slots.get(slot)?.as_ref().map(|(_, look)| look)
     }

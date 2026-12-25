@@ -1,6 +1,9 @@
 //! The mod's own screen: map, quests, waypoints, party and settings.
 use crate::map::{self, Scene, Seen, Spot, Target, gold_if};
 use crate::paint::{GOLD, GREY, PANEL, Paint, WHITE, faded};
+use crate::bank::Bank;
+use crate::live::clock;
+use crate::raid::{KINDS, Raids, best_room};
 use crate::party::{Order, Party, names};
 use crate::settings::{self, Setting, on};
 use crate::waypoints::{self, Marker, Sort, Visibility, Waypoint};
@@ -24,13 +27,17 @@ pub enum Tab {
     Quests,
     Waypoints,
     Party,
+    Bank,
+    Raids,
     Settings,
 }
-const TABS: [(Tab, &str); 5] = [
+const TABS: [(Tab, &str); 7] = [
     (Tab::Map, "Map"),
     (Tab::Quests, "Quests"),
     (Tab::Waypoints, "Waypoints"),
     (Tab::Party, "Party"),
+    (Tab::Bank, "Bank"),
+    (Tab::Raids, "Raids"),
     (Tab::Settings, "Settings"),
 ];
 
@@ -82,9 +89,12 @@ pub struct Lists<'a> {
     pub own: &'a str,
     pub deleted: bool,
     pub notice: Option<&'a str>,
+    pub raids: &'a Raids,
+    pub now: u64,
 }
 
 pub struct Menu {
+    pub bank: Bank,
     pub tab: Tab,
     pub nearby: Vec<String>,
     pub queue: Vec<Action>,
@@ -198,6 +208,7 @@ impl Editor {
 impl Default for Menu {
     fn default() -> Self {
         Self {
+            bank: Bank::default(),
             tab: Tab::Map,
             nearby: Vec::new(),
             queue: Vec::new(),
@@ -298,6 +309,11 @@ impl Menu {
             Tab::Quests => self.draw_quests(scene, host, draw, body, mouse),
             Tab::Waypoints => self.draw_waypoints(scene, lists, host, draw, body, mouse),
             Tab::Party => self.draw_party(lists, host, draw, body, mouse),
+            Tab::Bank => {
+                self.max_scroll = self.bank.draw(host, draw, body, mouse, self.scroll);
+                self.scroll = self.scroll.min(self.max_scroll);
+            }
+            Tab::Raids => self.draw_raids(lists, draw, body),
             Tab::Settings => self.draw_settings(host, draw, body, mouse),
         }
         if self.hits.iter().any(|(rect, _)| inside(*rect, mouse)) {
@@ -624,6 +640,50 @@ impl Menu {
         });
     }
 
+    /// Bests and averages of each raid at the top, then the runs, newest first.
+    fn draw_raids(&mut self, lists: &Lists<'_>, draw: &mut dyn DrawContext, body: [f32; 4]) {
+        const LINE: f32 = 11.0;
+        let [x, y, width, height] = body;
+        let raids = lists.raids;
+        let mut top = y + 4.0;
+        if let Some(session) = raids.session(lists.now) {
+            draw.text(&format!("This session: {session}"), [x + 4.0, top], GOLD, true);
+            top += LINE + 4.0;
+        }
+        for (kind, wins) in KINDS.map(|kind| (kind, raids.past.iter().filter(|d| d.kind == kind && d.won).map(|d| d.time).collect::<Vec<_>>())) {
+            let text = if wins.is_empty() {
+                "no runs yet".to_owned()
+            } else {
+                let mean = wins.iter().sum::<u64>() / wins.len() as u64;
+                format!("{} runs, best {}, average {}", wins.len(), clock(raids.best(kind).unwrap_or(0) / 1000), clock(mean / 1000))
+            };
+            draw.text(kind.name(), [x + 4.0, top], WHITE, true);
+            draw.text(&text, [x + 150.0, top], GREY, true);
+            top += LINE;
+        }
+        top += 6.0;
+        let view = [x, top, width, y + height - top];
+        self.max_scroll = (raids.past.len() as f32 * LINE * 2.0 - view[3]).max(0.0);
+        self.scroll = self.scroll.min(self.max_scroll);
+        let _ = draw.push_clip(view);
+        let mut line = top - self.scroll;
+        for run in raids.past.iter().rev() {
+            if line > top - LINE * 2.0 && line < y + height {
+                let how = if run.won { "completed" } else { "failed" };
+                draw.text(&format!("{} {how} in {}", run.kind.short(), clock(run.time / 1000)), [x + 4.0, line], if run.won { WHITE } else { 0xFFFF_7070 }, true);
+                let mut left = x + 12.0;
+                for room in &run.rooms {
+                    let text = format!("{} {}", room.name, clock(room.time / 1000));
+                    let first = run.won && best_room(&raids.past, run.kind, &room.name) == Some(room.time);
+                    draw.text(&text, [left, line + LINE], if first { GOLD } else { GREY }, true);
+                    left += draw.text_width(&text) + 10.0;
+                }
+            }
+            line += LINE * 2.0;
+        }
+        let _ = draw.pop_clip();
+    }
+
     fn draw_party(&mut self, lists: &Lists<'_>, host: &dyn ClientHost, draw: &mut dyn DrawContext, body: [f32; 4], mouse: [f32; 2]) {
         const MOST: usize = 10;
         let [x, y, width, height] = body;
@@ -788,7 +848,8 @@ impl Menu {
             Tab::Waypoints => Some(&mut self.find),
             Tab::Party => Some(&mut self.invite),
             Tab::Map => self.editor.as_mut().map(|e| &mut e.form),
-            Tab::Settings => None,
+            Tab::Bank => self.bank.search.as_mut(),
+            Tab::Raids | Tab::Settings => None,
         }
     }
 

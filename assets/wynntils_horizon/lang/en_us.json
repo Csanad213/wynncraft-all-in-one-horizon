@@ -110,5 +110,16 @@
   "wynntils_horizon.setting.hide_level_ups": "Hide others' level-ups",
   "wynntils_horizon.setting.hide_party_adverts": "Hide party finder adverts",
   "wynntils_horizon.setting.aliases": "Short commands (/pf, /gu a)",
-  "wynntils_horizon.setting.price_words": "Write prices as 2stx 5le"
+  "wynntils_horizon.setting.price_words": "Write prices as 2stx 5le",
+  "wynntils_horizon.group.raids": "Raids and wars",
+  "wynntils_horizon.setting.raid_timer": "Raid and room timer",
+  "wynntils_horizon.setting.raid_session": "Raids an hour",
+  "wynntils_horizon.setting.raid_times": "Room times in chat",
+  "wynntils_horizon.setting.raid_alerts": "Large raid alerts",
+  "wynntils_horizon.setting.alert_sound": "Sound with alerts",
+  "wynntils_horizon.setting.wars": "War start timers",
+  "wynntils_horizon.setting.curse": "Curse timer",
+  "wynntils_horizon.setting.effect_warning": "Warn when an effect ends (seconds, 0 = off)",
+  "wynntils_horizon.setting.wear_warning": "Warn at low durability (%, 0 = off)",
+  "wynntils_horizon.setting.message_sound": "Sound for direct messages"
 }

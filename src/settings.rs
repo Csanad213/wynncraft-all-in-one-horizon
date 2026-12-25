@@ -18,7 +18,7 @@ pub const WATCH_RESET_KEY: &str = "stopwatch_reset";
 pub const SILENCE_KEY: &str = "silence";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
-pub const GROUPS: [(&str, &[Setting]); 10] = [
+pub const GROUPS: [(&str, &[Setting]); 11] = [
     (
         "hud",
         &[
@@ -47,8 +47,23 @@ pub const GROUPS: [(&str, &[Setting]); 10] = [
         ],
     ),
     (
+        "raids",
+        &[
+            Toggle { key: "raid_timer", default: true },
+            Toggle { key: "raid_session", default: false },
+            Toggle { key: "raid_times", default: true },
+            Toggle { key: "raid_alerts", default: true },
+            Toggle { key: "alert_sound", default: true },
+            Toggle { key: "wars", default: true },
+            Toggle { key: "curse", default: true },
+            Range { key: "effect_warning", min: 0.0, max: 60.0, step: 5.0, default: 10.0 },
+            Range { key: "wear_warning", min: 0.0, max: 50.0, step: 5.0, default: 10.0 },
+        ],
+    ),
+    (
         "chat",
         &[
+            Toggle { key: "message_sound", default: true },
             Toggle { key: "chat_places", default: true },
             Toggle { key: "mentions", default: true },
             Toggle { key: "mention_sound", default: true },

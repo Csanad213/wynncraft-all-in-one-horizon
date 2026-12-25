@@ -1,7 +1,7 @@
 //! The overlays fed by boss bars, labels and chat, and the timers.
 use crate::feeds::{self, Bombs, Gauge, Label, Mob, Tower};
 use crate::paint::{GOLD, GREY, WHITE, faded, outlined};
-use crate::rules::Stat;
+use crate::rules::{Effect, Stat};
 use crate::settings::{number, on};
 use crate::styled::coded;
 use mod_api::{ClientHost, DrawContext, GuiDraw};
@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 const MINUTE: u64 = 60_000;
 const NOTICE: u64 = 3000;
+const BIG: u64 = 2500;
 const LINE: f32 = 10.0;
 
 #[derive(Default)]
@@ -25,6 +26,13 @@ pub struct Live {
     counted: BTreeMap<i32, u64>,
     notices: VecDeque<(String, u64)>,
     dead: bool,
+    wars: Vec<(u32, String)>,
+    curse: Option<(f32, u64)>,
+    /// A large word, until when it stays.
+    pub big: Option<(String, u64)>,
+    /// Effects already warned about.
+    warned: Vec<String>,
+    worn_out: Option<u32>,
 }
 
 /// A stopwatch of the player's own.
@@ -73,6 +81,12 @@ impl Live {
     }
 
     pub fn label(&mut self, entity: i32, text: &str, own: &str, now: u64) {
+        if let Some(seconds) = feeds::curse(text) {
+            // Several mobs may be cursed: the one with the most time left counts.
+            if self.curse.is_none_or(|(left, seen)| seconds >= left - now.saturating_sub(seen) as f32 / 1000.0) {
+                self.curse = Some((seconds, now));
+            }
+        }
         match feeds::label(text, own) {
             Some(Label::Totem { name, seconds }) => {
                 self.totems.insert(entity, (name, seconds, now));
@@ -81,6 +95,30 @@ impl Live {
             Some(Label::Kill { xp }) if self.counted.insert(entity, now).is_none() => self.kills.push_back((now, xp)),
             _ => {}
         }
+    }
+
+    pub fn shout(&mut self, word: &str, now: u64) {
+        self.big = Some((word.to_owned(), now + BIG));
+    }
+
+    pub fn wars(&mut self, lines: &[String]) {
+        self.wars = lines.iter().filter_map(|line| feeds::war(line)).collect();
+    }
+
+    /// Names an effect once when it has few seconds left.
+    pub fn ending(&mut self, effects: &[Effect], limit: u32) -> Option<String> {
+        self.warned.retain(|name| effects.iter().any(|e| e.name == *name && e.seconds <= limit));
+        let effect = effects.iter().find(|e| e.seconds <= limit && !self.warned.contains(&e.name))?;
+        self.warned.push(effect.name.clone());
+        Some(format!("{} ends in {} s", effect.name, effect.seconds))
+    }
+
+    /// True once each time the held item falls to the limit, and again when it breaks.
+    pub fn wearing(&mut self, left: Option<(u32, u32)>, limit: f32) -> Option<bool> {
+        let (now, most) = left?;
+        let level = if now == 0 { 2 } else { u32::from(now as f32 <= most as f32 * limit) };
+        let before = self.worn_out.replace(level);
+        (level > before.unwrap_or(0)).then_some(level == 2)
     }
 
     /// Reads the boss bars and tab list. True when the player has just died.
@@ -139,6 +177,17 @@ impl Live {
             let xp: u64 = self.kills.iter().map(|(_, xp)| xp).sum();
             line(draw, &format!("{} kills, {} XP a minute", self.kills.len(), feeds::short(xp as f64)), 0xFF90_E0FF);
         }
+        if on(host, "wars") {
+            for (seconds, place) in &self.wars {
+                line(draw, &format!("{} {place}", clock(u64::from(*seconds))), if *seconds < 60 { 0xFFFF_7070 } else { WHITE });
+            }
+        }
+        if let Some((seconds, seen)) = self.curse.filter(|_| on(host, "curse")) {
+            let left = seconds - now.saturating_sub(seen) as f32 / 1000.0;
+            if left > 0.0 {
+                line(draw, &format!("Curse {left:.1}s"), if left < 2.0 { 0xFFFF_7070 } else { 0xFF80_FF80 });
+            }
+        }
         if let Some(time) = self.watch.shown(now) {
             line(draw, &format!("{}.{}", clock(time / 1000), time / 100 % 10), GOLD);
         }
@@ -152,11 +201,14 @@ impl Live {
     }
 
     /// Class bars, the mob or tower under attack and notices, stacked up from the hotbar.
-    pub fn draw_middle(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext) {
+    pub fn draw_middle(&self, host: &dyn ClientHost, draw: &mut dyn DrawContext, now: u64) {
         const WIDTH: f32 = 90.0;
         const STEP: f32 = 13.0;
         let [width, height] = draw.size();
         let mut y = height - 78.0;
+        if let Some((word, _)) = self.big.as_ref().filter(|(_, until)| *until > now) {
+            outlined(draw, word, [width / 2.0, height * 0.3], 2.5, 0xFF_D35C, 1.0);
+        }
         if on(host, "ability_bars") {
             for (gauge, progress) in &self.gauges {
                 let x = ((width - WIDTH) / 2.0).round();
@@ -218,6 +270,16 @@ mod tests {
         watch.toggle(10_000);
         assert_eq!(watch.shown(10_500), Some(2500));
         assert_eq!((clock(65), clock(3661)), ("1:05".into(), "1:01:01".into()));
+    }
+
+    #[test]
+    fn warnings_come_once() {
+        let mut live = Live::default();
+        let low = [Effect { name: "Agility".into(), seconds: 8 }];
+        assert!(live.ending(&low, 10).is_some() && live.ending(&low, 10).is_none());
+        live.ending(&[], 10);
+        assert!(live.ending(&low, 10).is_some());
+        assert_eq!([50, 9, 8, 0, 0, 100, 9].map(|now| live.wearing(Some((now, 100)), 0.1)), [None, Some(false), None, Some(true), None, None, Some(false)]);
     }
 
     #[test]

@@ -1,6 +1,6 @@
 # Wynntils for Horizon (unofficial)
 
-[Wynntils](https://github.com/Wynntils/Wynntils) features for [Wynncraft](https://wynncraft.com) as a mod for Horizon, the Minecraft client written in Rust. Not made or supported by the Wynntils team.
+[Wynntils](https://github.com/Wynntils/Wynntils) features for [Wynncraft](https://wynncraft.com) as a mod for Horizon, the Minecraft client written in Rust. It also has a growing part of [WynnExtras](https://github.com/JulianH06/WynnExtras). Not made or supported by either team.
 
 ## Features
 
@@ -17,6 +17,7 @@
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
+- From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.
 
@@ -52,4 +53,4 @@ Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-mods` folder o
 
 ## Licence
 
-LGPL-3.0-only, see [LICENSE-LGPL-3.0](LICENSE-LGPL-3.0) and [LICENSE-GPL-3.0](LICENSE-GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils (LGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).
+GPL-3.0-only since 0.8.0, see [LICENSE-GPL-3.0](LICENSE-GPL-3.0); the raid and bank features are ported from WynnExtras (GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils ([LGPL-3.0](LICENSE-LGPL-3.0)); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).

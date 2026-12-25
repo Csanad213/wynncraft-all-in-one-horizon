@@ -393,6 +393,24 @@ impl Nbt<'_> {
     }
 }
 
+/// `05:23 Detlas`, a war the sidebar announces with `- ` in front.
+pub fn war(line: &str) -> Option<(u32, String)> {
+    let (time, place) = line.strip_prefix("- ")?.split_once(' ')?;
+    let (minutes, seconds) = time.split_once(':')?;
+    let place = place.trim();
+    let both = [minutes, seconds].map(|part| part.len() == 2 && part.bytes().all(|b| b.is_ascii_digit()));
+    (both == [true; 2] && !place.is_empty()).then(|| Some((minutes.parse::<u32>().ok()? * 60 + seconds.parse::<u32>().ok()?, place.to_owned())))?
+}
+
+/// The seconds a curse on a mob has left, out of the mob's label.
+pub fn curse(label: &str) -> Option<f32> {
+    let bare = bare(label);
+    let (_, rest) = bare.split_once('❉')?;
+    let rest = rest.trim_start();
+    let number: String = rest.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+    rest[number.len()..].trim_start().starts_with('s').then(|| number.parse().ok())?
+}
+
 /// Turns `2stx 5le 3eb 10` into emeralds. None for a plain number, for words, and for
 /// anything with a part it doesn't know.
 pub fn price(text: &str) -> Option<u64> {
@@ -484,6 +502,14 @@ mod tests {
         for end in 0..body.len() - 2 {
             label_text(&body[..end]);
         }
+    }
+
+    #[test]
+    fn wars_and_curses_are_read() {
+        assert_eq!(war("- 05:23 Detlas Suburbs"), Some((323, "Detlas Suburbs".into())));
+        assert_eq!(war("- Craft Items: 0/5"), None);
+        assert_eq!(curse("§c❉ §74.5s §b✤ 2"), Some(4.5));
+        assert_eq!(curse("§c❉ §7none"), None);
     }
 
     #[test]

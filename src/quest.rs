@@ -93,6 +93,14 @@ impl Board {
         Some(())
     }
 
+    /// The sidebar's lines from the top, without colours and padding.
+    pub fn lines(&self) -> Vec<String> {
+        let Some(shown) = self.objectives.get(&self.shown) else { return Vec::new() };
+        let mut lines: Vec<(&String, &i32)> = shown.iter().collect();
+        lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
+        lines.into_iter().map(|(line, _)| plain(line)).collect()
+    }
+
     pub fn tracked(&self) -> Option<Tracked> {
         let mut lines: Vec<(&String, &i32)> = self.objectives.get(&self.shown)?.iter().collect();
         lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
