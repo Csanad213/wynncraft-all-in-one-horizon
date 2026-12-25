@@ -1,4 +1,4 @@
-# All-in-One Wynncraft Mod for Horizon (unofficial)
+# Wynncraft All in One (unofficial)
 
 One mod for [Wynncraft](https://wynncraft.com) on Horizon, the Minecraft client written in Rust, in place of a folder full of them. It brings the features of these mods together:
 
@@ -13,7 +13,6 @@ One mod for [Wynncraft](https://wynncraft.com) on Horizon, the Minecraft client 
 | WynnHandScale | Size and place of the weapon in your hand | same idea, written anew |
 | Wynnventory | Prices you last saw in the trade market, loot pools | same idea, written anew |
 | Weather Changer, ItemPhysic Lite | The time and weather you see, dropped items lying flat | same idea, written anew |
-| InvMove | Walking while a menu is open | same idea, written anew |
 
 "Written anew" means that none of that mod's code or pictures are in here. Not every feature of each mod is included; [PORT.md](PORT.md) says what was left out and why. **This mod is not made or supported by any of these teams**, so please bring its bugs here and not to them.
 
@@ -30,7 +29,7 @@ The Assassin's four spells, in a test world
 
 ## Install
 
-You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `ee172b7` (24 December 2026). It also builds on `0342a42` (25 December); later ones may need a new version of the mod.
+You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `0342a42` (25 December 2026) and carries over to later ones as long as the parts of Horizon it uses stay the same.
 
 The quick way:
 
@@ -41,16 +40,18 @@ The quick way:
 
 By hand:
 
-1. Download `wynntils_horizon.hmod` from the [latest release](https://github.com/Csanad213/wynncraft-all-in-one-horizon/releases/latest).
+1. Download `wynncraft_all_in_one.hmod` from the [latest release](https://github.com/Csanad213/wynncraft-all-in-one-horizon/releases/latest).
 2. Make an instance: `horizon-launcher instance create Wynncraft`
 3. Find its folder: `horizon-launcher instance list`
-4. Make a folder `horizon-native-mods` in it and put the file there. In a text file `horizon-mods.txt` beside that folder, add the line `mod.wynntils_horizon:true`.
+4. Make a folder `horizon-native-mods` in it and put the file there. In a text file `horizon-mods.txt` beside that folder, add the line `mod.wynncraft_all_in_one:true`.
 5. Build it: `horizon-launcher native-build --instance Wynncraft --trust-native-code`. The first time takes about ten minutes.
 6. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
 
 `--trust-native-code` lets the mod run without a sandbox, so read the source first if you like: it is in this repository and in the `.hmod` itself, which is a zip file. To update, run `horizon-launcher mods update-github` or replace the file, and build again.
 
-Walking in menus is on by default and may trip a server's cheat checks. Turn it off under Settings, Overlays, if you don't want that risk.
+## On servers
+
+Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, holding back healing potions at high health, and the click guard in guild raids.
 
 ## Features
 
@@ -67,7 +68,7 @@ Walking in menus is on by default and may trip a server's cheat checks. Turn it 
 - Chests opened between two mythics
 - Six keys for commands of your own
 - Trackers: summons, shaman mask, damage nearby, lootrun missions, rerolls and results, wars in the last 7 days
-- Healing potions are held back while your health is high
+- Healing potions are held back while your health is high (off by default)
 - Item rolls: percentages, ranges, reroll chances, the item's average; decimals and colours to choose; what unidentified items can be
 - Stats in Wynntils', Wynncraft's or the old order, in groups; what each stat counts by Wynnpool's weights
 - What to do next for the tracked activity at the top right, in place of its part of the sidebar
@@ -75,12 +76,11 @@ Walking in menus is on by default and may trip a server's cheat checks. Turn it 
 - Compare items side by side
 - Item guide and shopping list with Wynncraft's own item pictures
 - Your weapon and body move with attacks, walking and standing, each weapon type in its own way, and with each of the 20 class spells, cast by key or by hand
-- Walk, jump and sprint while your inventory, a chest or the pause menu is open. Some servers' cheat checks object to this; Wynncraft's rules don't name it as far as we found, so it is at your own risk (Settings, Overlays)
 - Wynncraft's floating activity icons give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
 - Voices of Wynn, heard from where the speaker stands (from voicesofwynn.com, can be switched off)
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
-- One-press spell keys, one spell per press
+- One-press spell keys, one spell per press (off by default)
 - Scenery far away: smoke over Mount Wynn, mist over the woods, glow over the Roots of Corruption, the void under the Sky Islands
 - Weapon size and place in your hand, the time and weather you see, dropped items lying flat, hidden armour (off by default)
 - A search box for the settings
@@ -136,15 +136,15 @@ The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.c
 
 ## Build
 
-Needs `cargo-horizon-mod` and Horizon build `ee172b7`.
+Needs `cargo-horizon-mod` and Horizon build `0342a42`.
 
 ```sh
 cargo test
 cargo horizon-mod build
 ```
 
-Copy `target/horizon-mod/wynntils_horizon.hmod` into the `horizon-native-mods` folder of your Horizon instance, then build the instance's mods in the launcher, or with `horizon-launcher native-build --instance <name>`.
+Copy `target/horizon-mod/wynncraft_all_in_one.hmod` into the `horizon-native-mods` folder of your Horizon instance, then build the instance's mods in the launcher, or with `horizon-launcher native-build --instance <name>`.
 
 ## Licence
 
-GPL-3.0-only since 0.8.0, see [LICENSE-GPL-3.0](LICENSE-GPL-3.0); the raid and bank features are ported from WynnExtras (GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils ([LGPL-3.0](LICENSE-LGPL-3.0)); the voices part (`src/voice.rs`, `src/table_voices.rs`) is [AGPL-3.0](LICENSE-AGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynntils_horizon/notice.txt).
+The mod as a whole is GPL-3.0-only since 0.8.0, see [LICENSE-GPL-3.0](LICENSE-GPL-3.0); the raid and bank features are ported from WynnExtras (GPL-3.0). The map, waypoints, party menu, inventory and tooltip features are ported from Wynntils ([LGPL-3.0](LICENSE-LGPL-3.0)); the voices part (`src/voice.rs`, `src/table_voices.rs`) is [AGPL-3.0](LICENSE-AGPL-3.0); map data comes from [Static-Storage](https://github.com/Wynntils/Static-Storage) ([MIT](LICENSE-Static-Storage-MIT)). Details are in [notice.txt](assets/wynncraft_all_in_one/notice.txt).

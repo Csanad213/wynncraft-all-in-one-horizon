@@ -1,4 +1,4 @@
-r##"1		-1522	-2752	Corkus Island
+pub const DATA: &str = r##"1		-1522	-2752	Corkus Island
 1		-1518	-1303	The Province of Fruma
 1		-110	-5049	The Province of Gavel
 1		103	-1726	The Province of Wynn
@@ -135,4 +135,4 @@ r##"1		-1522	-2752	Corkus Island
 3	95	1266	-4697	Sky Islands
 3	95	13823	-3406	Outer Void
 3	95	14053	-4200	Void Village
-"##
+"##;

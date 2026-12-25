@@ -27,5 +27,5 @@ for item in items:
     rows[(clean(item["displayName"]), item["subType"] if item["type"] != "ingredient" else "ingredient")] = shown
 out = pathlib.Path(__file__).resolve().parent.parent / "src" / "table_sprites.rs"
 lines = sorted((f"{name}\t{kind}\t{shown}" for (name, kind), shown in rows.items()), key=str.encode)
-out.write_text('r##"' + "\n".join(lines) + '\n"##\n')
+out.write_text('pub const DATA: &str = r##"' + "\n".join(lines) + '\n"##;\n')
 print(len(rows), "rows,", out.stat().st_size, "bytes")

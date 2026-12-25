@@ -9,7 +9,7 @@ type Shown = (&'static str, &'static str);
 fn shown(name: &str, kind: &str) -> Option<Shown> {
     static TABLE: OnceLock<HashMap<(&str, &str), Shown>> = OnceLock::new();
     let table = TABLE.get_or_init(|| {
-        include!("table_sprites.rs")
+        crate::table_sprites::DATA
             .lines()
             .filter_map(|line| {
                 let mut parts = line.split('\t');

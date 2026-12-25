@@ -1,4 +1,4 @@
-r##"A16-L31 Handheld Mortar	relik	fabled	96	45,45,0,45,0	0	0,0,0,0,0	0:0,525:575,495:610,0:0,480:530,0:0	0	3	Totemic Fuse	Exploding %:12:52,Main Attack Damage %:9:39,1st Spell Cost:-5:-22,Intelligence:-30:-30,Walk Speed %:-26:-14
+pub const DATA: &str = r##"A16-L31 Handheld Mortar	relik	fabled	96	45,45,0,45,0	0	0,0,0,0,0	0:0,525:575,495:610,0:0,480:530,0:0	0	3	Totemic Fuse	Exploding %:12:52,Main Attack Damage %:9:39,1st Spell Cost:-5:-22,Intelligence:-30:-30,Walk Speed %:-26:-14
 Abandoned Tunic	chestplate	unique	6	0,0,0,0,0	22	0,0,0,0,0			1		Loot Bonus %:2:7,Max Mana:5:20,Spell Damage %:2:8
 Abdomen	chestplate	rare	20	0,0,0,0,0	100	0,0,0,0,0			1		Agility:4:4,Walk Speed %:7:7
 Aberrant Clock	bracelet	rare	25	0,0,0,0,8	0	0,0,0,-4,8			0		Combat Experience %:2:8,Agility:4:4,Sprint %:8:36,Sprint Regen %:7:31
@@ -5591,4 +5591,4 @@ Zombie Eye Pendant	necklace	rare	27	8,0,0,0,0	40	0,0,0,0,0			0		Main Attack Dama
 Zombie Helm	helmet	unique	18	0,0,0,0,0	75	4,0,0,0,-4			1		Combat Experience %:3:12,Earth Damage %:4:16,Health:5:20,Strength:3:3,Walk Speed %:-9:-5
 Zombified Branch	wand	unique	51	0,0,0,0,0	0	0,0,0,0,0	142:163,0:0,0:0,0:0,0:0,0:0	1	1		Life Steal:21:91,Mana Steal:2:10,Walk Speed %:-16:-8,Weaken Enemy %:1:5
 Zombified Pants	leggings	unique	30	15,0,0,0,0	182	6,0,0,0,-3			1		Combat Experience %:3:12,Earth Damage %:3:12,Loot Bonus %:3:12,Earth Damage:8:33,Walk Speed %:-9:-5
-"##
+"##;

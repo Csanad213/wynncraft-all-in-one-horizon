@@ -18,13 +18,13 @@ macro_rules! table {
         }
     };
 }
-table!(icons, Icon, include!("table_icons.rs"), icon_row);
-table!(tiles, Tile, include!("table_tiles.rs"), tile_row);
-table!(markers, Marker, include!("table_markers.rs"), marker_row);
-table!(places, Place, include!("table_places.rs"), place_row);
-table!(resources, Resource, include!("table_nodes.rs"), resource_row);
-table!(ships, Ship, include!("table_ships.rs"), ship_row);
-table!(territories, Territory, include!("table_territories.rs"), territory_row);
+table!(icons, Icon, crate::table_icons::DATA, icon_row);
+table!(tiles, Tile, crate::table_tiles::DATA, tile_row);
+table!(markers, Marker, crate::table_markers::DATA, marker_row);
+table!(places, Place, crate::table_places::DATA, place_row);
+table!(resources, Resource, crate::table_nodes::DATA, resource_row);
+table!(ships, Ship, crate::table_ships::DATA, ship_row);
+table!(territories, Territory, crate::table_territories::DATA, territory_row);
 
 /// A picture in the icon sheet.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -374,17 +374,17 @@ mod tests {
 
     #[test]
     fn every_line_of_every_table_reads() {
-        assert_eq!(icons().len(), include!("table_icons.rs").lines().count());
-        assert_eq!(tiles().len(), include!("table_tiles.rs").lines().count());
-        assert_eq!(markers().len(), include!("table_markers.rs").lines().count());
-        assert_eq!(places().len(), include!("table_places.rs").lines().count());
-        assert_eq!(resources().len(), include!("table_nodes.rs").lines().count());
-        assert_eq!(territories().len(), include!("table_territories.rs").lines().count());
+        assert_eq!(icons().len(), crate::table_icons::DATA.lines().count());
+        assert_eq!(tiles().len(), crate::table_tiles::DATA.lines().count());
+        assert_eq!(markers().len(), crate::table_markers::DATA.lines().count());
+        assert_eq!(places().len(), crate::table_places::DATA.lines().count());
+        assert_eq!(resources().len(), crate::table_nodes::DATA.lines().count());
+        assert_eq!(territories().len(), crate::table_territories::DATA.lines().count());
     }
 
     #[test]
     fn markers_name_real_icons_and_links_real_territories() {
-        for line in include!("table_markers.rs").lines() {
+        for line in crate::table_markers::DATA.lines() {
             let name = line.split('\t').nth(1).unwrap();
             assert!(icons().iter().any(|i| i.name == name), "{name}");
         }

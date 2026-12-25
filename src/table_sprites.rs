@@ -1,4 +1,4 @@
-r##"7-Yottabyte Storage Component	ingredient	p	1866
+pub const DATA: &str = r##"7-Yottabyte Storage Component	ingredient	p	1866
 A16-L31 Handheld Mortar	relik	p	3868
 Abandoned Tunic	chestplate	c	11
 Abdomen	chestplate	c	11
@@ -6426,4 +6426,4 @@ Zombie Eye Pendant	necklace	p	2967
 Zombie Helm	helmet	h	11
 Zombified Branch	wand	p	4493
 Zombified Pants	leggings	l	7
-"##
+"##;

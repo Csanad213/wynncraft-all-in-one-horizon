@@ -54,7 +54,7 @@ def main(source, out):
         stem, number = re.fullmatch(r"(.*?)(-\d+)?", file).groups()
         stems[stem] += [f"{(number or '')[1:]}~{d}" for d in list_]
     text = "\n".join(f"{stem}\t{' '.join(sorted(set(list_)))}" for stem, list_ in sorted(stems.items()))
-    open(out, "w").write(f'r##"{text}\n"##\n')
+    open(out, "w").write(f'pub const DATA: &str = r##"{text}\n"##;\n')
     print(len(files), "lines,", sum(map(bool, files.values())), "voiced,", sum(map(len, begins.values())), "known early")
 
 

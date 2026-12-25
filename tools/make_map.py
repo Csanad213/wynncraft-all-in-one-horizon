@@ -19,7 +19,7 @@ cache = pathlib.Path(sys.argv[1])
 cache.mkdir(parents=True, exist_ok=True)
 root = pathlib.Path(__file__).resolve().parent.parent
 src = root / "src"
-textures = root / "assets/wynntils_horizon/textures"
+textures = root / "assets/wynncraft_all_in_one/textures"
 
 POINTERS = {"arrow": (10, 8, 0), "cursor": (8, 7, 8), "narrow": (8, 8, 15), "round": (8, 8, 23),
             "straight": (6, 8, 31), "triangle": (8, 6, 39)}
@@ -58,7 +58,7 @@ def ascii_name(text):
 def write(name, rows):
     text = "".join("\t".join(map(str, r)) + "\n" for r in rows)
     # A native package carries only .rs files, so tables are Rust text.
-    (src / f"table_{name}.rs").write_text(f'r##"{text}"##\n')
+    (src / f"table_{name}.rs").write_text(f'pub const DATA: &str = r##"{text}"##;\n')
     print(name, len(rows))
 
 

@@ -1,6 +1,6 @@
 [package]
-name = "mod-wynntils_horizon"
-version = "0.18.0"
+name = "mod-wynncraft_all_in_one"
+version = "0.19.0"
 edition = "2024"
 
 [dependencies]
@@ -13,7 +13,7 @@ lewton = "=0.10.2"
 
 # The SDK build this mod is made for: `cargo horizon-mod update` moves it.
 [package.metadata.horizon]
-sdk = "ee172b7b26ebc080a62d0914363e5e3c4de68c84"
+sdk = "0342a42bd8279d6d5ba4b06ef6f3271b797f5667"
 
 [dev-dependencies]
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api", features = ["testing"] }

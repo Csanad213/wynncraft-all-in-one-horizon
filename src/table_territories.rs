@@ -1,4 +1,4 @@
-r##"-577	-1395	-478	-1335	crop	Abandoned Farm	Pigmen Ravines|Time Valley
+pub const DATA: &str = r##"-577	-1395	-478	-1335	crop	Abandoned Farm	Pigmen Ravines|Time Valley
 -180	-980	-140	-860	wood	Abandoned Lumberyard	Frozen Homestead|Frosty Spikes
 670	-1225	870	-1130	ore	Abandoned Mines	Mining Base Camp|Mine Base Plains
 655	-1430	880	-1330	crop	Abandoned Mines Entrance	Black Road|Mining Base Camp|Mine Base Plains|Abandoned Pass|Ternaves
@@ -435,4 +435,4 @@ r##"-577	-1395	-478	-1335	crop	Abandoned Farm	Pigmen Ravines|Time Valley
 1253	-4700	1355	-4595	wood	Wybel Island	Ahmsord Outskirts|Central Islands|Sky Falls
 -1812	-1750	-1635	-1500	fish	Xima Valley	Fort Torann
 -727	-2846	-440	-2629	fish	Zhight Island	Bear Zoo|Pirate Town|Legendary Island
-"##
+"##;

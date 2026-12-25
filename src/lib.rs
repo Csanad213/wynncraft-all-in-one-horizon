@@ -26,13 +26,27 @@ mod rings;
 mod rules;
 mod scenery;
 mod settings;
-mod run;
 mod signs;
 mod spells;
 mod sprites;
 mod styled;
 mod talk;
 mod tetris;
+mod table_crafts;
+mod table_destinations;
+mod table_gear;
+mod table_icons;
+mod table_ingredients;
+mod table_items;
+mod table_markers;
+mod table_mist;
+mod table_nodes;
+mod table_places;
+mod table_ships;
+mod table_sprites;
+mod table_territories;
+mod table_tiles;
+mod table_voices;
 mod tools;
 mod tooltip;
 mod trackers;
@@ -50,7 +64,7 @@ use menu::{Action, Lists, Menu, Tab};
 use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, MovementInputEvent, RenderHandEvent, SoundRef, SoundSource, SoundAttenuation, EntityRef, RenderLevelStage, RenderLevelStageEvent,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, RenderHandEvent, SoundRef, SoundSource, SoundAttenuation, EntityRef, RenderLevelStage, RenderLevelStageEvent,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -66,8 +80,8 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use tooltip::Sheet;
 use waypoints::{Marker, Visibility, Waypoint};
 
-const MOD_ID: &str = "wynntils_horizon";
-const HUD: &str = "wynntils_horizon:hud";
+const MOD_ID: &str = "wynncraft_all_in_one";
+const HUD: &str = "wynncraft_all_in_one:hud";
 const HOTBAR: &str = "minecraft:hotbar";
 const SPELLS: [&str; 4] = ["spell_1", "spell_2", "spell_3", "spell_4"];
 /// How long a message counts as said again.
@@ -106,9 +120,6 @@ struct State {
     caster: Caster,
     casting: bool,
     moves: pose::Moves,
-    /// Whether the open screen lets the player walk, and when it was last drawn.
-    walks: (bool, u64),
-    run: run::Run,
     /// The player's entity as models name it.
     own_id: Option<u32>,
     now: u64,
@@ -1070,7 +1081,7 @@ impl Hooks for Wynntils {
             state.voice.waiting = None;
             if let Some(mut sound) = voice::decoded(event.outcome) {
                 hush(host, &mut state);
-                let mut how = SoundPlay::ui("wynntils_horizon:voice").with_volume(number(host, "voice_volume") as f32 / 100.0);
+                let mut how = SoundPlay::ui("wynncraft_all_in_one:voice").with_volume(number(host, "voice_volume") as f32 / 100.0);
                 how.source = SoundSource::Voice;
                 state.speaker.1 = if on(host, "voice_from_npc") { speaker_place(host, &state) } else { None };
                 if let (Some(place), Some(ear)) = (state.speaker.1, ears(host)) {
@@ -1452,33 +1463,7 @@ impl Hooks for Wynntils {
         Some(input)
     }
 
-    /// Walks, jumps and sprints on while a menu is open.
-    fn movement_input(&self, host: &dyn ClientHost, event: &mut MovementInputEvent) {
-        /// A menu that wasn't drawn for this long is closed.
-        const STALE: u64 = 250;
-        let mut state = self.state();
-        let (walks, drawn) = state.walks;
-        let open = walks && !host.playing() && host.millis() <= drawn + STALE;
-        if open && on(host, "menu_walk") && (state.on_wynncraft || testing(host)) {
-            let held = |key: &str| matches!(host.mapping_physical_down(key), Ok(Some(true)));
-            event.forward_key = held("key.forward");
-            event.backward_key = held("key.back");
-            event.left_key = held("key.left");
-            event.right_key = held("key.right");
-            event.jump = held("key.jump");
-            event.sprint |= held("key.sprint");
-        }
-        let running = host.local_player().and_then(|p| p.entity().is_sprinting(host)).unwrap_or_default();
-        event.sprint = state.run.tick(event.forward_key || event.forward > 0.0, event.sprint, running);
-    }
-
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
-        {
-            let mut state = self.state();
-            // Letters typed into a box must not move the player.
-            let boxes = event.screen.menu == Some("minecraft:anvil") || state.panel.typing() || state.bag.typing();
-            state.walks = (matches!(event.screen.id, "inventory" | "paused") && !boxes, host.millis());
-        }
         if let Some(mut state) = self.on_items(host) {
             state.bag.draw_screen(host, event.draw, event.screen);
             let tick = state.ticks;

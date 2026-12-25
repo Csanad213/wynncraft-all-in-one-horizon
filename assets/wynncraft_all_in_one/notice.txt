@@ -1,4 +1,4 @@
-All-in-One Wynncraft Mod for Horizon (unofficial) - notices
+Wynncraft All in One (unofficial) - notices
 
 Not made or supported by the Wynntils, WynnExtras, Voices of Wynn or WynnVista teams. Licensed under the GPL-3.0-only.
 
@@ -6,7 +6,8 @@ Wynntils, Copyright (c) Wynntils and contributors, LGPL-3.0
 https://github.com/Wynntils/Wynntils (commit 97106f9e4fb45785cbb4884a4b3d903540cef072)
 Used here, changed 2026-12-25: the behaviour of the map, minimap, waypoint, marker, party,
 inventory and tooltip code, rewritten in Rust; the icons, pointers and map borders in textures/, packed into
-sheets; the lock, star, emerald box and gear pictures in textures/, renamed.
+sheets; the lock, star and some gear pictures in textures/, renamed. The emerald
+box and the helmet, chestplate, leggings, boots, book and powder pictures are drawn for this mod.
 Licence text: https://www.gnu.org/licenses/lgpl-3.0.txt
 
 WynnExtras, Copyright (c) JulianH06 and contributors, GPL-3.0-only

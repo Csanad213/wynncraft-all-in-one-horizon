@@ -23,7 +23,7 @@ const WOODS_CELL: f64 = 48.0;
 const WOODS_TOP: f64 = 150.0;
 const WOODS_SEEN: f64 = 1400.0;
 /// How thick the mist lies over the Mistwoods, 0 to 9, in cells of 48 blocks from the north-west.
-const WOODS_MIST: [&str; 12] = include!("table_mist.rs");
+const WOODS_MIST: [&str; 12] = crate::table_mist::DATA;
 
 /// The empty space under the Sky Islands: its corners along the ground.
 const VOID: [[f64; 2]; 2] = [[560.0, -5056.0], [1808.0, -4192.0]];

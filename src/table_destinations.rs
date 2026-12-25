@@ -1,4 +1,4 @@
-r##"Aelumia Citadel	AC
+pub const DATA: &str = r##"Aelumia Citadel	AC
 Ahmsord	Ahm
 Aldorei Town	AT
 Aldwell	Ald
@@ -48,4 +48,4 @@ Timasca	Tim
 Troms	Trm
 Volcanic Isles	VI
 Zhight Island	ZI
-"##
+"##;

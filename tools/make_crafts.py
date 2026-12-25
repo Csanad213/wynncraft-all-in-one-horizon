@@ -37,5 +37,5 @@ for recipe in load(2, RECIPES):
     rows.add("\t".join(["R", recipe["type"], recipe["skill"], str(level["minimum"]), str(level["maximum"]),
         span(recipe, "durability", 1000), span(recipe, "healthOrDamage"), span(recipe, "duration"), span(recipe, "basicDuration")]))
 out = pathlib.Path(__file__).resolve().parent.parent / "src" / "table_crafts.rs"
-out.write_text('r##"' + "\n".join(sorted(rows)) + '\n"##\n')
+out.write_text('pub const DATA: &str = r##"' + "\n".join(sorted(rows)) + '\n"##;\n')
 print(len(rows), "rows,", out.stat().st_size, "bytes")

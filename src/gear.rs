@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 /// `name kind tier level needs health defences hits speed slots majors stats`; made by
 /// tools/make_gear.py.
-static TABLE: &str = include!("table_gear.rs");
+static TABLE: &str = crate::table_gear::DATA;
 pub const SKILLS: [&str; 5] = ["Strength", "Dexterity", "Intelligence", "Defence", "Agility"];
 pub const ELEMENTS: [&str; 5] = ["Earth", "Thunder", "Water", "Fire", "Air"];
 const SPEEDS: [(&str, f64); 7] =

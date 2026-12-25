@@ -1,4 +1,4 @@
-r##"cave	cave	-2265	32	-3588	65	Gargoyle Fortress
+pub const DATA: &str = r##"cave	cave	-2265	32	-3588	65	Gargoyle Fortress
 cave	cave	-2212	31	-1381	105	Siltswimmer Den
 cave	cave	-2203	94	-4929	46	Sol Hive
 cave	cave	-2187	36	-751	111	Weapons Factory
@@ -1550,4 +1550,4 @@ travel	seaskipper	770	36	-3858	0	Seaskipper
 travel	seaskipper	857	36	-2824	0	Seaskipper
 travel	seaskipper	1081	36	-2535	0	Seaskipper
 travel	seaskipper	1261	36	-4087	0	Seaskipper
-"##
+"##;

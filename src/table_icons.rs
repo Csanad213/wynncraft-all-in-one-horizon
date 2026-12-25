@@ -1,4 +1,4 @@
-r##"flag	0	0	16	16
+pub const DATA: &str = r##"flag	0	0	16	16
 diamond	17	0	18	15
 fireball	36	0	14	14
 sign	51	0	17	18
@@ -65,4 +65,4 @@ pointer_narrow	96	86	8	8
 pointer_round	105	86	8	8
 pointer_straight	114	86	6	8
 pointer_triangle	121	86	8	6
-"##
+"##;

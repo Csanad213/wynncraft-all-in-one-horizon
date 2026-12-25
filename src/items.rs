@@ -3,9 +3,9 @@ use std::sync::OnceLock;
 
 /// `name<TAB>kind<TAB>tier<TAB>level<TAB>box|<TAB>label:r|p:worst:best:base,...`, sorted by name;
 /// made by tools/make_items.py. `box` marks what an unidentified item can be.
-static TABLE: &str = include!("table_items.rs");
+static TABLE: &str = crate::table_items::DATA;
 /// `name<TAB>stars<TAB>level`, sorted by name.
-static INGREDIENTS: &str = include!("table_ingredients.rs");
+static INGREDIENTS: &str = crate::table_ingredients::DATA;
 
 /// The roll dial: this glyph is its frame, and the next one its hand, U+E000 (lowest above
 /// zero) to U+E023 (best). A dial with no hand is the worst roll.

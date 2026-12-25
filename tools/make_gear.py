@@ -37,5 +37,5 @@ for item in items:
         ",".join(item.get("majorIds") or {}) if isinstance(item.get("majorIds"), (dict, list)) else "",
         ",".join(stats)]))
 out = pathlib.Path(__file__).resolve().parent.parent / "src" / "table_gear.rs"
-out.write_text('r##"' + "\n".join(sorted(rows, key=lambda r: (r.split("\t")[0].encode(), r))) + '\n"##\n')
+out.write_text('pub const DATA: &str = r##"' + "\n".join(sorted(rows, key=lambda r: (r.split("\t")[0].encode(), r))) + '\n"##;\n')
 print(len(rows), "rows,", out.stat().st_size, "bytes")

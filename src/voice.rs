@@ -25,7 +25,7 @@ fn lines() -> &'static Lines {
     static LINES: OnceLock<Lines> = OnceLock::new();
     LINES.get_or_init(|| {
         let mut lines = Lines { whole: HashMap::new(), starts: HashMap::new() };
-        for (stem, list) in include!("table_voices.rs").lines().filter_map(|line| line.split_once('\t')) {
+        for (stem, list) in crate::table_voices::DATA.lines().filter_map(|line| line.split_once('\t')) {
             for entry in list.split(' ') {
                 let Some(at) = entry.find([':', '~']) else { continue };
                 let Ok(hash) = u64::from_str_radix(&entry[at + 1..], 16) else { continue };

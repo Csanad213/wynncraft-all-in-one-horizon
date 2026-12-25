@@ -43,5 +43,5 @@ for item in items:
 src = pathlib.Path(__file__).resolve().parent.parent / "src"
 for file, lines in (("table_items.rs", rows), ("table_ingredients.rs", ingredients)):
     text = "\n".join(sorted(lines, key=lambda r: r.split("\t")[0].encode())) + "\n"
-    (src / file).write_text(f'r##"{text}"##\n')
+    (src / file).write_text(f'pub const DATA: &str = r##"{text}"##;\n')
     print(file, len(lines), "rows,", len(text), "bytes")

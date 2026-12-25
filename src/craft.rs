@@ -9,7 +9,7 @@ use std::sync::OnceLock;
 
 /// `I name level skills durability duration charges needs sides stats` and
 /// `R kind skill lowest highest durability power duration basic`; made by tools/make_crafts.py.
-static TABLE: &str = include!("table_crafts.rs");
+static TABLE: &str = crate::table_crafts::DATA;
 const WEAPONS: [&str; 5] = ["spear", "dagger", "bow", "wand", "relik"];
 const EATEN: [&str; 3] = ["potion", "scroll", "food"];
 /// How much better materials of one, two and three stars are.

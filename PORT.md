@@ -1,8 +1,8 @@
-# All-in-One Wynncraft Mod for Horizon: what is known
+# Wynncraft All in One: what is known
 
 Unofficial. Since 0.4.0 the map, waypoints and party menu, since 0.5.0 the inventory and since 0.6.0 the tooltip features, are ported from Wynntils (LGPL-3.0, commit `97106f9`), and since 0.8.0 raids and bank from WynnExtras (GPL-3.0, commit `c8c9dd2`), with Wynntils'
 map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
-`assets/wynntils_horizon/notice.txt`. Built for Horizon `ee172b7`.
+`assets/wynncraft_all_in_one/notice.txt`. Built for Horizon `0342a42`.
 
 | Behaviour | Evidence | State |
 |---|---|---|
@@ -40,8 +40,6 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Quests you can start | read from the content book pages you open, forgotten when you leave the world | coded, tested |
 | Item pictures | item API's icon and custom model numbers, drawn from Wynncraft's resource pack | 103 player-head items have none |
 | Spells cast by hand | the action bar's `… Cast!`, as Wynntils' SpellCastSegmentMatcher | the text was seen live |
-| Sprinting by double tap and running on | the game's own rules | done by the mod: hearing of movement switches the game's off |
-| Walking in menus | the game's `movement_input` hook | not sneaking, and not while a text box has the focus |
 | Weapon and body moves | written anew; nothing taken from WynnAnimated | all moves seen in a local world |
 | Comparing with worn items | seen on Wynncraft with two rings | boxes are plain, not Wynncraft's own frames |
 | Unidentified items: `Unidentified <kind>`, `a-b Level Range` | Wynntils' patterns, sample item in a local world | not yet seen live; items the API marks as never dropped are left out, Wynntils uses its own source list |

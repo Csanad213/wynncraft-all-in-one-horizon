@@ -78,7 +78,7 @@ fn roman(text: &str) -> bool {
 fn destination(place: &str) -> String {
     static PLACES: OnceLock<HashMap<&str, &str>> = OnceLock::new();
     let places = PLACES.get_or_init(|| {
-        include!("table_destinations.rs").lines().filter_map(|line| line.split_once('\t')).collect()
+        crate::table_destinations::DATA.lines().filter_map(|line| line.split_once('\t')).collect()
     });
     places.get(place).map_or_else(|| place.chars().filter(|c| *c != ' ').take(3).collect(), |short| (*short).to_owned())
 }
@@ -599,10 +599,6 @@ impl Bag {
 
     fn is_inventory(&self, host: &dyn ClientHost) -> bool {
         self.menu.and_then(|menu| menu.inventory_type(host)).is_none_or(|kind| kind == "inventory")
-    }
-
-    pub fn typing(&self) -> bool {
-        self.search.widgets.focused().is_some()
     }
 
     /// Whether the key was used here instead of by the screen.

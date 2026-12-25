@@ -1,4 +1,4 @@
-r##"I	7-Yottabyte Storage Component	90	armouring,weaponsmithing,woodworking	-98	0	0	0,-17,0,-17,-17	0,0,0,0,0,0	
+pub const DATA: &str = r##"I	7-Yottabyte Storage Component	90	armouring,weaponsmithing,woodworking	-98	0	0	0,-17,0,-17,-17	0,0,0,0,0,0	
 I	Accursed Effigy	76	armouring,tailoring	-87	0	0	0,0,0,15,0	0,0,0,0,0,0	Fire Damage %:8:11,Mana Steal:3:4,Walk Speed %:-8:-5
 I	Acid Magma	91	tailoring,alchemism	-49	-90	0	0,0,0,8,0	0,0,0,0,0,0	Poison:430:450,Water Defence %:-10:-8
 I	Acidic Blood	43	woodworking,weaponsmithing	-65	0	0	0,0,0,0,0	0,0,0,0,0,0	Poison:55:65
@@ -1691,4 +1691,4 @@ R	wand	woodworking	90	93	487:497	126:127	0:0	0:0
 R	wand	woodworking	93	95	497:504	127:129	0:0	0:0
 R	wand	woodworking	95	97	504:511	129:130	0:0	0:0
 R	wand	woodworking	97	99	511:518	130:131	0:0	0:0
-"##
+"##;

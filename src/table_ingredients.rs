@@ -1,4 +1,4 @@
-r##"7-Yottabyte Storage Component	2	90
+pub const DATA: &str = r##"7-Yottabyte Storage Component	2	90
 Accursed Effigy	2	76
 Acid Magma	0	91
 Acidic Blood	2	43
@@ -971,4 +971,4 @@ Zhight Shiny Stone	1	57
 Zhight Weird Magic Rock	2	58
 Zombie Brain	1	3
 Zombie Eye	0	54
-"##
+"##;

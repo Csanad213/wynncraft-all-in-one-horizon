@@ -102,6 +102,6 @@ mod tests {
 
     #[test]
     fn every_icon_is_a_real_one() {
-        assert!(KINDS.iter().all(|(_, _, icon)| include!("table_icons.rs").lines().any(|line| line.split('\t').next() == Some(icon))));
+        assert!(KINDS.iter().all(|(_, _, icon)| crate::table_icons::DATA.lines().any(|line| line.split('\t').next() == Some(icon))));
     }
 }

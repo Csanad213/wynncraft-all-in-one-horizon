@@ -1,4 +1,4 @@
-r##"-409	-2539	-283	-2414	15	Bear Zoo Island
+pub const DATA: &str = r##"-409	-2539	-283	-2414	15	Bear Zoo Island
 745	-4040	1000	-3810	70	Dead Island
 347	-2988	595	-2791	20	Durum Isles
 -2014	-2044	-1814	-1874	105	Fruma Gate
@@ -18,4 +18,4 @@ r##"-409	-2539	-283	-2414	15	Bear Zoo Island
 297	-3739	577	-3367	55	Skiens Island
 -1164	-3870	-722	-3530	55	Volcanic Isles
 -727	-2990	-440	-2629	55	Zhight Island
-"##
+"##;
