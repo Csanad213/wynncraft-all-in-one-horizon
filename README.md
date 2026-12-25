@@ -30,13 +30,14 @@ The Assassin's four spells, in a test world
 
 ## Install
 
-You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `ee172b7` (24 December 2026).
+You need a Microsoft account that owns Minecraft: Java Edition, and the Horizon launcher. The mod is made for the Horizon nightly `ee172b7` (24 December 2026). It also builds on `0342a42` (25 December); later ones may need a new version of the mod.
 
 The quick way:
 
 1. Make an instance: `horizon-launcher instance create Wynncraft`
-2. Install the mod: `horizon-launcher mods add-github https://github.com/Csanad213/wynncraft-all-in-one-horizon --instance Wynncraft --trust-native-code`. The first time takes a while, since the launcher compiles the mod on your computer.
-3. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
+2. Install the mod: `horizon-launcher mods add-github https://github.com/Csanad213/wynncraft-all-in-one-horizon --instance Wynncraft --trust-native-code`
+3. Build it: `horizon-launcher native-build --instance Wynncraft --trust-native-code`. The first time takes about ten minutes, since the launcher compiles the mod on your computer.
+4. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
 
 By hand:
 
@@ -44,10 +45,10 @@ By hand:
 2. Make an instance: `horizon-launcher instance create Wynncraft`
 3. Find its folder: `horizon-launcher instance list`
 4. Make a folder `horizon-native-mods` in it and put the file there. In a text file `horizon-mods.txt` beside that folder, add the line `mod.wynntils_horizon:true`.
-5. Build it: `horizon-launcher native-build --instance Wynncraft --trust-native-code`. The first time takes some minutes, since the launcher compiles the mod on your computer.
+5. Build it: `horizon-launcher native-build --instance Wynncraft --trust-native-code`. The first time takes about ten minutes.
 6. Play: `horizon-launcher play --instance Wynncraft`, then join `play.wynncraft.com`. **M** opens the map and the settings.
 
-`--trust-native-code` lets the mod run without a sandbox, so read the source first if you like: it is in this repository and in the `.hmod` itself, which is a zip file. To update, replace the file and do step 5 again.
+`--trust-native-code` lets the mod run without a sandbox, so read the source first if you like: it is in this repository and in the `.hmod` itself, which is a zip file. To update, run `horizon-launcher mods update-github` or replace the file, and build again.
 
 Walking in menus is on by default and may trip a server's cheat checks. Turn it off under Settings, Overlays, if you don't want that risk.
 
