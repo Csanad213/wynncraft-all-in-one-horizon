@@ -49,6 +49,10 @@ By hand:
 
 `--trust-native-code` lets the mod run without a sandbox, so read the source first if you like: it is in this repository and in the `.hmod` itself, which is a zip file. To update, run `horizon-launcher mods update-github` or replace the file, and build again.
 
+## Minecraft versions
+
+The mod runs in Horizon, which is made for Minecraft 26.4.1, and works on servers from **1.21.11 to 26.4.1**: Horizon translates what an older server sends before the mod reads it. Checked on Wynncraft as 26.4.1 and as 1.21.11; the versions between use the same translation and have not been tried one by one. It is not a Fabric or Forge mod, so it can't be put into Minecraft: Java Edition itself.
+
 ## On servers
 
 Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, holding back healing potions at high health, and the click guard in guild raids.
