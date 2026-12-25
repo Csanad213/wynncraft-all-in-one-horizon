@@ -266,10 +266,10 @@ fn weights(json: &Json) -> Weights {
     all
 }
 
-/// How good an item's rolls are, counting each stat as Wynnpool weighs it.
-pub fn weighted(name: &str, lines: &[String]) -> Option<f32> {
+/// An item's rolls, each stat counted as Wynnpool weighs it.
+pub fn weighted(name: &str, lines: &[String]) -> Option<Vec<crate::items::Share>> {
     let weights = WEIGHTS.get()?.get(&crate::items::clean(name))?;
-    crate::items::weighted(name, lines, weights)
+    crate::items::shares(name, lines, weights).filter(|shares| !shares.is_empty())
 }
 
 /// The answer as JSON, or what to tell the player.

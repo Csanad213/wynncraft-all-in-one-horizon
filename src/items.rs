@@ -92,10 +92,10 @@ pub fn rolls(name: &str, lines: &[String]) -> Vec<Roll> {
         .collect()
 }
 
-/// The item's average roll, only when every roll is exact.
-pub fn overall(rolls: &[Roll]) -> Option<f32> {
-    let exact = !rolls.is_empty() && rolls.iter().all(|r| r.known.is_some());
-    exact.then(|| rolls.iter().map(|r| r.quality).sum::<f32>() / rolls.len() as f32)
+/// The item's average roll, and whether every roll is exact.
+pub fn overall(rolls: &[Roll]) -> Option<(f32, bool)> {
+    let exact = rolls.iter().all(|r| r.known.is_some());
+    (!rolls.is_empty()).then(|| (rolls.iter().map(|r| r.quality).sum::<f32>() / rolls.len() as f32, exact))
 }
 
 /// A stat's name in Wynncraft's API as the table spells it.
@@ -112,19 +112,37 @@ pub fn api_label(key: &str) -> String {
     }
 }
 
-/// The rolls summed up by what each stat counts, 1.0 at best. A stat that counts below zero is
-/// better the lower it rolled.
-pub fn weighted(name: &str, lines: &[String], weights: &[(String, bool, f32)]) -> Option<f32> {
+/// What one stat counts towards an item's weighted roll.
+#[derive(Debug, PartialEq)]
+pub struct Share {
+    pub stat: String,
+    pub weight: f32,
+    /// Out of `weight`.
+    pub earned: f32,
+}
+
+/// Every weighed stat, only when all of them are on the item with an exact roll. A stat that
+/// counts below zero is better the lower it rolled.
+pub fn shares(name: &str, lines: &[String], weights: &[(String, bool, f32)]) -> Option<Vec<Share>> {
     let shown: Vec<Shown> = lines.iter().enumerate().filter_map(|(line, text)| shown(line, text)).collect();
     let rolls = rolls(name, lines);
-    let mut sum = 0.0;
-    for (label, raw, weight) in weights {
+    let share = |(label, raw, weight): &(String, bool, f32)| {
         let same = || shown.iter().filter(|s| s.label == *label);
         let line = same().find(|s| s.percent != *raw).or_else(|| same().next())?.line;
         let quality = rolls.iter().find(|roll| roll.line == line && roll.known.is_some())?.quality;
-        sum += if *weight < 0.0 { (1.0 - quality) * -weight } else { quality * weight };
-    }
-    (sum > 0.0).then_some(sum)
+        let stat = clean(lines[line].split(['+', '-']).next().unwrap_or_default());
+        let quality = if *weight < 0.0 { 1.0 - quality } else { quality };
+        Some(Share { stat, weight: weight.abs(), earned: quality * weight.abs() })
+    };
+    weights.iter().map(share).collect()
+}
+
+/// The stat a line shows, as the table spells it, and whether in percent.
+pub fn stat(text: &str) -> Option<(String, bool)> {
+    let sign = text.char_indices().zip(text.chars().skip(1)).find(|((_, c), next)| matches!(c, '+' | '-') && next.is_ascii_digit());
+    let ((at, _), _) = sign?;
+    let value = text[at + 1..].trim_start_matches(|c: char| c.is_ascii_digit() || c == ',');
+    Some((label(&clean(&text[..at]))?, value.starts_with('%')))
 }
 
 fn exact(shown: &Shown, ranges: &[Range<'_>]) -> Option<(f32, Known)> {
@@ -259,6 +277,12 @@ fn entries(name: &str) -> impl Iterator<Item = &'static Gear> {
     lines[start..end].iter()
 }
 
+#[cfg(test)]
+pub fn every_stat() -> std::collections::BTreeSet<(&'static str, bool)> {
+    let stats = all().iter().flat_map(|gear| gear.stats.split(','));
+    stats.filter_map(|stat| Some((stat.split(':').next()?, stat.split(':').nth(1)? == "r"))).collect()
+}
+
 fn parse_ranges(stats: &str) -> Vec<Range<'_>> {
     stats
         .split(',')
@@ -317,7 +341,8 @@ mod tests {
     #[test]
     fn overall_is_the_average_of_exact_rolls() {
         let (name, lines) = captured("Champion Chestplate");
-        assert!((overall(&rolls(&name, &lines)).unwrap() - 0.95).abs() < 0.001);
+        let (quality, exact) = overall(&rolls(&name, &lines)).unwrap();
+        assert!((quality - 0.95).abs() < 0.001 && exact);
         assert_eq!(overall(&[]), None);
     }
 
@@ -327,7 +352,7 @@ mod tests {
         let unknown = rolls("No Such Item", &lines);
         assert_eq!(unknown[0].known, None);
         assert!((unknown[0].quality - 19.0 / 36.0).abs() < 0.001);
-        assert_eq!(overall(&unknown), None);
+        assert_eq!(overall(&unknown).map(|(_, exact)| exact), Some(false));
         let changed = vec!["Combat Experience +90% \u{e023}\u{e012}".to_owned()];
         assert_eq!(rolls("Champion Boots", &changed)[0].known, None);
     }

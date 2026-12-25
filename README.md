@@ -18,7 +18,8 @@
 - Six keys for commands of your own
 - Trackers: summons, shaman mask, damage nearby, lootrun missions, rerolls and results, wars in the last 7 days
 - Healing potions are held back while your health is high
-- Item rolls: percentages, ranges, reroll chances; what unidentified items can be
+- Item rolls: percentages, ranges, reroll chances, the item's average; decimals and colours to choose; what unidentified items can be
+- Stats in Wynntils', Wynncraft's or the old order, in groups; what each stat counts by Wynnpool's weights
 - Compare items side by side
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
@@ -42,9 +43,10 @@
 | J | In a menu: mark the item under the mouse as a favourite |
 | C | On an item, held: compare it with what you wear |
 | V | On an item: pick it for comparing |
-| Shift | In a menu, held: stat ranges, emerald totals |
-| Ctrl | In a menu, held: chances of the best, a better and a worse reroll; item levels |
-| Shift + Ctrl | On an item, held: hidden rolls |
+| Left Shift | In a menu, held: stat ranges and, with weights on, what each stat counts; emerald totals |
+| Left Ctrl | In a menu, held: chances of the best, a better and a worse reroll; item levels |
+| Left Shift + Left Ctrl | On an item, held: hidden rolls, what each stat's roll earned |
+| Right Shift | On an item, held: the tooltip as the game wrote it |
 | Enter | In the search box: next page |
 | none yet | Next chat tab, look up in the trade market, command 1 to 6 |
 

@@ -29,6 +29,10 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Locks belong to slots, not to a character | | differs from the original |
 | Rarity highlights | Wynncraft's own resource pack draws them | left out |
 | Hidden rolls: 30 to 130 % of the base value, 70 to 130 % for bad stats | Wynntils source; gives 18194 of the item API's 18195 ranges | coded, tested; chances seen on Wynncraft |
+| Stat orders and groups | Wynntils' StatListOrderer; every stat in the item table is in all three | coded, tested; groups seen on Wynncraft |
+| Roll colours, decimals, average of dials (`~`) for crafted and unknown gear | Wynntils' ItemStatInfoFeature | coded, tested; crafted gear not yet seen |
+| Rainbow for the best hidden roll: the dial is coloured `#00f000` | Wynntils' WynncraftShaderColor | coded, tested with a made-up line; not yet seen live |
+| Weights of each stat | api.wynnpool.com | Nori's weights left out: Wynntils gets them from its own server |
 | Comparing with worn items | seen on Wynncraft with two rings | boxes are plain, not Wynncraft's own frames |
 | Unidentified items: `Unidentified <kind>`, `a-b Level Range` | Wynntils' patterns, sample item in a local world | not yet seen live; items the API marks as never dropped are left out, Wynntils uses its own source list |
 | Ingredient pouch lines `n x Name` | Wynntils' pattern, sample item in a local world | only an empty pouch seen live |

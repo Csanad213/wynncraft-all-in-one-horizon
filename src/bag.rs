@@ -6,7 +6,7 @@ use crate::items;
 use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
 use crate::rules::pressed_by;
-use crate::settings::{chosen, on};
+use crate::settings::{chosen, number, on};
 use crate::tooltip::{SELECT_KEY, Sheet};
 use crate::world::inside;
 use mod_api::client::widgets::Outcome;
@@ -148,7 +148,7 @@ pub fn look(id: &str, count: u32, name: &str, lore: &[String]) -> Look {
         let (_, rest) = line.split_once("Durability")?;
         numbers(rest.split(' ').find(|part| part.contains('/'))?)
     });
-    look.roll = items::overall(&items::rolls(name, lore));
+    look.roll = items::overall(&items::rolls(name, lore)).filter(|(_, exact)| *exact).map(|(quality, _)| quality);
     look
 }
 
@@ -737,7 +737,6 @@ impl Bag {
     /// The worn and picked items of the same kind as the one under the mouse.
     pub fn rivals(&self, host: &dyn ClientHost, stack: &ItemStack) -> Vec<Sheet> {
         const ACCESSORIES: std::ops::Range<usize> = 9..13;
-        const MOST: usize = 4;
         let Some(kind) = gear_kind(host, stack) else { return Vec::new() };
         let worn: Vec<ItemStack> = match kind {
             "helmet" => host.local_equipment(EquipmentSlot::Head).into_iter().collect(),
@@ -755,9 +754,10 @@ impl Bag {
         // A picked item is weighed against the other picked ones only.
         let worn = worn.iter().filter(|_| !self.picked.contains(stack)).filter(fits);
         let worn: Vec<&ItemStack> = worn.collect();
-        let picked = self.picked.iter().filter(fits).filter(|other| !worn.contains(other)).take(MOST);
-        let picked = picked.map(|other| Sheet::of(host, other, "Selected"));
-        worn.iter().map(|other| Sheet::of(host, other, "Equipped")).chain(picked).collect()
+        let picked = self.picked.iter().filter(fits).filter(|other| !worn.contains(other)).take(number(host, "compare_most") as usize);
+        let tag = |tag| if on(host, "compare_tags") { tag } else { "" };
+        let picked = picked.map(|other| Sheet::of(host, other, tag("Selected")));
+        worn.iter().map(|other| Sheet::of(host, other, tag("Equipped"))).chain(picked).collect()
     }
 }
 

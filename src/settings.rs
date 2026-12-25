@@ -8,7 +8,7 @@ pub enum Setting {
     Key { id: &'static str, default: &'static str },
 }
 use crate::bag::{FAVOURITE_KEY, LOCK_KEY, MARKET_KEY};
-use crate::tooltip::{COMPARE_KEY, SELECT_KEY};
+use crate::tooltip::{CHANCE_KEY, COMPARE_KEY, RANGE_KEY, SELECT_KEY};
 use Setting::{Choice, Key, Range, Toggle};
 
 pub const MENU_KEY: &str = "menu";
@@ -223,10 +223,24 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
         "items",
         &[
             Toggle { key: "item_rolls", default: true },
+            Toggle { key: "item_overall", default: true },
+            Toggle { key: "perfect_names", default: true },
+            Toggle { key: "roll_rainbow", default: true },
+            Choice { key: "roll_decimals", options: &["0", "1", "2"], default: 1 },
+            Choice { key: "roll_colours", options: &["smooth", "steps", "old"], default: 0 },
+            Choice { key: "roll_aqua", options: &["95", "96"], default: 0 },
             Toggle { key: "item_ranges", default: false },
+            Toggle { key: "best_last", default: true },
+            Key { id: RANGE_KEY, default: "key.keyboard.left.shift" },
+            Key { id: CHANCE_KEY, default: "key.keyboard.left.control" },
+            Choice { key: "stat_order", options: &["off", "wynntils", "wynncraft", "legacy"], default: 1 },
+            Toggle { key: "stat_groups", default: true },
             Key { id: COMPARE_KEY, default: "key.keyboard.c" },
             Key { id: SELECT_KEY, default: "key.keyboard.v" },
+            Range { key: "compare_most", min: 1.0, max: 8.0, step: 1.0, default: 4.0 },
+            Toggle { key: "compare_tags", default: true },
             Toggle { key: "item_guess", default: true },
+            Toggle { key: "guess_price", default: true },
             Toggle { key: "item_weights", default: false },
             Toggle { key: "market_notes", default: true },
             Toggle { key: "pouch_sort", default: true },
@@ -302,7 +316,7 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
-                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, MARKET_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
+                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, RANGE_KEY, CHANCE_KEY, MARKET_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))

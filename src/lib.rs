@@ -16,6 +16,7 @@ mod menu;
 mod mount;
 mod nbt;
 mod paint;
+mod order;
 mod panel;
 mod party;
 mod pose;
@@ -1512,7 +1513,9 @@ impl Hooks for Wynntils {
         if let Some(stack) = event.stack.filter(|_| host.screen_menu().is_some() && tooltip::comparing(host)) {
             let mut sheets = self.state().bag.rivals(host, stack);
             if !sheets.is_empty() {
-                sheet.tag(host, "Hovered");
+                if on(host, "compare_tags") {
+                    sheet.tag(host, "Hovered");
+                }
                 sheets.push(sheet);
                 tooltip::draw_row(event.draw, sheets, screen);
                 event.cancelled = true;
