@@ -1,0 +1,154 @@
+@󏀀Bob's Mythic Spear󏀀
+󏿰󏿏󐀅Bob's Mythic Spear
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿠󐀂󐀁
+
+464 DPS
+ Slow (1.5 hits/s)
+󏿿󏿿 42-52 󏿿󏿿 208-257  25-33
+󐀍
+󏿿 Quest󏿜󐀬Reincarnation (Lv. 74)
+󏿿 Class Type󏿄󐁌Warrior/Knight
+󏿿 Combat Level󏾻󐂁75
+󐀍
+󏿿󐀂Strength󏿏󐁼+10 󏿼
+󐀂Dexterity󏿌󐁼+10 󏿼
+󏿿󐀂Intelligence󏿂󐁼+10 󏿼
+󏿿󐀁󐀂Defence󏿒󐁼+10 󏿼
+󐀂Agility󏿛󐁼+10 󏿼
+Combat Experience󏾮󐁵+20% 󏿼
+Loot󏿭󐁵+20% 󏿼
+Spell Damage󏿈󐁶+10% 󏿼
+Main Attack Damage󏾫󐁶+10% 󏿼
+󐀨󐀰󏾝󐀺󐀄󐀄
+
+@󏀀Draoi Fair󏀀
+󏿰󏿏󐀅Draoi Fair
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿚󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿨󐀂󐀁
+󐀦󏿶󏿿󏿶
+
++0 Health
+Elemental Defences
+󏿿󏿿 +20󐀊  +20󐀆󐀨
+󐀖
+
+󐀅󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂
+
+󐀃󐀄󏿿󐀃25󐀄󐀇󏿿󐀃0󐀇󐀄󏿿󐀃25󐀄󐀇󏿿󐀃0󐀇󐀇󏿿󐀃0󐀇
+
+󏿿 Quest󏿜󐀬The Order...Grook (Lv. 59)
+󏿿 Combat Level󏾻󐂒60
+󐀖
+Combat Experience󏾮󐁺+13% 󏿷
+Health Regen󏿈󐂀+15 󏿷󐀉
+Bash Cost󏿕󐂅-2 󏿷
+󐀰󐀰󏾕󐁂󐀄󐀄
+
+@󏀀Detective's Ring󏀀
+󏿰󏿏󐀅Detective's Ring
+󐀦󏿿󏿿󏿿󏿿󏿿󏿦󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿨󐀂󐀁
+󐀓
+󏿿 Quest󏿜󐀬Murder Mystery (Lv. 73)
+󏿿 Combat Level󏾻󐂋74
+󐀓
+Intelligence󏿍󐂋+5
+
+Combat Experience󏾮󐁴+12% 󏿷
+Spell Damage󏿈󐁸+3% 󏿷
+󐀭󐀰󏾘󐀿󐀄󐀄
+
+@󏀀Dragon's Eye Bracelet󏀀
+󏿰󏿏󐀅Dragon's Eye Bracelet
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿚󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿎󐀂󐀁
+󐀦󏿶󏿿󏿿󏿿󏿿󏿿󏿿󏿨󐀂
+
++0 Health
+Elemental Defences
+ +25󐀊󐀨󐀨
+󐀖
+
+󐀅󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂󐀂󏿧󐀂
+
+󐀃󐀇󏿿󐀃0󐀇󐀇󏿿󐀃0󐀇󐀇󏿿󐀃0󐀇󐀄󏿿󐀃40󐀄󐀇󏿿󐀃0󐀇
+
+󏿿 Quest󏿜󐀬The Order...Grook (Lv. 59)
+󏿿 Combat Level󏾻󐂒60
+󐀖
+󐂉󏿿󏿿󏿸󐀂󏿿󏿶
+Combat Experience󏾮󐁾+7% 󏿷
+Exploding󏿗󐁾+6% 󏿷
+Fire Damage󏿌󐁾+6% 󏿷
+Water Defence󏿀󐁻-10% 󏿷󐀉
+Uppercut Cost󏿂󐂅-2 󏿷
+󐀰󐀰󏾕󐁂󐀄󐀄
+
+@󏀀Royal Stormy Amulet󏀀
+󏿰󏿏󐀅Royal Stormy Amulet
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿎󐀂󐀁
+󐀦󏿶󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿠󐀂
+󐀞
+󏿿 Quest󏿜󐀬WynnExcav...on Site D (Lv. 70)
+󏿿 Combat Level󏾻󐂢75
+󐀞
+Intelligence󏿍󐂡+3
+
+Combat Experience󏾮󐂛+8% 󏿼
+Loot󏿭󐂛+8% 󏿼
+Max Mana󏿖󐂝+15 󏿼
+Mana Regen󏿎󐂓+8/5s 󏿼
+Water Damage󏿄󐂛+8% 󏿼
+󐀸󐀰󏾍󐁊󐀄󐀄
+
+@󏀀Champion Helmet󏀀
+󏿰󏿏󐀅Champion Helmet
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿚󐀂󐀁
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏾴 󐀂
+
++1,750 Health
+󐀜
+󏿿 Quest󏿜󐀬Tower of Ascension (Lv. 40)
+󏿿 Combat Level󏾻󐂞75
+󐀜
+Combat Experience󏾮󐂉+4% 󏿷
+Loot󏿭󐂇+11% 󏿷
+󐀶󐀰󏾏󐁈󐀄󐀄
+
+@󏀀Champion Chestplate󏀀
+󏿰󏿏󐀅Champion Chestplate
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿂󐀂󐀁
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏾴 󐀂
+
++1,750 Health
+󐀜
+󏿿 Quest󏿜󐀬Tower of Ascension (Lv. 40)
+󏿿 Combat Level󏾻󐂞75
+󐀜
+Combat Experience󏾮󐂆+12% 󏿷
+Loot󏿭󐂆+13% 󏿷
+󐀶󐀰󏾏󐁈󐀄󐀄
+
+@󏀀Champion Leggings󏀀
+󏿰󏿏󐀅Champion Leggings
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿐󐀂󐀁
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏾴 󐀂
+
++1,750 Health
+󐀜
+󏿿 Quest󏿜󐀬Tower of Ascension (Lv. 40)
+󏿿 Combat Level󏾻󐂞75
+󐀜
+Loot󏿭󐂆+16% 󏿷
+󐀶󐀰󏾏󐁈󐀄󐀄
+
+@󏀀Champion Boots󏀀
+󏿰󏿏󐀅Champion Boots
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿈󐀂󐀁󏿿󏿿󏿿󏿿󏿿󏿿󏿠󐀂󐀁
+󐀦󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏿿󏾴 󐀂
+
++1,750 Health
+󐀜
+󏿿 Quest󏿜󐀬Tower of Ascension (Lv. 40)
+󏿿 Combat Level󏾻󐂞75
+󐀜
+Combat Experience󏾮󐂆+17% 󏿷
+󐀶󐀰󏾏󐁈󐀄󐀄
+

@@ -1,0 +1,80 @@
+//! Styled text with its colours written out as `§` codes, for what only a colour tells.
+use mod_api::Text;
+use mod_api::text::TextContent;
+
+const COLOURS: [(&str, &str, char); 16] = [
+    ("black", "#000000", '0'), ("dark_blue", "#0000aa", '1'), ("dark_green", "#00aa00", '2'),
+    ("dark_aqua", "#00aaaa", '3'), ("dark_red", "#aa0000", '4'), ("dark_purple", "#aa00aa", '5'),
+    ("gold", "#ffaa00", '6'), ("gray", "#aaaaaa", '7'), ("dark_gray", "#555555", '8'),
+    ("blue", "#5555ff", '9'), ("green", "#55ff55", 'a'), ("aqua", "#55ffff", 'b'),
+    ("red", "#ff5555", 'c'), ("light_purple", "#ff55ff", 'd'), ("yellow", "#ffff55", 'e'),
+    ("white", "#ffffff", 'f'),
+];
+
+pub fn coded(text: &Text) -> String {
+    let mut out = String::new();
+    write(text, None, &mut out);
+    out
+}
+
+fn write(text: &Text, inherited: Option<char>, out: &mut String) {
+    let own = text.style.color.as_deref().map(|colour| {
+        let named = COLOURS.iter().find(|(name, hex, _)| *name == colour || hex.eq_ignore_ascii_case(colour));
+        named.map_or('r', |(_, _, code)| *code)
+    });
+    let colour = own.or(inherited);
+    if let TextContent::Literal(literal) = &text.content
+        && !literal.is_empty()
+    {
+        out.push('§');
+        out.push(colour.unwrap_or('r'));
+        out.push_str(literal);
+    }
+    for child in &text.children {
+        write(child, colour, out);
+    }
+}
+
+/// The first player name in aqua: how `/party list` marks the leader.
+pub fn leader(coded: &str) -> Option<String> {
+    let name = |part: &str| part.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect::<String>();
+    coded.split("§b").skip(1).map(name).find(|n| crate::party::is_player_name(n))
+}
+
+/// 1 to 4 for a loot chest's title, by how many of its stars are lit.
+pub fn chest_tier(coded: &str) -> Option<usize> {
+    let (_, stars) = coded.split_once("Loot Chest ")?;
+    let lit = stars.split("§8").next()?.matches('✫').count();
+    (1..=4).contains(&lit).then_some(lit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use mod_api::text::TextStyle;
+
+    fn part(text: &str, colour: &str) -> Text {
+        let mut style = TextStyle::default();
+        style.color = Some(colour.to_owned());
+        Text::literal(text).with_style(style)
+    }
+
+    #[test]
+    fn the_leader_is_the_name_in_aqua() {
+        let line = part("Party members: ", "yellow").append(part("Alpha, ", "white")).append(part("Bravo_1", "#55FFFF"));
+        assert_eq!(leader(&coded(&line)).as_deref(), Some("Bravo_1"));
+        assert_eq!(leader(&coded(&part("Party members: Alpha", "yellow"))), None);
+    }
+
+    #[test]
+    fn a_chests_lit_stars_are_its_tier() {
+        assert_eq!(chest_tier("Loot Chest §7[§f✫§8✫✫✫§7]"), Some(1));
+        assert_eq!(chest_tier("Loot Chest §3[§b✫✫✫✫§3]"), Some(4));
+        let title = Text::literal("Loot Chest ")
+            .append(part("[", "dark_purple"))
+            .append(part("✫✫✫", "light_purple"))
+            .append(part("✫", "dark_gray"));
+        assert_eq!(chest_tier(&coded(&title)), Some(3));
+        assert_eq!(chest_tier("Chest"), None);
+    }
+}

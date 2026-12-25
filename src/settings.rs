@@ -1,0 +1,153 @@
+//! Every setting and key once: registered from here and listed from here in the menu.
+use mod_api::{ClientHost, KeyConflictContext, KeyRegistration, Registrar, SettingSpec};
+
+pub enum Setting {
+    Toggle { key: &'static str, default: bool },
+    Choice { key: &'static str, options: &'static [&'static str], default: usize },
+    Range { key: &'static str, min: f64, max: f64, step: f64, default: f64 },
+    Key { id: &'static str, default: &'static str },
+}
+use Setting::{Choice, Key, Range, Toggle};
+
+pub const MENU_KEY: &str = "menu";
+pub const PARTY_KEY: &str = "party_menu";
+pub const WAYPOINT_KEY: &str = "new_waypoint";
+
+pub const GROUPS: [(&str, &[Setting]); 7] = [
+    (
+        "hud",
+        &[
+            Toggle { key: "bars", default: true },
+            Toggle { key: "effects", default: true },
+            Range { key: "hud_y", min: 0.0, max: 100.0, step: 5.0, default: 35.0 },
+        ],
+    ),
+    (
+        "minimap",
+        &[
+            Toggle { key: "minimap", default: true },
+            Range { key: "minimap_size", min: 60.0, max: 240.0, step: 10.0, default: 130.0 },
+            Range { key: "minimap_zoom", min: 1.0, max: 100.0, step: 5.0, default: 60.0 },
+            Toggle { key: "minimap_follow", default: true },
+            Choice { key: "minimap_shape", options: &["square", "circle"], default: 0 },
+            Choice { key: "minimap_border", options: &["wynn", "gilded", "paper"], default: 0 },
+            Choice { key: "minimap_compass", options: &["all", "north", "none"], default: 0 },
+            Range { key: "minimap_icons", min: 0.3, max: 2.0, step: 0.1, default: 0.6 },
+            Toggle { key: "minimap_unmapped", default: true },
+            Toggle { key: "coords", default: true },
+        ],
+    ),
+    (
+        "map",
+        &[
+            Key { id: MENU_KEY, default: "key.keyboard.m" },
+            Key { id: WAYPOINT_KEY, default: "key.keyboard.n" },
+            Choice {
+                key: "pointer",
+                options: &["arrow", "cursor", "narrow", "round", "straight", "triangle"],
+                default: 0,
+            },
+            Range { key: "map_icons", min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
+            Toggle { key: "map_labels", default: true },
+            Toggle { key: "follow_quest", default: true },
+            Toggle { key: "map_quest", default: true },
+            Toggle { key: "map_miniquest", default: true },
+            Toggle { key: "map_combat", default: true },
+            Toggle { key: "map_cave", default: true },
+            Toggle { key: "map_travel", default: true },
+            Toggle { key: "map_service", default: true },
+        ],
+    ),
+    (
+        "world",
+        &[
+            Toggle { key: "beacons", default: true },
+            Toggle { key: "beams", default: true },
+            Toggle { key: "beacon_names", default: true },
+            Range { key: "beacon_scale", min: 0.5, max: 2.0, step: 0.1, default: 1.0 },
+            Range { key: "beacon_reach", min: 0.0, max: 10000.0, step: 500.0, default: 5000.0 },
+            Toggle { key: "reached", default: false },
+            Range { key: "reached_at", min: 5.0, max: 100.0, step: 5.0, default: 20.0 },
+            Toggle { key: "chests", default: true },
+            Range { key: "chest_tier", min: 1.0, max: 4.0, step: 1.0, default: 3.0 },
+        ],
+    ),
+    ("party", &[Key { id: PARTY_KEY, default: "key.keyboard.k" }]),
+    (
+        "items",
+        &[
+            Toggle { key: "item_rolls", default: true },
+            Toggle { key: "item_ranges", default: false },
+        ],
+    ),
+    (
+        "spells",
+        &[
+            Toggle { key: "spell_keys", default: true },
+            Range { key: "click_ticks", min: 1.0, max: 6.0, step: 1.0, default: 2.0 },
+            Key { id: "spell_1", default: "key.keyboard.z" },
+            Key { id: "spell_2", default: "key.keyboard.x" },
+            Key { id: "spell_3", default: "key.keyboard.v" },
+            Key { id: "spell_4", default: "key.keyboard.r" },
+        ],
+    ),
+];
+
+fn find(wanted: &str) -> Option<&'static Setting> {
+    GROUPS.iter().flat_map(|(_, list)| *list).find(|setting| match setting {
+        Toggle { key, .. } | Choice { key, .. } | Range { key, .. } => *key == wanted,
+        Key { .. } => false,
+    })
+}
+
+pub fn on(host: &dyn ClientHost, key: &str) -> bool {
+    host.setting_bool(key).unwrap_or(matches!(find(key), Some(Toggle { default: true, .. })))
+}
+
+pub fn number(host: &dyn ClientHost, key: &str) -> f64 {
+    let Some(Range { min, max, default, .. }) = find(key) else { return 0.0 };
+    host.setting_f64(key).unwrap_or(*default).clamp(*min, *max)
+}
+
+pub fn chosen(host: &dyn ClientHost, key: &str) -> usize {
+    let Some(Choice { options, default, .. }) = find(key) else { return 0 };
+    host.setting_choice(key).map_or(*default, |i| i as usize).min(options.len() - 1)
+}
+
+pub fn setting_label(key: &str) -> String {
+    format!("{}.setting.{key}", crate::MOD_ID)
+}
+
+pub fn option_label(key: &str, option: &str) -> String {
+    format!("{}.setting.{key}.{option}", crate::MOD_ID)
+}
+
+pub fn key_label(id: &str) -> String {
+    format!("{}.key.{id}", crate::MOD_ID)
+}
+
+pub fn register(r: &mut dyn Registrar) {
+    let toggle = |key: &str, default| SettingSpec::toggle(key, setting_label(key), default);
+    for setting in GROUPS.iter().flat_map(|(_, settings)| *settings) {
+        let spec = match *setting {
+            Toggle { key, default } => toggle(key, default),
+            Choice { key, options, default } => {
+                let options = options.iter().map(|option| option_label(key, option));
+                SettingSpec::choice(key, setting_label(key), options, default)
+            }
+            Range { key, min, max, step, default } => {
+                SettingSpec::range(key, setting_label(key), min, max, step, default)
+            }
+            Key { id, default } => {
+                r.register_key_mapping(
+                    KeyRegistration::new(id, default)
+                        .label(&key_label(id))
+                        .context(KeyConflictContext::InGame),
+                );
+                continue;
+            }
+        };
+        let _ = r.register_setting(spec);
+    }
+    let _ = r.register_setting(toggle("test_anywhere", false));
+}

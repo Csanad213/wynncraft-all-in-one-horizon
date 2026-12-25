@@ -1,0 +1,29 @@
+# Wynntils for Horizon: what is known
+
+Unofficial. Since 0.4.0 the map, waypoints and party menu are ported from Wynntils (LGPL-3.0, commit `97106f9`) with its
+map data (Static-Storage, MIT); bars, item rolls and spell keys were written without it. Notices are in
+`assets/wynntils_horizon/notice.txt`. Built for Horizon `ee172b7`.
+
+| Behaviour | Evidence | State |
+|---|---|---|
+| Health, mana, level in the action bar | captured in game, matched to a screenshot | coded, tested on capture |
+| Health is left of centre, mana right; the server sends them in either order | swapped bars seen on Wynncraft in 0.2.0, matching in 0.2.1 | coded; the second order is tested on a rearranged capture |
+| Effect timers from the tab list footer, `Name (m:ss)` | none yet | assumed |
+| Spell combos RLR, RRR, RLL, RRL; swapped for Archer | general game knowledge; click counts tested in a local world | not confirmed on Wynncraft |
+| Weapon detected by the lore line `Class Type` | captured spear | coded, tested |
+| One spell per press, never queued or looped | wynncraft.com/rules, rule 2 | coded, tested |
+| Default keys Z X V R (C is Zoomify's, B Horizon's emote wheel) | tested in game | differs from the original |
+| Spell keys can be any key or mouse button; with a weapon held, a key the game also uses only casts | casts tested in a local world with Shift, middle, left and F6; blocking the game's action follows Horizon's documented `key_mapping_pre` | blocking not yet seen in game: the control socket skips that hook |
+| Roll % = (value - worst) / (best - worst), ranges from the public item API | 7 captured rolled items, 5 of them in tests; 2 seen on Wynncraft | coded, tested |
+| Dial glyph U+E000 to U+E023 is the roll, no hand is the worst | 16 captured dials | coded; used alone (`~`) when the item is unknown or its range no longer fits |
+| Overall % is the plain average of the rolls | none | assumed; the original may weigh them differently |
+| Spell names in `... Cost` lines | Bash and Uppercut captured, the rest general game knowledge | assumed for the rest; a wrong name falls back to the dial |
+| Map, minimap, icons, zoom, toolbar, editor, manager, territories, gathering filter | Wynntils source; used in a local world, map and minimap seen on Wynncraft | coded, tested |
+| Party list, "not in a party" | Wynntils' chat patterns; the second seen on Wynncraft | the messages for joining, leaving and inviting are not yet seen live |
+| Tracked quest: sidebar "Tracked ...:", name in white, place as `[x, y, z]` | Wynntils source; sidebar packets and line format seen on Wynncraft with a daily objective | no tracked quest seen live yet; a step without coordinates gets no marker |
+| Waypoints for opened loot chests | Wynntils source | not yet seen live |
+| Not possible for a sandboxed mod | no network, no clipboard | far away players and territory owners are missing; export and import use files |
+
+Map tables and pictures come from `tools/make_map.py`.
+
+Item ranges are in `src/items.tsv`. After a Wynncraft update: `python3 tools/make_items.py`, then rebuild.

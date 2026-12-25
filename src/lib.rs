@@ -1,0 +1,742 @@
+//! Wynncraft HUD bars, effect timers, spell keys, map and party menu. See PORT.md for what is
+//! known and what comes from Wynntils.
+mod items;
+mod map;
+mod menu;
+mod paint;
+mod party;
+mod quest;
+mod rules;
+mod settings;
+mod styled;
+mod waypoints;
+mod world;
+
+use map::{Scene, Seen};
+use menu::{Action, Lists, Menu, Tab};
+use mod_api::text::TextStyle;
+use mod_api::{
+    ClickInput, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow,
+    GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
+    KeyMappingPreEvent, Registrar, RegisterHudElementsEvent, RegistrationContext,
+    ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
+    ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
+    ScreenMouseScrolledPreEvent, ScreenRenderPostEvent, Text,
+};
+use party::{Order, Party};
+use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
+use settings::{number, on};
+use std::collections::{BTreeSet, VecDeque};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use waypoints::{Marker, Visibility, Waypoint};
+
+const MOD_ID: &str = "wynntils_horizon";
+const HUD: &str = "wynntils_horizon:hud";
+const HOTBAR: &str = "minecraft:hotbar";
+const SPELLS: [&str; 4] = ["spell_1", "spell_2", "spell_3", "spell_4"];
+const WAYPOINTS: &str = "waypoints.tsv";
+const EXPORTED: &str = "waypoints_export.tsv";
+const IMPORTED: &str = "waypoints_import.tsv";
+const GATHER: &str = "gathering.txt";
+/// Ticks between two party commands, so a list of invitations doesn't look like spam.
+const ORDER_TICKS: u32 = 12;
+const STALE_TICKS: u32 = 100;
+
+#[derive(Default)]
+struct State {
+    on_wynncraft: bool,
+    bar: ActionBar,
+    bar_age: u32,
+    effects: Vec<Effect>,
+    ticks: u32,
+    held: [bool; 4],
+    caster: Caster,
+    casting: bool,
+    menu: Menu,
+    seen: Seen,
+    files_read: bool,
+    waypoints: Vec<Waypoint>,
+    /// What the last delete took, to put back.
+    deleted: Vec<Waypoint>,
+    markers: Vec<Marker>,
+    board: quest::Board,
+    /// The step of the tracked quest, kept apart from the markers the player sets.
+    quest: Option<Marker>,
+    /// A quest step the player stopped following.
+    dropped: Option<[i32; 3]>,
+    gather: BTreeSet<usize>,
+    notice: Option<(String, u32)>,
+    /// The chest last given a waypoint, so an open one is looked at once.
+    chest: Option<[i32; 3]>,
+    unsaved: bool,
+    party: Party,
+    friends: Vec<([f64; 3], String)>,
+    own: String,
+    party_asked: bool,
+    orders: VecDeque<Order>,
+    next_order: u32,
+    /// The tick to ask who is in the party again, after an order that changes it.
+    party_again: Option<u32>,
+}
+
+#[derive(Default)]
+struct Wynntils {
+    state: Mutex<State>,
+}
+
+impl State {
+    /// The player's markers, then the tracked quest's.
+    fn followed(&self) -> Vec<Marker> {
+        let quest = self.quest.iter().filter(|q| self.dropped != Some(q.at));
+        self.markers.iter().filter(|m| quest.clone().all(|q| q.at != m.at)).chain(quest.clone()).cloned().collect()
+    }
+    fn unfollow(&mut self, at: [i32; 3]) {
+        self.markers.retain(|m| m.at != at);
+        if self.quest.as_ref().is_some_and(|q| q.at == at) {
+            self.dropped = Some(at);
+        }
+    }
+}
+
+impl Wynntils {
+    fn menu_tick(&self, host: &mut dyn ClientHost, state: &mut State) {
+        if !state.files_read {
+            state.files_read = true;
+            state.waypoints = read(host, WAYPOINTS).map(|t| waypoints::load(&t)).unwrap_or_default();
+            let shown = read(host, GATHER).unwrap_or_default();
+            let resources = world::resources();
+            state.gather = (0..resources.len()).filter(|i| shown.lines().any(|l| l == resources[*i].name)).collect();
+        }
+        for (key, tab) in [(settings::MENU_KEY, None), (settings::PARTY_KEY, Some(Tab::Party)), (settings::WAYPOINT_KEY, Some(Tab::Map))] {
+            if host.consume_click(MOD_ID, key) && host.mod_screen_open(MOD_ID) {
+                state.menu.show(tab.unwrap_or(state.menu.tab));
+                state.menu.centre();
+                state.party_asked = false;
+                if key == settings::WAYPOINT_KEY
+                    && let Some((at, _)) = player(host)
+                {
+                    act(host, state, Action::Edit(None, at.map(|v| v.floor() as i32)));
+                }
+            }
+        }
+        for action in std::mem::take(&mut state.menu.queue) {
+            act(host, state, action);
+        }
+        let party_shown = host.mod_screen() == Some(MOD_ID) && state.menu.tab == Tab::Party;
+        if party_shown && !state.party_asked && state.party.members.is_none() {
+            state.party_asked = true;
+            state.orders.push_back(Order::List);
+        }
+        if state.ticks % 10 == 0 {
+            let near = nearby_players(host);
+            let members = state.party.members.as_deref().unwrap_or_default();
+            state.friends = near.iter().filter(|(_, name)| members.contains(name)).cloned().collect();
+            state.menu.nearby = near.into_iter().map(|(_, name)| name).collect();
+            state.own = host.local_player().and_then(|p| p.name(host)).unwrap_or_default();
+        }
+        if state.party_again.is_some_and(|tick| tick == state.ticks) {
+            state.party_again = None;
+            state.orders.push_back(Order::List);
+        }
+        if state.ticks >= state.next_order
+            && let Some(command) = state.orders.pop_front().and_then(|order| {
+                let command = order.command()?;
+                state.party_again = (order != Order::List).then(|| state.ticks + 30);
+                Some(command)
+            })
+        {
+            let _ = host.send_chat(&command);
+            state.next_order = state.ticks + ORDER_TICKS;
+        }
+        if on(host, "reached")
+            && let Some((at, _)) = player(host)
+        {
+            let near = number(host, "reached_at");
+            state.markers.retain(|m| world::distance(m.at, at) > near);
+        }
+        if std::mem::take(&mut state.unsaved) {
+            write(host, WAYPOINTS, &waypoints::save(&state.waypoints));
+        }
+    }
+
+    /// Saves a waypoint for a good loot chest when it is opened.
+    fn mark_chest(&self, host: &dyn ClientHost, event: &ScreenRenderPostEvent<'_>) {
+        let Some(title) = event.screen.title.filter(|t| t.plain().contains("Loot Chest")) else { return };
+        let Some(CrosshairTarget::Block { pos, .. }) = host.crosshair_target() else { return };
+        let at = [pos.x, pos.y, pos.z];
+        let mut state = self.state();
+        if !(state.on_wynncraft || testing(host)) || !on(host, "chests") || state.chest == Some(at) {
+            return;
+        }
+        state.chest = Some(at);
+        let Some(tier) = styled::chest_tier(&styled::coded(title)) else { return };
+        let known = state.waypoints.iter().any(|w| w.at == at);
+        if tier as f64 >= number(host, "chest_tier") && !known {
+            state.waypoints.push(Waypoint {
+                at,
+                name: format!("Loot Chest {tier}"),
+                icon: world::icon(&format!("chest_t{tier}")),
+                colour: 0xFF_FFFF,
+                visibility: Visibility::Default,
+            });
+            state.unsaved = true;
+        }
+    }
+
+    /// Runs `f` on the menu while it is the open screen.
+    fn with_menu<T>(&self, host: &dyn ClientHost, f: impl FnOnce(&mut State) -> T) -> Option<T> {
+        (host.mod_screen() == Some(MOD_ID)).then(|| f(&mut self.state()))
+    }
+
+    fn state(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
+    match action {
+        Action::Open(tab) => {
+            state.menu.show(tab);
+            state.party_asked = false;
+        }
+        Action::Close => host.mod_screen_close(MOD_ID),
+        Action::Toggle(key) => {
+            let next = !on(host, key);
+            host.set_setting(MOD_ID, key, if next { "true" } else { "false" });
+        }
+        Action::Set(key, value) => host.set_setting(MOD_ID, key, &value),
+        Action::Rebind(id) => state.menu.rebind(id),
+        Action::Bind(id, key, modifiers) => {
+            host.set_keybind(MOD_ID, id, &key, modifiers);
+        }
+        Action::Mark(marker, keep) => {
+            if !keep {
+                state.markers.clear();
+            }
+            if state.dropped == Some(marker.at) {
+                state.dropped = None;
+            }
+            state.markers.retain(|m| m.at != marker.at);
+            state.markers.push(marker);
+        }
+        Action::Unmark(index) => {
+            if let Some(marker) = state.followed().get(index) {
+                state.unfollow(marker.at);
+            }
+        }
+        Action::MarkAll(list) => {
+            for waypoint in list.iter().filter_map(|i| state.waypoints.get(*i)) {
+                state.markers.retain(|m| m.at != waypoint.at);
+                state.markers.push(waypoint.marker());
+            }
+        }
+        Action::ClearMarkers => {
+            for marker in state.followed() {
+                state.unfollow(marker.at);
+            }
+        }
+        Action::ShowOnMap(at) => {
+            state.menu.show(Tab::Map);
+            state.menu.centre_on(at);
+        }
+        Action::Centre => state.menu.centre(),
+        Action::NextMarker => state.menu.next_marker(&state.followed()),
+        Action::Share { party, marker } => share(host, state, party, marker),
+        Action::Edit(index, at) => {
+            let fresh = Waypoint { at, name: String::new(), icon: 0, colour: 0xFF_FFFF, visibility: Visibility::Default };
+            let waypoint = index.and_then(|i| state.waypoints.get(i)).cloned().unwrap_or(fresh);
+            state.menu.edit(index, &waypoint, host);
+        }
+        Action::CancelEdit => state.menu.editor = None,
+        Action::SaveEdit => {
+            let made = state.menu.editor.as_ref().and_then(|e| Some((e.index, e.waypoint()?)));
+            if let Some((index, waypoint)) = made {
+                match index.and_then(|i| state.waypoints.get_mut(i)) {
+                    Some(old) => *old = waypoint,
+                    None => state.waypoints.push(waypoint),
+                }
+                state.menu.editor = None;
+                state.unsaved = true;
+            }
+        }
+        Action::PickIcon(icon) => {
+            if let Some(editor) = &mut state.menu.editor {
+                editor.icon = icon;
+            }
+        }
+        Action::PickColour(rgb) => {
+            if let Some(editor) = &mut state.menu.editor {
+                editor.colour(rgb);
+            }
+        }
+        Action::NextVisibility => {
+            if let Some(editor) = &mut state.menu.editor {
+                editor.visibility = editor.visibility.next();
+            }
+        }
+        Action::PutAt(at) => {
+            if let Some(editor) = &mut state.menu.editor {
+                editor.put_at(at);
+            }
+        }
+        Action::Delete(list) => {
+            let mut index = 0;
+            let (gone, kept) = std::mem::take(&mut state.waypoints).into_iter().partition(|_| {
+                index += 1;
+                list.contains(&(index - 1))
+            });
+            state.deleted = gone;
+            state.waypoints = kept;
+            state.menu.editor = None;
+            state.menu.selected.clear();
+            state.unsaved = true;
+        }
+        Action::UndoDelete => {
+            state.waypoints.append(&mut state.deleted);
+            state.unsaved = true;
+        }
+        Action::Export(list) => {
+            let list: Vec<Waypoint> = list.iter().filter_map(|i| state.waypoints.get(*i)).cloned().collect();
+            let kept = write(host, EXPORTED, &waypoints::save(&list));
+            let line = if kept { format!("Exported {} to {EXPORTED}", list.len()) } else { "Export failed".to_owned() };
+            state.notice = Some((line, state.ticks + 200));
+        }
+        Action::Import => {
+            let line = match read(host, IMPORTED) {
+                Some(text) => format!("Imported {} new", waypoints::merge(&mut state.waypoints, waypoints::load(&text))),
+                None => format!("Put a file named {IMPORTED} in the mod's config folder"),
+            };
+            state.notice = Some((line, state.ticks + 200));
+            state.unsaved = true;
+        }
+        Action::Select(index) => {
+            if !state.menu.selected.remove(&index) {
+                state.menu.selected.insert(index);
+            }
+        }
+        Action::SelectAll(list) => state.menu.selected = list.into_iter().collect(),
+        Action::NextSort => state.menu.sort = state.menu.sort.next(),
+        Action::Zoom(by) => state.menu.zoom_by(by),
+        Action::Territories => state.menu.territories = !state.menu.territories,
+        Action::GatherPanel => state.menu.gather_panel = !state.menu.gather_panel,
+        Action::Gather(list, show) => {
+            for index in list {
+                if show {
+                    state.gather.insert(index);
+                } else {
+                    state.gather.remove(&index);
+                }
+            }
+            let names: Vec<&str> = state.gather.iter().map(|i| world::resources()[*i].name).collect();
+            write(host, GATHER, &names.join("\n"));
+        }
+        Action::InviteTyped => {
+            if state.party.members.as_ref().is_none_or(Vec::is_empty) {
+                state.orders.push_back(Order::Create);
+            }
+            state.orders.extend(state.menu.take_invites().into_iter().map(Order::Invite));
+        }
+        Action::Party(order) => {
+            match &order {
+                Order::Join(_) => state.party.invited_by = None,
+                Order::Invite(_) if state.party.members.as_ref().is_none_or(Vec::is_empty) => {
+                    state.orders.push_back(Order::Create);
+                }
+                _ => {}
+            }
+            state.orders.push_back(order);
+        }
+    }
+}
+
+/// The words Wynntils uses, so its users can click them.
+fn share(host: &mut dyn ClientHost, state: &State, party: bool, marker: bool) {
+    let marker = state.followed().into_iter().next().filter(|_| marker);
+    let (what, at) = match marker {
+        Some(marker) => ("compass", marker.at),
+        None => match player(host) {
+            Some((at, _)) => ("location", at.map(|v| v.floor() as i32)),
+            None => return,
+        },
+    };
+    let [x, y, z] = at;
+    let channel = if party { "p" } else { "g" };
+    let _ = host.send_chat(&format!("/{channel} My {what} is at [{x}, {y}, {z}]"));
+}
+
+fn read(host: &dyn ClientHost, file: &str) -> Option<String> {
+    let bytes = host.data_files().read(&ConfigPath::new(file).ok()?).ok()?;
+    Some(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn write(host: &dyn ClientHost, file: &str, text: &str) -> bool {
+    ConfigPath::new(file).is_ok_and(|path| host.data_files().write(&path, text.as_bytes()).is_ok())
+}
+
+/// Where the player is, and their yaw.
+fn player(host: &dyn ClientHost) -> Option<([f64; 3], f32)> {
+    let entity = host.local_player()?.entity();
+    let [yaw, _] = entity.rotation(host)?;
+    Some((entity.position(host)?, yaw))
+}
+
+fn nearby_players(host: &dyn ClientHost) -> Vec<([f64; 3], String)> {
+    const REACH: f64 = 128.0;
+    let Some((at, _)) = player(host) else { return Vec::new() };
+    let Some(level) = host.client_session().client_level() else { return Vec::new() };
+    let own = host.local_player().map(|p| p.entity());
+    let near = level.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH));
+    let mut players: Vec<([f64; 3], String)> = near
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|entity| Some(*entity) != own)
+        .filter(|entity| entity.kind(host).is_some_and(|kind| kind.id(host) == "minecraft:player"))
+        .filter_map(|entity| Some((entity.position(host)?, entity.name(host)?)))
+        .filter(|(_, name)| party::is_player_name(name))
+        .collect();
+    players.sort_by(|a, b| a.1.cmp(&b.1));
+    players.dedup_by(|a, b| a.1 == b.1);
+    players
+}
+
+fn gui_scale(host: &dyn ClientHost) -> f32 {
+    host.gui_scale().unwrap_or(1).max(1) as f32
+}
+
+fn held_weapon(host: &dyn ClientHost) -> Option<Weapon> {
+    let stack = host.local_held_stack(Hand::Main)?;
+    let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
+    rules::weapon(&lore)
+}
+
+/// Whether a spell key bound to the same input as the game's `mapping` is being pressed.
+fn shares_spell_key(host: &dyn ClientHost, mapping: &str) -> bool {
+    let binds = host.all_keybinds();
+    let Some(game) = binds.iter().find(|b| b.owner.is_empty() && b.id == mapping) else {
+        return false;
+    };
+    let held = host.modifiers().bits;
+    SPELLS
+        .iter()
+        .filter_map(|id| host.mod_key(MOD_ID, id))
+        .any(|(key, modifiers)| rules::pressed_by(&game.key, held, &key, modifiers.bits))
+}
+
+fn testing(host: &dyn ClientHost) -> bool {
+    host.setting_bool("test_anywhere").unwrap_or(false)
+}
+
+/// Red for the worst roll through yellow to green for the best.
+fn coloured(label: String, quality: f32) -> Text {
+    let ramp = |v: f32| (85.0 + 170.0 * v.clamp(0.0, 1.0)) as u8;
+    let (red, green) = (ramp(2.0 - 2.0 * quality), ramp(2.0 * quality));
+    let mut style = TextStyle::default();
+    style.color = Some(format!("#{red:02x}{green:02x}55"));
+    style.font = Some("minecraft:default".to_owned());
+    style.italic = Some(false);
+    Text::literal(label).with_style(style)
+}
+
+#[mod_api::horizon_mod]
+impl Hooks for Wynntils {
+    fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
+        settings::register(r);
+    }
+
+    fn register_hud_elements(&self, _: &RegistrationContext, event: &mut RegisterHudElementsEvent<'_>) {
+        event.elements.push(HudElement::new(HUD, GuiLayerPlacement::Above(HOTBAR.into()), HOTBAR));
+    }
+
+    fn client_chat_received(
+        &self,
+        _: &mut dyn ClientHost,
+        event: &mut ClientChatReceivedEvent<'_>,
+    ) -> Flow {
+        let mut state = self.state();
+        if state.on_wynncraft {
+            let message = event.message.plain();
+            if event.overlay {
+                state.bar = rules::parse_action_bar(&message);
+                state.bar_age = 0;
+            } else {
+                let leader = styled::leader(&styled::coded(event.message));
+                let own = std::mem::take(&mut state.own);
+                state.party.hear(&message, leader, &own);
+                state.own = own;
+            }
+        }
+        Flow::Continue
+    }
+
+    fn client_player_logging_out(&self, _: &mut dyn ClientHost, _: &mut ClientPlayerLoggingOutEvent) {
+        let mut state = self.state();
+        let old = std::mem::take(&mut *state);
+        // What the player chose outlives a change of world, and the pictures stay decoded.
+        *state = State {
+            seen: old.seen,
+            files_read: old.files_read,
+            waypoints: old.waypoints,
+            deleted: old.deleted,
+            markers: old.markers,
+            gather: old.gather,
+            unsaved: old.unsaved,
+            ..State::default()
+        };
+    }
+
+    fn client_packet_body(&self, _: &mut dyn ClientHost, event: &mut ClientPacketBodyEvent<'_>) {
+        let packet = event.packet.id.to_string();
+        if quest::Board::wants(&packet) {
+            self.state().board.hear(&packet, event.body);
+        }
+    }
+
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        let mut state = self.state();
+        state.ticks = state.ticks.wrapping_add(1);
+        state.bar_age = state.bar_age.saturating_add(1);
+        // A step comes in several packets, so it is read once a tick has brought none.
+        if !std::mem::take(&mut state.board.changed) && state.ticks % 5 == 0 {
+            let shown = on(host, "follow_quest");
+            state.quest = state.board.tracked().filter(|_| shown).and_then(|t| t.marker);
+        }
+        if state.ticks % 20 == 0 {
+            let session = host.client_session();
+            state.on_wynncraft = session
+                .client_server()
+                .and_then(|server| server.address)
+                .is_some_and(|address| rules::is_wynncraft(&address));
+            state.effects = if state.on_wynncraft {
+                session
+                    .client_tab_list()
+                    .and_then(|tab| tab.footer)
+                    .map(|footer| rules::parse_effects(&footer.plain()))
+                    .unwrap_or_default()
+            } else {
+                Vec::new()
+            };
+        }
+        if !host.playing() {
+            state.caster.abort();
+        }
+        let allowed = state.on_wynncraft || testing(host);
+        if allowed && host.playing() || host.mod_screen() == Some(MOD_ID) {
+            self.menu_tick(host, &mut state);
+        }
+        for (i, id) in SPELLS.iter().enumerate() {
+            let clicked = host.consume_click(MOD_ID, id);
+            let was_held = std::mem::replace(&mut state.held[i], host.is_down(MOD_ID, id));
+            // Auto-repeat also counts as clicks: only a fresh press may cast.
+            if clicked && !was_held && on(host, "spell_keys") && allowed {
+                if let Some(weapon) = held_weapon(host) {
+                    state.caster.start(i, weapon);
+                }
+            }
+        }
+    }
+
+    /// A spell key may be one the game uses too: with a weapon in hand the spell takes it. The
+    /// game's action is dropped here, and the mod's own mapping still hears the press.
+    fn key_mapping_pre(&self, host: &mut dyn ClientHost, event: &mut KeyMappingPreEvent<'_>) -> Flow {
+        let allowed = self.state().on_wynncraft || testing(host);
+        if event.pressed
+            && allowed
+            && on(host, "spell_keys")
+            && shares_spell_key(host, event.mapping)
+            && held_weapon(host).is_some()
+        {
+            event.cancelled = true;
+        }
+        Flow::Continue
+    }
+
+    fn client_click_input(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut ClientClickInputEvent,
+    ) -> Option<ClickInput> {
+        let mut state = self.state();
+        if !event.held_repeat {
+            // Switching items mid-combo would click with the wrong thing.
+            if let Some(weapon) = state.caster.weapon()
+                && held_weapon(host) != Some(weapon)
+            {
+                state.caster.abort();
+            }
+            state.casting = state.caster.weapon().is_some();
+        }
+        if !state.casting {
+            return None;
+        }
+        // The player's own buttons rest during a cast, or they would break the combo.
+        let mut input = event.vanilla;
+        input.attack_clicks = 0;
+        input.use_clicks = 0;
+        input.attack_down = false;
+        input.use_down = false;
+        if !event.held_repeat {
+            let interval = number(host, "click_ticks") as u32;
+            match state.caster.tick(interval) {
+                Some(Click::Left) => {
+                    input.attack_clicks = 1;
+                    input.miss_time = 0;
+                }
+                Some(Click::Right) => input.use_clicks = 1,
+                None => {}
+            }
+        }
+        Some(input)
+    }
+
+    fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        self.mark_chest(host, event);
+        self.with_menu(host, |state| {
+            let Some((at, yaw)) = player(host) else { return };
+            let markers = state.followed();
+            let scene = Scene {
+                waypoints: &state.waypoints,
+                markers: &markers,
+                gather: &state.gather,
+                friends: &state.friends,
+                at,
+                yaw,
+                gui_scale: gui_scale(host),
+            };
+            let notice = state.notice.as_ref().filter(|(_, until)| *until > state.ticks);
+            let lists = Lists {
+                party: &state.party,
+                own: &state.own,
+                deleted: !state.deleted.is_empty(),
+                notice: notice.map(|(line, _)| line.as_str()),
+            };
+            state.menu.draw(&scene, &lists, &mut state.seen, host, event.draw, event.screen.mouse);
+        });
+    }
+
+    fn screen_mouse_button_pressed_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseButtonPressedPreEvent<'_>) -> Flow {
+        let used = self.with_menu(host, |state| {
+            state.menu.pressed(host, event.screen.mouse, event.button, event.modifiers);
+        });
+        event.cancelled |= used.is_some();
+        Flow::Continue
+    }
+
+    fn screen_mouse_button_released_pre(&self, host: &dyn ClientHost, _: &mut ScreenMouseButtonReleasedPreEvent<'_>) -> Flow {
+        self.with_menu(host, |state| state.menu.released());
+        Flow::Continue
+    }
+
+    fn screen_mouse_dragged_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseDraggedPreEvent<'_>) -> Flow {
+        self.with_menu(host, |state| {
+            state.menu.dragged(host, event.screen.mouse, event.button, event.delta);
+        });
+        Flow::Continue
+    }
+
+    fn screen_mouse_scrolled_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseScrolledPreEvent<'_>) -> Flow {
+        self.with_menu(host, |state| state.menu.scrolled(event.screen.mouse, event.scroll[1], gui_scale(host)));
+        Flow::Continue
+    }
+
+    fn screen_key_pressed_pre(&self, host: &dyn ClientHost, event: &mut ScreenKeyPressedPreEvent<'_>) -> Flow {
+        let used = self.with_menu(host, |state| state.menu.key(host, event.key, event.modifiers));
+        event.cancelled |= used == Some(true);
+        Flow::Continue
+    }
+
+    fn screen_key_released_pre(&self, host: &dyn ClientHost, event: &mut ScreenKeyReleasedPreEvent<'_>) -> Flow {
+        self.with_menu(host, |state| state.menu.key_released(event.key));
+        Flow::Continue
+    }
+
+    fn screen_char_typed_pre(&self, host: &dyn ClientHost, event: &mut ScreenCharTypedPreEvent<'_>) -> Flow {
+        let used = self.with_menu(host, |state| state.menu.typed(host, event.c));
+        event.cancelled |= used == Some(true);
+        Flow::Continue
+    }
+
+    fn item_tooltip(&self, host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
+        let active = self.state().on_wynncraft || testing(host);
+        if !active || !on(host, "item_rolls") {
+            return;
+        }
+        let Some(name) = event.stack.display_name_plain(host) else { return };
+        let lines: Vec<String> = event.lines.iter().map(|(line, _)| line.plain()).collect();
+        let rolls = items::rolls(&name, &lines);
+        let ranges = on(host, "item_ranges");
+        for roll in &rolls {
+            let percent = (roll.quality * 100.0).round();
+            let label = match roll.range {
+                Some((worst, best)) if ranges => format!(" {percent}% [{worst}, {best}]"),
+                Some(_) => format!(" {percent}%"),
+                // Read off the dial, so only near.
+                None => format!(" ~{percent}%"),
+            };
+            event.lines[roll.line].0.children.push(coloured(label, roll.quality));
+        }
+        if let Some(quality) = items::overall(&rolls) {
+            let title = items::clean(&name);
+            let at = lines.iter().rposition(|line| items::clean(line) == title).unwrap_or(0);
+            let label = format!(" [{:.1}%]", quality * 100.0);
+            event.lines[at].0.children.push(coloured(label, quality));
+        }
+    }
+
+    fn gui_layer_draw(&self, host: &dyn ClientHost, event: &mut GuiLayerDrawEvent<'_>) {
+        if event.layer != HUD {
+            return;
+        }
+        let mut state = self.state();
+        let state = &mut *state;
+        if !state.on_wynncraft && !testing(host) {
+            return;
+        }
+        let height = event.draw.size()[1];
+        let share = number(host, "hud_y") as f32 / 100.0;
+        let mut y = (height * share).round();
+        if let Some((at, yaw)) = player(host) {
+            let markers = state.followed();
+            let scene = Scene {
+                waypoints: &state.waypoints,
+                markers: &markers,
+                gather: &state.gather,
+                friends: &state.friends,
+                at,
+                yaw,
+                gui_scale: gui_scale(host),
+            };
+            map::draw_world(host, event.draw, &scene);
+            if on(host, "minimap")
+                && let Some(below) = map::draw_minimap(host, event.draw, &scene, &mut state.seen)
+            {
+                y = y.max(below + 4.0);
+            }
+        }
+        if on(host, "bars") && state.bar_age < STALE_TICKS {
+            for (stat, colour) in [(state.bar.health, 0xFFD8_3A3A), (state.bar.mana, 0xFF2F_9FE0)] {
+                if let Some(stat) = stat {
+                    stat_bar(event.draw, y, stat, colour);
+                    y += 14.0;
+                }
+            }
+        }
+        if on(host, "effects") {
+            for effect in &state.effects {
+                let line = format!("{} {}:{:02}", effect.name, effect.seconds / 60, effect.seconds % 60);
+                let colour = if effect.seconds <= 10 { 0xFFFF_7070 } else { 0xFFFF_FFFF };
+                event.draw.text(&line, [4.0, y], colour, true);
+                y += 10.0;
+            }
+        }
+    }
+}
+
+fn stat_bar(draw: &mut dyn DrawContext, y: f32, stat: Stat, colour: u32) {
+    const WIDTH: f32 = 100.0;
+    draw.fill([4.0, y, WIDTH + 2.0, 12.0], 0xA000_0000);
+    draw.fill([5.0, y + 1.0, WIDTH * stat.fraction(), 10.0], colour);
+    let label = format!("{} / {} ({:.0}%)", stat.now, stat.max, stat.fraction() * 100.0);
+    let x = 5.0 + (WIDTH - draw.text_width(&label)) / 2.0;
+    draw.text(&label, [x, y + 2.0], 0xFFFF_FFFF, true);
+}
