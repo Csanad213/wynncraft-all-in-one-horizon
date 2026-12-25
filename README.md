@@ -10,6 +10,9 @@
 | ![The trade market](docs/market.jpg) The trade market | ![The Seaskipper](docs/seaskipper.jpg) The Seaskipper with a map |
 | ![Quests, nearest first](docs/quests.jpg) Quests, nearest first | ![The daily objective](docs/objectives.jpg) The daily objective, bottom left |
 
+![The Assassin's four spells](docs/spells.jpg)
+The Assassin's four spells, in a test world
+
 ## Features
 
 - Map and minimap with quests, services, caves, gathering nodes and guild territories

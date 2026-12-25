@@ -191,6 +191,12 @@ impl Moves {
         }
     }
 
+    /// Whether a spell's move goes on.
+    pub fn casts(&self, now: u64) -> bool {
+        let spell = self.arm.zip(self.spell).and_then(|(arm, (spell, at))| Some((crate::spells::of(arm, spell)?.hand.0, at)));
+        spell.is_some_and(|(lasts, at)| now.saturating_sub(at) as f32 / 1000.0 < lasts)
+    }
+
     pub fn strike(&mut self, now: u64) {
         if self.arm.is_some() && self.attack.is_none_or(|at| now > at + ONE_ATTACK) {
             self.attack = Some(now);

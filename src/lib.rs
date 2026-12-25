@@ -26,6 +26,7 @@ mod rings;
 mod rules;
 mod scenery;
 mod settings;
+mod run;
 mod signs;
 mod spells;
 mod sprites;
@@ -107,6 +108,7 @@ struct State {
     moves: pose::Moves,
     /// Whether the open screen lets the player walk, and when it was last drawn.
     walks: (bool, u64),
+    run: run::Run,
     /// The player's entity as models name it.
     own_id: Option<u32>,
     now: u64,
@@ -1134,7 +1136,12 @@ impl Hooks for Wynntils {
             if !state.casting {
                 state.moves.swung(event.render.swing, now);
             }
-            let pose = state.moves.weapon(now, on(host, "hand_spells"), on(host, "hand_attacks"), on(host, "hand_idle"));
+            let spells = on(host, "hand_spells");
+            // The clicks of a cast swing the arm, which would shake the spell's own move.
+            if spells && state.moves.casts(now) {
+                event.render.swing = 0.0;
+            }
+            let pose = state.moves.weapon(now, spells, on(host, "hand_attacks"), on(host, "hand_idle"));
             if pose != ([0.0; 3], [0.0; 3]) || pose::moved(host) {
                 pose::hand(host, event.render, pose);
             }
@@ -1449,18 +1456,20 @@ impl Hooks for Wynntils {
     fn movement_input(&self, host: &dyn ClientHost, event: &mut MovementInputEvent) {
         /// A menu that wasn't drawn for this long is closed.
         const STALE: u64 = 250;
-        let state = self.state();
+        let mut state = self.state();
         let (walks, drawn) = state.walks;
-        if !walks || host.playing() || host.millis() > drawn + STALE || !on(host, "menu_walk") || !(state.on_wynncraft || testing(host)) {
-            return;
+        let open = walks && !host.playing() && host.millis() <= drawn + STALE;
+        if open && on(host, "menu_walk") && (state.on_wynncraft || testing(host)) {
+            let held = |key: &str| matches!(host.mapping_physical_down(key), Ok(Some(true)));
+            event.forward_key = held("key.forward");
+            event.backward_key = held("key.back");
+            event.left_key = held("key.left");
+            event.right_key = held("key.right");
+            event.jump = held("key.jump");
+            event.sprint |= held("key.sprint");
         }
-        let held = |key: &str| matches!(host.mapping_physical_down(key), Ok(Some(true)));
-        event.forward_key = held("key.forward");
-        event.backward_key = held("key.back");
-        event.left_key = held("key.left");
-        event.right_key = held("key.right");
-        event.jump = held("key.jump");
-        event.sprint |= held("key.sprint");
+        let running = host.local_player().and_then(|p| p.entity().is_sprinting(host)).unwrap_or_default();
+        event.sprint = state.run.tick(event.forward_key || event.forward > 0.0, event.sprint, running);
     }
 
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
