@@ -135,7 +135,7 @@ struct State {
     /// The texts floating in the world, by entity.
     labels: HashMap<i32, String>,
     signs: signs::Signs,
-    tracked: Option<String>,
+    tracked: Option<quest::Tracked>,
     channel: chat::Channel,
     tabs: talk::Tabs,
     /// Reaches to draw around the player.
@@ -1053,8 +1053,11 @@ impl Hooks for Wynntils {
     }
 
     fn gui_layer_pre(&self, host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
-        if event.layer == "minecraft:scoreboard_sidebar" && on(host, "hide_sidebar") && (self.state().on_wynncraft || testing(host)) {
-            event.cancelled = true;
+        if event.layer == "minecraft:scoreboard_sidebar" {
+            let state = self.state();
+            // With the tracker on, the mod draws what else the sidebar says.
+            let replaced = || on(host, "tracker") && state.board.rest().is_some();
+            event.cancelled |= (state.on_wynncraft || testing(host)) && (on(host, "hide_sidebar") || replaced());
         }
         Flow::Continue
     }
@@ -1276,9 +1279,18 @@ impl Hooks for Wynntils {
         // A step comes in several packets, so it is read once a tick has brought none.
         if !std::mem::take(&mut state.board.changed) && state.ticks % 5 == 0 {
             let shown = on(host, "follow_quest");
-            let (name, marker) = state.board.tracked().map_or((None, None), |t| (Some(t.name), t.marker));
-            state.quest = marker.or_else(|| state.signs.marker(name.as_deref())).filter(|_| shown);
-            state.tracked = name;
+            let tracked = state.board.tracked();
+            let marker = tracked.as_ref().and_then(|t| t.marker.clone());
+            state.quest = marker.or_else(|| state.signs.marker(tracked.as_ref().map(|t| t.name.as_str()))).filter(|_| shown);
+            // Events count down in their text, which is no news.
+            if let Some(new) = tracked.as_ref().filter(|t| t.kind != "World Event" && !t.task.is_empty())
+                && state.tracked.as_ref() != Some(new)
+                && state.on_wynncraft
+                && on(host, "tracker_sound")
+            {
+                host.play_local_sound(&SoundPlay::ui("minecraft:entity.experience_orb.pickup").with_volume(0.4), 0);
+            }
+            state.tracked = tracked;
         }
         if state.ticks % 5 == 0 && (state.on_wynncraft || testing(host)) {
             self.live_tick(host, &mut state);
@@ -1480,7 +1492,7 @@ impl Hooks for Wynntils {
                 markers: &markers,
                 gather: &state.gather,
                 friends: &state.friends,
-                tracked: state.tracked.as_deref(),
+                tracked: state.tracked.as_ref().map(|t| t.name.as_str()),
                 book: &state.panel.quests,
                 at,
                 yaw,
@@ -1633,7 +1645,7 @@ impl Hooks for Wynntils {
                 markers: &markers,
                 gather: &state.gather,
                 friends: &state.friends,
-                tracked: state.tracked.as_deref(),
+                tracked: state.tracked.as_ref().map(|t| t.name.as_str()),
                 book: &state.panel.quests,
                 at,
                 yaw,
@@ -1661,6 +1673,16 @@ impl Hooks for Wynntils {
                 let colour = if effect.seconds <= 10 { 0xFFFF_7070 } else { 0xFFFF_FFFF };
                 event.draw.text(&line, [4.0, y], colour, true);
                 y += 10.0;
+            }
+        }
+        if on(host, "tracker") {
+            if let Some(tracked) = &state.tracked {
+                live::draw_tracker(event.draw, tracked);
+            }
+            if !on(host, "hide_sidebar")
+                && let Some(rest) = state.board.rest()
+            {
+                live::draw_sidebar(event.draw, &rest);
             }
         }
         let now = host.millis();

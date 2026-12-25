@@ -20,6 +20,7 @@
 - Healing potions are held back while your health is high
 - Item rolls: percentages, ranges, reroll chances, the item's average; decimals and colours to choose; what unidentified items can be
 - Stats in Wynntils', Wynncraft's or the old order, in groups; what each stat counts by Wynnpool's weights
+- What to do next for the tracked activity at the top right, in place of its part of the sidebar
 - Compare items side by side
 - Item guide and shopping list with Wynncraft's own item pictures
 - Your weapon and body move with attacks, spells, walking and standing, each weapon type in its own way

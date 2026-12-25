@@ -359,6 +359,62 @@ impl Live {
     }
 }
 
+/// Wynntils' colour for each kind of activity.
+fn activity_colour(kind: &str) -> u32 {
+    match kind {
+        "Quest" => 0xFF29_CC96,
+        "Storyline Quest" => 0xFF33_B33B,
+        "Mini-Quest" => 0xFFB3_8FAD,
+        "World Event" => 0xFF00_BDBF,
+        "Cave" => 0xFFFF_8C19,
+        "Dungeon" => 0xFFCC_6677,
+        "Raid" => 0xFFD6_401E,
+        "Boss Altar" => 0xFFF2_D349,
+        "Lootrun Camp" => 0xFF33_99CC,
+        "Mount Enclosure" => 0xFF8F_663D,
+        "Time Trial" => 0xFF1E_BF97,
+        _ => 0xFFA1_C3E6,
+    }
+}
+
+/// The tracked activity and what to do, under the coordinates in the corner, as Wynntils' content
+/// tracker shows it.
+pub fn draw_tracker(draw: &mut dyn DrawContext, tracked: &crate::quest::Tracked) {
+    const TOP: f32 = 14.0;
+    const EDGE: f32 = 5.0;
+    const ICON: f32 = 16.0;
+    let [width, _] = draw.size();
+    let most = (width * 0.36).clamp(100.0, 260.0);
+    let lines = crate::quest::wrapped(&tracked.task, |line| draw.text_width(line) <= most);
+    let title = crate::quest::wrapped(&format!("{} - {}", tracked.kind, tracked.name), |line| draw.text_width(line) <= most - ICON);
+    let wide = lines.iter().map(|line| draw.text_width(line)).chain(title.iter().map(|line| draw.text_width(line) + ICON)).fold(0.0, f32::max);
+    let left = width - EDGE - wide;
+    let mut paint = crate::paint::Paint::new();
+    paint.icon(crate::world::icon(tracked.icon()), [left + 5.0, TOP + 4.0], 0.7, 0.0, 0xFFFF_FFFF);
+    paint.draw(draw);
+    let colour = activity_colour(&tracked.kind);
+    let title = title.iter().map(|line| (line, ICON, colour));
+    for (i, (line, indent, colour)) in title.chain(lines.iter().map(|line| (line, 0.0, 0xFFFF_FFFF))).enumerate() {
+        draw.text(line, [left + indent, TOP + i as f32 * 10.0], colour, true);
+    }
+}
+
+/// The rest of the sidebar, where the game would have drawn it.
+pub fn draw_sidebar(draw: &mut dyn DrawContext, lines: &[&str]) {
+    const LINE: f32 = 9.0;
+    let [width, height] = draw.size();
+    let lines: Vec<String> = lines.iter().map(|line| line.replace(['À', '֎'], "")).collect();
+    let wide = lines.iter().map(|line| draw.text_width(line)).fold(0.0, f32::max);
+    let tall = lines.len() as f32 * LINE;
+    let (left, top) = (width - wide - 3.0, (height / 2.0 + tall / 3.0 - tall).round());
+    if !lines.is_empty() {
+        draw.fill([left - 2.0, top - 1.0, wide + 4.0, tall + 1.0], 0x4D00_0000);
+    }
+    for (i, line) in lines.iter().enumerate() {
+        draw.text(line, [left, top + i as f32 * LINE], 0xFFFF_FFFF, false);
+    }
+}
+
 /// A red edge that grows as health falls below the chosen share.
 pub fn draw_low_health(host: &dyn ClientHost, draw: &mut dyn DrawContext, health: Stat, now: u64) {
     let limit = number(host, "low_health_at") as f32 / 100.0;

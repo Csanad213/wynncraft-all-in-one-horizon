@@ -19,6 +19,27 @@ pub struct Tracked {
     pub name: String,
     /// Where the current step is, when its text says so.
     pub marker: Option<Marker>,
+    /// `Quest`, `Cave` and so on.
+    pub kind: String,
+    /// What to do now, with colour codes as Wynntils shows them.
+    pub task: String,
+}
+
+impl Tracked {
+    pub fn icon(&self) -> &'static str {
+        match self.kind.as_str() {
+            "Quest" | "Storyline Quest" => "quest_icon",
+            "Mini-Quest" => "mini_quest_icon",
+            "Cave" => "cave",
+            "Dungeon" => "dungeon_entrance",
+            "Raid" => "raid_entrance",
+            "Boss Altar" => "boss_altar",
+            "Lootrun Camp" => "lootrun_camp",
+            "Time Trial" => "time_trial_icon",
+            "World Event" => "star",
+            _ => "waypoint",
+        }
+    }
 }
 
 pub struct Body<'a>(pub &'a [u8]);
@@ -101,6 +122,21 @@ impl Board {
         lines.into_iter().map(|(line, _)| plain(line)).collect()
     }
 
+    /// The sidebar without the tracked activity, as sent. None when nothing is tracked.
+    pub fn rest(&self) -> Option<Vec<&str>> {
+        let mut lines: Vec<(&String, &i32)> = self.objectives.get(&self.shown)?.iter().collect();
+        lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
+        let lines: Vec<&str> = lines.into_iter().map(|(line, _)| line.as_str()).collect();
+        let from = lines.iter().position(|line| is_header(&plain(line)))?;
+        let to = lines[from..].iter().position(|line| plain(line).is_empty()).map_or(lines.len(), |length| from + length);
+        let mut rest: Vec<&str> = lines[..from].iter().chain(&lines[to..]).copied().collect();
+        while rest.last().is_some_and(|line| plain(line).is_empty()) {
+            rest.pop();
+        }
+        let blank = rest.iter().take_while(|line| plain(line).is_empty()).count();
+        Some(rest.split_off(blank))
+    }
+
     pub fn tracked(&self) -> Option<Tracked> {
         let mut lines: Vec<(&String, &i32)> = self.objectives.get(&self.shown)?.iter().collect();
         lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
@@ -124,14 +160,45 @@ fn plain(line: &str) -> String {
     out.trim().to_owned()
 }
 
+fn is_header(line: &str) -> bool {
+    line.split_once("Tracked ").is_some_and(|(_, kind)| kind.ends_with(':'))
+}
+
+/// Coded text in lines that fit. Colours go on in the next line.
+pub fn wrapped(text: &str, fits: impl Fn(&str) -> bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    let mut codes = String::new();
+    for word in text.split_whitespace() {
+        let longer = if line.is_empty() { format!("{codes}{word}") } else { format!("{line} {word}") };
+        if !line.is_empty() && !fits(&longer) {
+            lines.push(std::mem::replace(&mut line, format!("{codes}{word}")));
+        } else {
+            line = longer;
+        }
+        for code in word.split('§').skip(1).filter_map(|part| part.chars().next()) {
+            // A colour also ends bold and the like.
+            if code.is_ascii_hexdigit() || code == 'r' {
+                codes.clear();
+            }
+            codes.extend(['§', code]);
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
+
 /// The lines under "Tracked Quest:" up to an empty one: the name in white, then what to do.
 fn tracked<'a>(lines: impl Iterator<Item = &'a str>) -> Option<Tracked> {
-    let mut lines = lines.skip_while(|line| !plain(line).contains("Tracked "));
+    let mut lines = lines.skip_while(|line| !is_header(&plain(line)));
     let header = plain(lines.next()?);
     let (_, kind) = header.split_once("Tracked ")?;
     let kind = kind.strip_suffix(':')?;
     let mut name: Vec<String> = Vec::new();
     let mut task: Vec<String> = Vec::new();
+    let mut coded: Vec<String> = Vec::new();
     for line in lines {
         let text = plain(line);
         if text.is_empty() {
@@ -139,15 +206,15 @@ fn tracked<'a>(lines: impl Iterator<Item = &'a str>) -> Option<Tracked> {
         }
         let part = if task.is_empty() && line.trim_start_matches('À').starts_with("§f") { &mut name } else { &mut task };
         part.push(text);
+        if !task.is_empty() {
+            coded.push(line.replace(['À', '֎'], "").replace("§f", "§b").replace("§7", "§f"));
+        }
     }
     let name = name.join(" ");
-    let icon = match kind {
-        "Quest" => "quest_icon",
-        "Mini-Quest" => "mini_quest_icon",
-        _ => "waypoint",
-    };
-    let marker = place(&task.join(" ")).map(|at| Marker { at, name: name.clone(), icon: world::icon(icon), colour: 0xFF_FFFF });
-    Some(Tracked { name, marker })
+    let mut tracked = Tracked { name, marker: None, kind: kind.to_owned(), task: coded.join(" ") };
+    let icon = world::icon(tracked.icon());
+    tracked.marker = place(&task.join(" ")).map(|at| Marker { at, name: tracked.name.clone(), icon, colour: 0xFF_FFFF });
+    Some(tracked)
 }
 
 /// The first "[x, y, z]" of a text, or "[x, z]".
@@ -189,13 +256,23 @@ mod tests {
         board.hear("minecraft:set_display_objective", &[vec![1], string("sb")].concat());
         let found = board.tracked().unwrap();
         assert_eq!(found.name, "King's Recruit");
-        assert_eq!(found.marker.unwrap().at, [-805, 67, -1590]);
+        assert_eq!(found.marker.as_ref().unwrap().at, [-805, 67, -1590]);
+        assert_eq!((found.kind.as_str(), found.icon()), ("Quest", "quest_icon"));
+        assert_eq!(found.task, "§fTalk to§b Aledar §fat §b[-805, 67, §b-1590]");
+        assert_eq!(board.rest().unwrap(), ["§6Objective [1, 2, 3]"]);
 
         board.hear("minecraft:reset_score", &[string("§7at §f[-805, 67,"), vec![0]].concat());
         board.hear("minecraft:reset_score", &[string("§f-1590]"), vec![1], string("sb")].concat());
         assert_eq!(board.tracked().unwrap().marker, None);
         board.hear("minecraft:set_objective", &[string("sb"), vec![1]].concat());
         assert_eq!(board.tracked(), None);
+    }
+
+    #[test]
+    fn a_task_wraps_and_keeps_its_colours() {
+        let short = |line: &str| plain(line).chars().count() <= 14;
+        assert_eq!(wrapped("§fTalk to§b Aledar §fat §b[-805, 67, §b-1590]", short), ["§fTalk to§b Aledar", "§b§fat §b[-805, 67,", "§b§b-1590]"]);
+        assert!(wrapped("", short).is_empty());
     }
 
     #[test]
