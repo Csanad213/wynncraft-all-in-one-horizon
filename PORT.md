@@ -72,3 +72,10 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Wynnventory: prices | its server only answers with the key built into that mod, which is not ours to use | instead the lowest price you last saw in the trade market is remembered on your computer; a made-up market in a local world |
 | Wynnventory: loot pools | public API | done with `/lootpools` |
 | Dialogue Skip | it presses the key for you | left out: Wynncraft's rule on automation |
+| WynnVista | its place outlines (MIT); all four seen in a local world | drawn anew with plain see-through faces; not yet seen on Wynncraft |
+| WynnHandScale, WynnAnimated | only their public descriptions; written anew, seen in a local world | done with other looks. Only your own spells cast with a key get a pose |
+| WynnMounts | | the mount feeding helper does this part |
+| WynnLODGrabber | it fetches data for Voxy and Distant Horizons, which Horizon doesn't have | left out |
+| WynnIris | a change to Iris; Horizon has its own shaders | left out |
+| Weather Changer, ItemPhysic Lite | written anew, evening and flat items seen in a local world | done; it only changes what you see. Rain and storm are not yet seen |
+| Other mods of the pack without a Horizon version | `horizon-launcher mods check` | left out |

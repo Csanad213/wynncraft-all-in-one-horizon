@@ -17,6 +17,9 @@
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, search box in banks and lists
 - One-press spell keys, one spell per press
+- Scenery far away: smoke over Mount Wynn, mist over the woods, glow over the Roots of Corruption, the void under the Sky Islands
+- Weapon size and place in your hand, a pose for each spell you cast with a key, the time and weather you see, dropped items lying flat (off by default)
+- A search box for the settings
 - From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 
 [PORT.md](PORT.md) lists what has been checked on Wynncraft and what is still assumed.

@@ -16,9 +16,11 @@ mod mount;
 mod nbt;
 mod paint;
 mod party;
+mod pose;
 mod quest;
 mod raid;
 mod rules;
+mod scenery;
 mod settings;
 mod styled;
 mod tetris;
@@ -38,7 +40,7 @@ use menu::{Action, Lists, Menu, Tab};
 use mod_api::text::TextStyle;
 use mod_api::{
     ClickInput, ClientChatEvent, ClientChatReceivedEvent, ClientClickInputEvent, ClientHost,
-    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SoundRef, SoundSource,
+    ClientPacketBodyEvent, ClientPlayerLoggingOutEvent, ClientTickPostEvent, ConfigPath, CrosshairTarget, DrawContext, Flow, CommandEvent, CustomizeBossEventProgressEvent, GuiLayerPreEvent, SoundPlay, SkyEnvironmentEvent, RenderNonLivingPreEvent, LivingModelPosedEvent, RenderHandEvent, SoundRef, SoundSource, RenderLevelStage, RenderLevelStageEvent,
     GuiLayerDrawEvent, GuiLayerPlacement, Hand, Hooks, HudElement, ItemTooltipEvent,
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
@@ -83,6 +85,11 @@ struct State {
     held: [bool; 4],
     caster: Caster,
     casting: bool,
+    /// The last spell cast with a key, and when.
+    cast: Option<(usize, u64)>,
+    /// The player's entity as models name it.
+    own_id: Option<u32>,
+    now: u64,
     menu: Menu,
     bag: bag::Bag,
     seen: Seen,
@@ -841,6 +848,10 @@ impl Hooks for Wynntils {
     }
 
     fn render_player_pre(&self, host: &dyn ClientHost, event: &mut RenderPlayerPreEvent<'_>) -> Flow {
+        if event.who.local {
+            let mut state = self.state();
+            (state.own_id, state.now) = (Some(event.player.id), host.millis());
+        }
         // Wynncraft's NPCs are players too, with names no player can have.
         if event.who.local || !party::is_player_name(event.who.name) {
             return Flow::Continue;
@@ -854,6 +865,71 @@ impl Hooks for Wynntils {
                 _ => false,
             };
         Flow::Continue
+    }
+
+    fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
+        if event.render.hand == Hand::Main
+            && pose::moved(host)
+            && (self.state().on_wynncraft || testing(host))
+            && held_weapon(host).is_some()
+        {
+            pose::hand(host, event.render);
+        }
+        Flow::Continue
+    }
+
+    fn living_model_posed(&self, _: &dyn LoopContext, event: &mut LivingModelPosedEvent<'_>) {
+        let mut state = self.state();
+        let Some((spell, at)) = state.cast.filter(|_| state.own_id == Some(event.entity.id)) else { return };
+        let since = state.now.saturating_sub(at) as f32 / 1000.0;
+        if !pose::cast(event.model, spell, since) {
+            state.cast = None;
+        }
+    }
+
+    fn sky_environment(&self, host: &dyn ClientHost, event: &mut SkyEnvironmentEvent) {
+        let (time, weather) = (settings::chosen(host, "sky_time"), settings::chosen(host, "sky_weather"));
+        if time == 0 && weather == 0 || !(self.state().on_wynncraft || testing(host)) {
+            return;
+        }
+        event.day_time = [event.day_time, 0, 6000, 12_500, 18_000][time.min(4)];
+        (event.rain, event.thunder) = match weather {
+            1 => (0.0, 0.0),
+            2 => (1.0, 0.0),
+            3 => (1.0, 1.0),
+            _ => (event.rain, event.thunder),
+        };
+    }
+
+    fn render_non_living_pre(&self, host: &dyn ClientHost, event: &mut RenderNonLivingPreEvent<'_>) -> Flow {
+        if event.kind == "minecraft:item"
+            && on(host, "flat_items")
+            && (self.state().on_wynncraft || testing(host))
+            && let Some(item) = &event.entity.item
+            && let Some(stack) = &item.stack
+        {
+            event.cancelled = pose::lie(event.draw, stack, item.bob_offset);
+        }
+        Flow::Continue
+    }
+
+    fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+        if event.stage != RenderLevelStage::AfterWeather || !(self.state().on_wynncraft || testing(host)) {
+            return;
+        }
+        let shown = scenery::Shown {
+            smoke: on(host, "wynn_smoke"),
+            roots: on(host, "roots_fog"),
+            mist: on(host, "woods_mist"),
+            void: on(host, "islands_void"),
+        };
+        let time = host.client_session().client_level().and_then(|level| level.day_time(host)).unwrap_or(6000);
+        // Wrapped far apart, so the numbers stay exact and a jump is seen once in weeks.
+        let seconds = (event.view.game_time.rem_euclid(24_000_000) as f64 + f64::from(event.view.partial_tick)) / 20.0;
+        let quads = scenery::quads(event.view.camera, time, seconds, shown);
+        if !quads.is_empty() {
+            let _ = event.draw.quads(&quads);
+        }
     }
 
     fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
@@ -957,7 +1033,9 @@ impl Hooks for Wynntils {
             // Auto-repeat also counts as clicks: only a fresh press may cast.
             if clicked && !was_held && on(host, "spell_keys") && allowed {
                 if let Some(weapon) = held_weapon(host) {
-                    state.caster.start(i, weapon);
+                    if state.caster.start(i, weapon) {
+                        state.cast = Some((i, host.millis())).filter(|_| on(host, "spell_poses"));
+                    }
                 }
             }
         }

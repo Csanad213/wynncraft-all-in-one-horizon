@@ -19,7 +19,7 @@ pub const SILENCE_KEY: &str = "silence";
 pub const GUILD_KEY: &str = "guild_menu";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
-pub const GROUPS: [(&str, &[Setting]); 11] = [
+pub const GROUPS: [(&str, &[Setting]); 13] = [
     (
         "hud",
         &[
@@ -127,6 +127,31 @@ pub const GROUPS: [(&str, &[Setting]); 11] = [
         ],
     ),
     (
+        "looks",
+        &[
+            Toggle { key: "spell_poses", default: true },
+            Range { key: "hand_scale", min: 20.0, max: 200.0, step: 5.0, default: 100.0 },
+            Range { key: "hand_x", min: -100.0, max: 100.0, step: 5.0, default: 0.0 },
+            Range { key: "hand_y", min: -100.0, max: 100.0, step: 5.0, default: 0.0 },
+            Range { key: "hand_z", min: -100.0, max: 100.0, step: 5.0, default: 0.0 },
+            Range { key: "hand_pitch", min: -180.0, max: 180.0, step: 5.0, default: 0.0 },
+            Range { key: "hand_yaw", min: -180.0, max: 180.0, step: 5.0, default: 0.0 },
+            Range { key: "hand_roll", min: -180.0, max: 180.0, step: 5.0, default: 0.0 },
+        ],
+    ),
+    (
+        "scenery",
+        &[
+            Choice { key: "sky_time", options: &["server", "morning", "noon", "evening", "night"], default: 0 },
+            Choice { key: "sky_weather", options: &["server", "clear", "rain", "storm"], default: 0 },
+            Toggle { key: "flat_items", default: false },
+            Toggle { key: "wynn_smoke", default: true },
+            Toggle { key: "woods_mist", default: true },
+            Toggle { key: "roots_fog", default: true },
+            Toggle { key: "islands_void", default: true },
+        ],
+    ),
+    (
         "world",
         &[
             Toggle { key: "beacons", default: true },
@@ -206,6 +231,15 @@ pub fn number(host: &dyn ClientHost, key: &str) -> f64 {
 pub fn chosen(host: &dyn ClientHost, key: &str) -> usize {
     let Some(Choice { options, default, .. }) = find(key) else { return 0 };
     host.setting_choice(key).map_or(*default, |i| i as usize).min(options.len() - 1)
+}
+
+impl Setting {
+    pub fn label(&self) -> String {
+        match self {
+            Key { id, .. } => key_label(id),
+            Toggle { key, .. } | Range { key, .. } | Choice { key, .. } => setting_label(key),
+        }
+    }
 }
 
 pub fn setting_label(key: &str) -> String {

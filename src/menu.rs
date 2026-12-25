@@ -131,6 +131,7 @@ pub struct Menu {
     confirm: Option<Order>,
     search: Form,
     find: Form,
+    settings: Form,
     invite: Form,
 }
 
@@ -249,6 +250,7 @@ impl Default for Menu {
             confirm: None,
             search: Form::new(&[(40, "Search quests")]),
             find: Form::new(&[(40, "Search waypoints")]),
+            settings: Form::new(&[(40, "Search settings")]),
             invite: Form::new(&[(100, "Names, by spaces or commas")]),
         }
     }
@@ -815,12 +817,21 @@ impl Menu {
             Title(&'static str),
             Setting(&'static Setting),
         }
-        let lines: Vec<Line> = settings::GROUPS
-            .iter()
-            .flat_map(|(title, list)| {
-                std::iter::once(Line::Title(title)).chain(list.iter().map(Line::Setting))
-            })
-            .collect();
+        let [x, y, width, height] = body;
+        self.settings.place(0, [x, y, width * 0.5, 18.0]);
+        self.settings.draw(draw, host, mouse);
+        let body = [x, y + 22.0, width, height - 22.0];
+        let wanted = self.settings.value(0).trim().to_lowercase();
+        let fits = |key: &str| name_of(host, key).to_lowercase().contains(&wanted);
+        let mut lines = Vec::new();
+        for (title, list) in &settings::GROUPS {
+            let all = fits(&format!("{MOD_ID}.group.{title}"));
+            let found: Vec<Line> = list.iter().filter(|setting| all || fits(&setting.label())).map(Line::Setting).collect();
+            if !found.is_empty() {
+                lines.push(Line::Title(title));
+                lines.extend(found);
+            }
+        }
         self.list(draw, body, lines.len(), |menu, draw, i, rect| {
             let [x, y, width, _] = rect;
             let setting = match &lines[i] {
@@ -834,13 +845,7 @@ impl Menu {
             draw.fill([x, y, width, ROW - 2.0], PANEL);
             let right = x + width - 122.0;
             let control = [right, y, 120.0, ROW - 2.0];
-            let label = match setting {
-                Setting::Key { id, .. } => settings::key_label(id),
-                Setting::Toggle { key, .. } | Setting::Range { key, .. } | Setting::Choice { key, .. } => {
-                    settings::setting_label(key)
-                }
-            };
-            draw.text(&name_of(host, &label), [x + 6.0, y + 5.0], WHITE, true);
+            draw.text(&name_of(host, &setting.label()), [x + 6.0, y + 5.0], WHITE, true);
             match *setting {
                 Setting::Choice { key, options, .. } => {
                     let now = settings::chosen(host, key);
@@ -902,12 +907,13 @@ impl Menu {
         match self.tab {
             Tab::Quests => Some(&mut self.search),
             Tab::Waypoints => Some(&mut self.find),
+            Tab::Settings => Some(&mut self.settings),
             Tab::Party => Some(&mut self.invite),
             Tab::Map => self.editor.as_mut().map(|e| &mut e.form),
             Tab::Bank => self.bank.search.as_mut(),
             Tab::Look => self.web.form.as_mut(),
             Tab::Tools => self.tools.form(),
-            Tab::Raids | Tab::Settings => None,
+            Tab::Raids => None,
         }
     }
 
@@ -1076,7 +1082,7 @@ impl Menu {
     }
 
     pub fn typed(&mut self, host: &dyn ClientHost, c: char) -> bool {
-        if matches!(self.tab, Tab::Quests | Tab::Waypoints) {
+        if matches!(self.tab, Tab::Quests | Tab::Waypoints | Tab::Settings) {
             self.scroll = 0.0;
         }
         if self.tab == Tab::Tools {
