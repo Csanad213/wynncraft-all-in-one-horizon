@@ -36,6 +36,7 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Activity icons: a floating text whose first signs are U+CFFF8, U+E010 to U+E014, U+CFFDE and the activity's glyph | Wynntils' ActivityBeaconMarkerKind | coded, tested; not yet seen live. The light beam stays |
 | The tracked activity is where the server points the compass | Wynntils' ActivityModel | coded, tested; not yet seen live |
 | The tracked activity's text, top right | Wynntils' ContentTrackerOverlay and ActivityTrackerScoreboardPart | the sidebar without it is drawn anew, without its title |
+| Daily and weekly guild objectives, bottom left | Wynntils' DailyObjectiveOverlay, GuildObjectiveOverlay and their scoreboard parts | Wynntils has them at the bottom right |
 | Quests you can start | read from the content book pages you open, forgotten when you leave the world | coded, tested |
 | Item pictures | item API's icon and custom model numbers, drawn from Wynncraft's resource pack | 103 player-head items have none |
 | Weapon and body moves | written anew; nothing taken from WynnAnimated | attack moves seen in a local world |

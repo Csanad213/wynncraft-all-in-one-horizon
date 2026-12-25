@@ -1055,8 +1055,8 @@ impl Hooks for Wynntils {
     fn gui_layer_pre(&self, host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
         if event.layer == "minecraft:scoreboard_sidebar" {
             let state = self.state();
-            // With the tracker on, the mod draws what else the sidebar says.
-            let replaced = || on(host, "tracker") && state.board.rest().is_some();
+            // The mod then draws what else the sidebar says.
+            let replaced = || state.board.rest(on(host, "tracker"), on(host, "goals")).is_some();
             event.cancelled |= (state.on_wynncraft || testing(host)) && (on(host, "hide_sidebar") || replaced());
         }
         Flow::Continue
@@ -1679,11 +1679,15 @@ impl Hooks for Wynntils {
             if let Some(tracked) = &state.tracked {
                 live::draw_tracker(event.draw, tracked);
             }
-            if !on(host, "hide_sidebar")
-                && let Some(rest) = state.board.rest()
-            {
-                live::draw_sidebar(event.draw, &rest);
-            }
+        }
+        // The line one types chat in is in the same place.
+        if on(host, "goals") && host.playing() {
+            live::draw_goals(event.draw, &state.board.goals());
+        }
+        if !on(host, "hide_sidebar")
+            && let Some(rest) = state.board.rest(on(host, "tracker"), on(host, "goals"))
+        {
+            live::draw_sidebar(event.draw, &rest);
         }
         let now = host.millis();
         for (key, text) in [("raid_timer", state.raids.status(now)), ("raid_session", state.raids.session(now))] {

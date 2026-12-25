@@ -399,6 +399,30 @@ pub fn draw_tracker(draw: &mut dyn DrawContext, tracked: &crate::quest::Tracked)
     }
 }
 
+/// The daily and weekly objectives in the bottom left corner, below the chat. They stand side by
+/// side as far as the hotbar leaves room, and above each other after that.
+pub fn draw_goals(draw: &mut dyn DrawContext, goals: &[crate::quest::Goal]) {
+    const TALL: f32 = 23.0;
+    const HOTBAR: f32 = 106.0;
+    let [width, height] = draw.size();
+    let end = width / 2.0 - HOTBAR;
+    let (mut x, mut y) = (4.0, height - TALL - 1.0);
+    for goal in goals {
+        let title = format!("{}{}", if goal.bonus { "★ " } else { "" }, goal.title);
+        let wide = draw.text_width(&title).max(draw.text_width(&goal.text));
+        if x > 4.0 && x + wide > end {
+            (x, y) = (4.0, y - TALL - 2.0);
+        }
+        let colour = if goal.title == "Daily Objective" { 0xFFFF_5555 } else { 0xFF55_FFFF };
+        let done = goal.have as f32 / goal.want.max(1) as f32;
+        draw.text(&title, [x, y], colour, true);
+        draw.text(&goal.text, [x, y + 10.0], if done >= 1.0 { crate::paint::GREEN } else { crate::paint::WHITE }, true);
+        draw.fill([x, y + 20.0, wide, 2.0], 0x9000_0000);
+        draw.fill([x, y + 20.0, wide * done.min(1.0), 2.0], colour);
+        x += wide + 12.0;
+    }
+}
+
 /// The rest of the sidebar, where the game would have drawn it.
 pub fn draw_sidebar(draw: &mut dyn DrawContext, lines: &[&str]) {
     const LINE: f32 = 9.0;

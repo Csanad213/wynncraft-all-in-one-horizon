@@ -42,6 +42,43 @@ impl Tracked {
     }
 }
 
+/// An objective with a count, such as `Craft Items: 0/5`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Goal {
+    pub title: &'static str,
+    /// An event adds to its reward.
+    pub bonus: bool,
+    pub text: String,
+    pub have: u32,
+    pub want: u32,
+}
+
+impl Goal {
+    /// None for a part of the sidebar that holds no objectives.
+    fn read(part: &[&str]) -> Option<Vec<Goal>> {
+        let header = plain(part.first()?);
+        let name = header.trim_start_matches(['★', '⭑', ' ']);
+        let title = match name {
+            "Objective:" | "Objectives:" | "Daily Objective:" | "Daily Objectives:" => "Daily Objective",
+            "Weekly Objective:" | "Weekly Objectives:" => "Weekly Objective",
+            _ if name.starts_with("Guild Obj:") => "Weekly Guild Objective",
+            _ => return None,
+        };
+        let mut goals = Vec::new();
+        let mut text = String::new();
+        for line in &part[1..] {
+            let line = plain(line);
+            text = format!("{text} {}", line.strip_prefix("- ").unwrap_or(&line)).trim().to_owned();
+            let count = text.rsplit_once(':').and_then(|(_, count)| count.trim().split_once('/'));
+            if let Some((Ok(have), Ok(want))) = count.map(|(have, want)| (have.parse(), want.parse())) {
+                goals.push(Goal { title, bonus: name != header, text: std::mem::take(&mut text), have, want });
+            }
+        }
+        // What cannot be read stays in the sidebar.
+        text.is_empty().then_some(goals).filter(|goals| !goals.is_empty())
+    }
+}
+
 pub struct Body<'a>(pub &'a [u8]);
 
 impl Body<'_> {
@@ -122,19 +159,27 @@ impl Board {
         lines.into_iter().map(|(line, _)| plain(line)).collect()
     }
 
-    /// The sidebar without the tracked activity, as sent. None when nothing is tracked.
-    pub fn rest(&self) -> Option<Vec<&str>> {
-        let mut lines: Vec<(&String, &i32)> = self.objectives.get(&self.shown)?.iter().collect();
+    /// The sidebar in parts, as sent. Empty lines part them.
+    fn parts(&self) -> Vec<Vec<&str>> {
+        let Some(shown) = self.objectives.get(&self.shown) else { return Vec::new() };
+        let mut lines: Vec<(&String, &i32)> = shown.iter().collect();
         lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
         let lines: Vec<&str> = lines.into_iter().map(|(line, _)| line.as_str()).collect();
-        let from = lines.iter().position(|line| is_header(&plain(line)))?;
-        let to = lines[from..].iter().position(|line| plain(line).is_empty()).map_or(lines.len(), |length| from + length);
-        let mut rest: Vec<&str> = lines[..from].iter().chain(&lines[to..]).copied().collect();
-        while rest.last().is_some_and(|line| plain(line).is_empty()) {
-            rest.pop();
-        }
-        let blank = rest.iter().take_while(|line| plain(line).is_empty()).count();
-        Some(rest.split_off(blank))
+        lines.split(|line| plain(line).is_empty()).filter(|part| !part.is_empty()).map(<[&str]>::to_vec).collect()
+    }
+
+    /// The sidebar without what the mod shows elsewhere. None when that is nothing.
+    pub fn rest(&self, tracker: bool, goals: bool) -> Option<Vec<&str>> {
+        let parts = self.parts();
+        let all = parts.len();
+        let taken = |part: &Vec<&str>| (tracker && is_header(&plain(part[0]))) || (goals && Goal::read(part).is_some());
+        let rest: Vec<_> = parts.into_iter().filter(|part| !taken(part)).collect();
+        (rest.len() < all).then(|| rest.join(&""))
+    }
+
+    /// The daily objective and the guild's weekly one.
+    pub fn goals(&self) -> Vec<Goal> {
+        self.parts().iter().filter_map(|part| Goal::read(part)).flatten().collect()
     }
 
     pub fn tracked(&self) -> Option<Tracked> {
@@ -259,13 +304,31 @@ mod tests {
         assert_eq!(found.marker.as_ref().unwrap().at, [-805, 67, -1590]);
         assert_eq!((found.kind.as_str(), found.icon()), ("Quest", "quest_icon"));
         assert_eq!(found.task, "§fTalk to§b Aledar §fat §b[-805, 67, §b-1590]");
-        assert_eq!(board.rest().unwrap(), ["§6Objective [1, 2, 3]"]);
+        assert_eq!(board.rest(true, true).unwrap(), ["§6Objective [1, 2, 3]"]);
 
         board.hear("minecraft:reset_score", &[string("§7at §f[-805, 67,"), vec![0]].concat());
         board.hear("minecraft:reset_score", &[string("§f-1590]"), vec![1], string("sb")].concat());
         assert_eq!(board.tracked().unwrap().marker, None);
         board.hear("minecraft:set_objective", &[string("sb"), vec![1]].concat());
         assert_eq!(board.tracked(), None);
+    }
+
+    #[test]
+    fn daily_and_weekly_objectives_leave_the_sidebar() {
+        let mut board = Board::default();
+        let lines = ["À", "§b★ §c§lDaily Objective:", "§c- §7Craft Items: §f0§7/5", "ÀÀ", "§b§lGuild Obj: §fX", "§b- §7Loot Chests in", "§7the world: §f3§7/15", "ÀÀÀ", "§e§lParty: §6[1]"];
+        for (i, line) in lines.iter().enumerate() {
+            score(&mut board, line, "sb", 20 - i as u8);
+        }
+        board.hear("minecraft:set_display_objective", &[vec![1], string("sb")].concat());
+        let goals: Vec<_> = board.goals().into_iter().map(|g| (g.title, g.bonus, g.text, g.have, g.want)).collect();
+        assert_eq!(goals, [
+            ("Daily Objective", true, "Craft Items: 0/5".into(), 0, 5),
+            ("Weekly Guild Objective", false, "Loot Chests in the world: 3/15".into(), 3, 15),
+        ]);
+        assert_eq!(board.rest(false, true).unwrap(), ["§e§lParty: §6[1]"]);
+        assert_eq!(board.rest(true, false), None);
+        assert!(Goal::read(&["§c§lDaily Objective:", "§c- §7All done"]).is_none());
     }
 
     #[test]

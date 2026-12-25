@@ -50,6 +50,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "info", default: false },
             Toggle { key: "tracker", default: true },
             Toggle { key: "tracker_sound", default: true },
+            Toggle { key: "goals", default: true },
             Toggle { key: "hide_sidebar", default: false },
             Range { key: "low_health_at", min: 0.0, max: 80.0, step: 5.0, default: 25.0 },
             Toggle { key: "potion_guard", default: true },
