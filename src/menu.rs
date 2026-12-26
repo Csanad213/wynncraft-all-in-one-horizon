@@ -121,6 +121,8 @@ pub struct Menu {
     view: View,
     level: f32,
     centred: bool,
+    /// When the map last moved towards the waypoint being made.
+    glided: f64,
     dragging: bool,
     zooming: bool,
     slider: [f32; 4],
@@ -211,11 +213,18 @@ impl Editor {
     pub fn colour(&mut self, rgb: u32) {
         self.form.set(COLOUR, &format!("#{rgb:06X}"));
     }
+    fn move_to(&mut self, [x, z]: [f64; 2]) {
+        self.form.set(PLACE, &format!("{:.0}", x.floor()));
+        self.form.set(PLACE + 2, &format!("{:.0}", z.floor()));
+    }
+    fn place(&self) -> Option<[i32; 3]> {
+        let number = |i: usize| self.form.value(PLACE + i).trim().parse().ok();
+        Some([number(0)?, number(1).unwrap_or(0), number(2)?])
+    }
     /// None while a box holds something unusable.
     pub fn waypoint(&self) -> Option<Waypoint> {
-        let number = |i: usize| self.form.value(PLACE + i).trim().parse().ok();
         Some(Waypoint {
-            at: [number(0)?, number(1).unwrap_or(0), number(2)?],
+            at: self.place()?,
             name: waypoints::tidy(self.form.value(NAME)),
             icon: self.icon,
             colour: waypoints::colour(self.form.value(COLOUR))?,
@@ -241,6 +250,7 @@ impl Default for Menu {
             view: View { rect: [0.0; 4], centre: [0.0; 2], zoom: 1.0, turn: 0.0 },
             level: FIRST_ZOOM,
             centred: false,
+            glided: 0.0,
             dragging: false,
             zooming: false,
             slider: [0.0; 4],
@@ -317,7 +327,9 @@ impl Menu {
     pub fn edit(&mut self, index: Option<usize>, waypoint: &Waypoint, host: &dyn ClientHost) {
         self.tab = Tab::Map;
         self.gather_panel = false;
-        self.centre_on(waypoint.at);
+        if !self.centred {
+            self.centre_on(waypoint.at);
+        }
         let mut editor = Editor::new(index, waypoint);
         let name = editor.form.boxes[NAME].0;
         editor.form.widgets.set_focus(host, Some(name));
@@ -400,6 +412,13 @@ impl Menu {
                 self.level = WORLD_ZOOM;
                 self.view.zoom = zoom_of(self.level, scene.gui_scale);
             }
+        }
+        let now = host.millis() as f64;
+        let since = (now - std::mem::replace(&mut self.glided, now)).clamp(0.0, 50.0);
+        if !self.dragging
+            && let Some([x, _, z]) = self.editor.as_ref().and_then(Editor::place)
+        {
+            self.view.glide([f64::from(x) + 0.5, f64::from(z) + 0.5], since);
         }
         let view = self.view;
         let territories = self.territories || host.modifiers().bits & CONTROL != 0;
@@ -1025,6 +1044,9 @@ impl Menu {
             self.slide(at[1]);
         } else if self.dragging {
             self.view.drag(by);
+            if let Some(editor) = &mut self.editor {
+                editor.move_to(self.view.centre);
+            }
         } else if let Some(form) = self.form() {
             let _ = form.widgets.mouse_dragged(host, at, button);
         }
@@ -1035,6 +1057,7 @@ impl Menu {
         if self.tab == Tab::Map && !panel {
             if self.view.contains(at) {
                 self.set_zoom(self.level + 2.0 * steps as f32);
+                let at = if self.editor.is_some() { self.view.middle() } else { at };
                 self.view.zoom_at(at, zoom_of(self.level, gui_scale));
             }
         } else if self.tab == Tab::Tools {

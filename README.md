@@ -60,7 +60,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 ## Features
 
 - Map and minimap with quests, services, caves, gathering nodes and guild territories; towns show the level they are for, and a click on the name marks them
-- Waypoints: editor, manager, markers in the world, waypoints for loot chests
+- Waypoints: editor whose map keeps the new waypoint in its middle, manager, markers in the world, waypoints for loot chests; placing one plays the experience sound
 - Follows the quest Wynncraft tracks in the sidebar
 - Party menu; the party at the left with health bars, and mana for those who have this mod too, a yellow beacon on each member, a blue one on guild members on your world
 - Health and mana bars, effect timers
@@ -80,7 +80,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Compare items side by side
 - Item guide and shopping list with Wynncraft's own item pictures
 - Your weapon and body move with attacks, walking and standing, each weapon type in its own way, and with each of the 20 class spells, cast by key or by hand
-- Wynncraft's floating activity icons give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
+- Wynncraft's floating icon and light beam of the tracked activity give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
 - Voices of Wynn, heard from where the speaker stands (from voicesofwynn.com, can be switched off)
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists

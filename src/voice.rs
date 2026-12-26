@@ -1,8 +1,7 @@
 //! Plays the recorded voice of a line of dialogue, from the Voices of Wynn project's server.
 //! After Voices of Wynn (AGPL-3.0); the recordings are theirs and are only streamed.
 use lewton::inside_ogg::OggStreamReader;
-use mod_api::text::TextContent;
-use mod_api::{HttpOutcome, Text};
+use mod_api::HttpOutcome;
 use std::collections::HashMap;
 use std::io::Cursor;
 use std::sync::OnceLock;
@@ -77,26 +76,31 @@ pub fn recording_in_chat(line: &str) -> Option<&'static str> {
     }
 }
 
-fn gather(text: &Text, font: &str, out: &mut Vec<String>) {
-    if text.style.font.as_deref().is_some_and(|own| own.contains(font)) {
-        // The words are the first child; what follows belongs to the next line of the box.
-        out.extend(text.children.first().map(Text::plain).or_else(|| match &text.content {
-            TextContent::Literal(own) if !own.is_empty() => Some(own.clone()),
-            _ => None,
-        }));
-        return;
+/// The speaker and the words in the dialogue box, from the whole action bar. Around them are only
+/// signs of Wynncraft's own fonts: one between the lines of the box, more before the speaker.
+fn dialogue(bar: &str) -> (Option<String>, String) {
+    let sign = |c: char| c.is_control() || ('\u{E000}'..='\u{F8FF}').contains(&c) || c >= '\u{F0000}' || ('\u{CF000}'..='\u{D0FFF}').contains(&c);
+    let mut parts: Vec<(usize, String)> = Vec::new();
+    let mut signs = 0;
+    for c in bar.chars() {
+        if sign(c) {
+            signs += 1;
+            continue;
+        }
+        if signs > 0 || parts.is_empty() {
+            parts.push((signs, String::new()));
+        }
+        signs = 0;
+        parts.last_mut().unwrap().1.push(c);
     }
-    text.children.iter().for_each(|child| gather(child, font, out));
-}
-
-/// The speaker and the words in the dialogue box.
-fn dialogue(text: &Text) -> (Option<String>, String) {
-    let mut found = Vec::new();
-    gather(text, "dialogue/text/wynncraft/body", &mut found);
-    let body: String = found.join(" ").chars().map(|c| if c > '\u{FF}' { ' ' } else { c }).collect();
-    let mut names = Vec::new();
-    gather(text, "dialogue/text/nameplate", &mut names);
-    let speaker = names.into_iter().next().map(|name| crate::feeds::clean(&name)).filter(|name| !name.is_empty());
+    // `Uppercut Cast! -26` stands before the box for a moment.
+    let other = |text: &str| !text.chars().any(char::is_alphabetic) || text.trim_end().ends_with(" Cast!");
+    let mut parts = parts.into_iter().skip_while(|(_, text)| other(text)).peekable();
+    let Some((_, mut body)) = parts.next() else { return (None, String::new()) };
+    while let Some((_, more)) = parts.next_if(|(signs, _)| *signs == 1) {
+        body = format!("{body} {more}");
+    }
+    let speaker = parts.next().map(|(_, name)| crate::feeds::clean(&name)).filter(|name| !name.is_empty());
     (speaker, body.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
@@ -118,7 +122,7 @@ impl Line {
 #[derive(Default)]
 pub struct Voice {
     line: Option<Line>,
-    /// What was started before its line was finished.
+    /// What was started for the line in the box, perhaps before it was finished.
     early: Option<&'static str>,
     last: String,
     own: String,
@@ -132,11 +136,12 @@ impl Voice {
     }
 
     /// The recording to play now, if the dialogue calls for one.
-    pub fn hear(&mut self, text: &Text, own: &str, now: u64) -> Option<&'static str> {
-        let (speaker, body) = dialogue(text);
+    pub fn hear(&mut self, bar: &str, own: &str, now: u64) -> Option<&'static str> {
+        let (speaker, body) = dialogue(bar);
         if body.is_empty() {
             let ended = self.finish();
             self.line = None;
+            self.early = None;
             return ended;
         }
         if now > self.heard + FORGET {
@@ -158,6 +163,7 @@ impl Voice {
             Some(old) if grows => *old = Line { speaker: speaker.or(old.speaker.take()), body, since: now, times: 1, done: false },
             _ => {
                 ended = self.finish();
+                self.early = None;
                 self.line = Some(Line { speaker, body, since: now, times: 1, done: false });
             }
         }
@@ -189,13 +195,14 @@ impl Voice {
         line.done = true;
         let whole = line.whole();
         let whole = self.called(&whole);
-        let early = self.early.take();
         if whole == self.last {
             return None;
         }
         let file = recording(&whole);
         self.last = whole;
-        file.filter(|file| Some(*file) != early)
+        let new = file.filter(|_| file != self.early);
+        self.early = file.or(self.early);
+        new
     }
 }
 
@@ -250,19 +257,29 @@ pub fn decoded(outcome: &HttpOutcome) -> Option<Sound> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mod_api::text::TextStyle;
 
     const SAID: &str = "Oh, soldier, there seems to be an  Item Identifier here for you to identify that rare helmet.";
 
-    fn boxed(speaker: Option<&str>, body: &str) -> Text {
-        let part = |font: &str, words: &str| {
-            let mut style = TextStyle::default();
-            style.font = Some(format!("minecraft:hud/dialogue/text/{font}"));
-            Text::literal("").with_style(style).append(Text::literal(words)).append(Text::literal("not this"))
-        };
-        let all = Text::literal("");
-        let all = if let Some(name) = speaker { all.append(part("nameplate", name)) } else { all };
-        all.append(part("wynncraft/body_0", body))
+    /// The action bar as Wynncraft sent it on 2026-12-26, with Doan speaking.
+    const REAL: &str = "\u{CFF91}\u{1}\u{E060}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E022}\u{CFFFF}\u{E026}\u{CFFFF}\u{E020}\u{CFFFF}\u{E061}\u{CFFFF}\u{E00D}\u{CFFFF}\u{E004}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E024}\u{CFFFF}\u{E029}\u{CFFFF}\u{E024}\u{CFFFF}\u{E029}\u{CFFFF}\u{E061}\u{CFFFF}\u{E064}\u{D000A}\u{CFF98}\u{E00A}\u{CFFFF}\u{CFF98}\u{CFFF4}\u{E090}\u{CFFF3}\u{CFFA7}\u{E138}\u{CFFA5}\u{CFFFA}\u{E007}\u{CFFFE}\u{E006}\u{CFFFA}\u{CFF90}\u{E054}\u{CFF8F}\u{CFF80}\u{E003}\u{CFF7F}\u{CFFA0}\u{E000}\u{CFFEF}\u{CFF8C}Excuse me, sir... You, uh...wouldn't happen to know\u{CFF25}any really cheap stores around here, would you?\u{CFF99}\u{CFFCE}Doan\u{D001E}\u{D005A}\u{F002}\u{CFF75}\u{D0051}\u{F001}\u{CFF7E}\u{CFF9C}\u{E029}\u{CFFC2}\u{E020}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E022}\u{D0020}\u{D001C}\u{E089}\u{CFFBC}\u{E080}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E082}\u{CFFA6}\u{CFFA7}\u{E017}\u{CFFFF}\u{E013}\u{CFFFF}\u{E018}\u{CFFFF}\u{E015}\u{D0002}\u{E01F}\u{D0002}\u{E017}\u{CFFFF}\u{E013}\u{CFFFF}\u{E018}\u{CFFFF}\u{E015}\u{D0026}\u{D002D}\u{E011}\u{CFFFF}\u{E016}\u{CFFFF}\u{E015}\u{D0002}\u{E01F}\u{D0002}\u{E011}\u{CFFFF}\u{E016}\u{CFFFF}\u{E015}\u{CFFAC}";
+
+    fn boxed(speaker: Option<&str>, body: &str) -> String {
+        let name = speaker.map(|name| format!("\u{CFF99}\u{CFFCE}{name}")).unwrap_or_default();
+        format!("\u{CFF91}\u{1}\u{E060}\u{CFF8C}{body}{name}\u{D001E}\u{F002}")
+    }
+
+    #[test]
+    fn a_real_dialogue_box_is_read() {
+        let (speaker, body) = dialogue(REAL);
+        assert_eq!(speaker.as_deref(), Some("Doan"));
+        assert_eq!(recording(&format!("Doan: {body}")), Some("acquiringcredentials-doan-6"));
+        let cast = REAL.replacen('\u{E138}', "Uppercut Cast!\u{CFFFF} -26", 1);
+        assert_eq!(dialogue(&cast), (speaker, body));
+        assert_eq!(dialogue("\u{E138}Charge Cast!\u{CFFFF} -17"), (None, String::new()));
+        assert_eq!(dialogue(&boxed(None, "A cold wind blows.")), (None, "A cold wind blows.".to_owned()));
+        assert_eq!(dialogue("\u{CFF91}\u{1}\u{E060} \u{CFFFF}"), (None, String::new()));
+        let mut voice = Voice::default();
+        assert_eq!(voice.hear(REAL, "", 9000), Some("acquiringcredentials-doan-6"));
     }
 
     #[test]
@@ -287,7 +304,7 @@ mod tests {
             said.extend(voice.tick(now));
         }
         assert_eq!(said, ["kingsrecruit-aledar-25"]);
-        assert_eq!(voice.hear(&Text::literal("health bar"), "Bravo_1", now + 50), None);
+        assert_eq!(voice.hear("\u{E060}\u{CFFFF}", "Bravo_1", now + 50), None);
     }
 
     #[test]

@@ -330,6 +330,15 @@ impl View {
     pub fn contains(&self, at: [f32; 2]) -> bool {
         inside(self.rect, at)
     }
+    /// Moves the middle towards a place, fast at first, by as much as `ms` milliseconds allow.
+    pub fn glide(&mut self, to: [f64; 2], ms: f64) {
+        const SPEED: f64 = 110.0;
+        let part = 1.0 - (-ms / SPEED).exp();
+        for (centre, to) in self.centre.iter_mut().zip(to) {
+            let left = to - *centre;
+            *centre = if (left * f64::from(self.zoom)).abs() < 0.3 { to } else { *centre + left * part };
+        }
+    }
     /// Changes the zoom with the world point under `at` staying under it.
     pub fn zoom_at(&mut self, at: [f32; 2], zoom: f32) {
         let before = self.to_world(at);
@@ -371,6 +380,17 @@ pub fn icon_alpha(zoom: f32, full: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_map_glides_to_a_place_and_stays_there() {
+        let mut view = View { rect: [0.0, 0.0, 100.0, 100.0], centre: [0.0, 0.0], zoom: 1.0, turn: 0.0 };
+        view.glide([1000.5, -20.5], 16.0);
+        assert!(view.centre[0] > 50.0 && view.centre[0] < 1000.0);
+        for _ in 0..120 {
+            view.glide([1000.5, -20.5], 16.0);
+        }
+        assert_eq!(view.to_screen(1000.5, -20.5), view.middle());
+    }
 
     #[test]
     fn every_line_of_every_table_reads() {

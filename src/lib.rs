@@ -580,6 +580,7 @@ fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
             }
             state.markers.retain(|m| m.at != marker.at);
             state.markers.push(marker);
+            placed(host);
         }
         Action::Unmark(index) => {
             if let Some(marker) = state.followed().get(index) {
@@ -590,6 +591,9 @@ fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
             for waypoint in list.iter().filter_map(|i| state.waypoints.get(*i)) {
                 state.markers.retain(|m| m.at != waypoint.at);
                 state.markers.push(waypoint.marker());
+            }
+            if !list.is_empty() {
+                placed(host);
             }
         }
         Action::ClearMarkers => {
@@ -615,7 +619,10 @@ fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
             if let Some((index, waypoint)) = made {
                 match index.and_then(|i| state.waypoints.get_mut(i)) {
                     Some(old) => *old = waypoint,
-                    None => state.waypoints.push(waypoint),
+                    None => {
+                        state.waypoints.push(waypoint);
+                        placed(host);
+                    }
                 }
                 state.menu.editor = None;
                 state.unsaved = true;
@@ -847,6 +854,11 @@ fn ears(host: &dyn ClientHost) -> Option<[f64; 3]> {
     player(host).map(|([x, y, z], _)| [x, y + 1.6, z])
 }
 
+/// The sound of a marker or waypoint put on the map.
+fn placed(host: &dyn ClientHost) {
+    host.play_local_sound(&SoundPlay::ui("minecraft:entity.experience_orb.pickup").with_volume(0.4), 0);
+}
+
 fn hush(host: &dyn ClientHost, state: &mut State) {
     if let Some(sound) = state.saying.take() {
         sound.fade(host, 0.0, 3);
@@ -1068,6 +1080,7 @@ impl Hooks for Wynntils {
                 let marker = Marker { at: [x, y, z], name: "Marked place".to_owned(), icon: world::icon("waypoint"), colour: 0xFF_FFFF };
                 state.markers.retain(|m| m.at != marker.at);
                 state.markers.push(marker);
+                placed(host);
                 let now = host.millis();
                 state.live.say(format!("Marked {x}, {y}, {z}"), now);
                 event.cancelled = true;
@@ -1257,6 +1270,12 @@ impl Hooks for Wynntils {
             event.cancelled = true;
             return Flow::Continue;
         }
+        if event.kind == "minecraft:item_display" && on(host, "hide_signs") && on(host, "beams") {
+            let state = self.state();
+            let marked = state.quest.as_ref().is_some_and(|quest| state.dropped != Some(quest.at));
+            event.cancelled = marked && state.signs.hides_beam(event.entity.id);
+            return Flow::Continue;
+        }
         if event.kind == "minecraft:item"
             && on(host, "flat_items")
             && (self.state().on_wynncraft || testing(host))
@@ -1338,11 +1357,11 @@ impl Hooks for Wynntils {
         } else if matches!(packet.as_str(), "minecraft:remove_entities" | "minecraft:set_default_spawn_position") {
             let mut state = self.state();
             state.signs.hear(&packet, event.body);
-        } else if packet == "minecraft:set_entity_data"
-            && let Some((entity, text)) = feeds::label_text(event.body)
-        {
-            let now = host.millis();
+        } else if packet == "minecraft:set_entity_data" {
             let mut state = self.state();
+            state.signs.light(event.body);
+            let Some((entity, text)) = feeds::label_text(event.body) else { return };
+            let now = host.millis();
             let own = std::mem::take(&mut state.own);
             state.live.label(entity, &text, &own, now);
             state.own = own;
@@ -1421,7 +1440,7 @@ impl Hooks for Wynntils {
         if allowed && on(host, "voices") {
             let shown = host.client_session().client_titles().and_then(|titles| titles.action_bar);
             let (own, now) = (state.own.clone(), host.millis());
-            let shown = shown.unwrap_or_else(|| Text::literal(""));
+            let shown = shown.map(|text| text.plain()).unwrap_or_default();
             let file = state.voice.hear(&shown, &own, now).or_else(|| state.voice.tick(now));
             if let Some(file) = file {
                 state.speaker.0 = state.voice.speaker().unwrap_or_default().to_owned();

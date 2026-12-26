@@ -8,7 +8,32 @@ use std::collections::HashMap;
 #[derive(Default)]
 pub struct Signs {
     shown: HashMap<i32, &'static (char, &'static str, &'static str)>,
+    /// Beams of light, and what they stand for.
+    beams: HashMap<i32, &'static str>,
     compass: Option<[i32; 3]>,
+}
+
+/// The colours of Wynncraft's beams (Wynntils' ActivityBeaconKind). Lootruns have others.
+const BEAMS: [(u32, &str); 11] = [
+    (0x29_CC96, "Quest"),
+    (0x33_B33B, "Quest"),
+    (0xB3_8FAD, "Mini-quest"),
+    (0x00_BDBF, "World event"),
+    (0xA1_C3E6, "Discovery"),
+    (0xFF_8C19, "Cave"),
+    (0xCC_6677, "Dungeon"),
+    (0xD6_401E, "Raid"),
+    (0xF2_D349, "Boss altar"),
+    (0x33_99CC, "Lootrun camp"),
+    (0x1E_BF97, "Time trial"),
+];
+
+/// A beam is a potion on display, in the beam's colour. Gives nothing for data without an item.
+fn beam(data: &[u8]) -> Option<Option<&'static str>> {
+    const ITEM: [u8; 2] = [23, 7];
+    let at = data.windows(2).position(|two| two == ITEM)?;
+    let item = &data[at + 2..];
+    Some(BEAMS.iter().find(|(rgb, _)| item.windows(3).any(|three| three == &rgb.to_be_bytes()[1..])).map(|(_, name)| *name))
 }
 
 /// The icon's glyph (Wynntils' ActivityBeaconMarkerKind), what it stands for, and our icon.
@@ -43,13 +68,31 @@ impl Signs {
         }
     }
 
+    /// Reads an entity's data for a beam.
+    pub fn light(&mut self, body: &[u8]) {
+        let mut body = Body(body);
+        let Some(entity) = body.varint() else { return };
+        match beam(body.0) {
+            Some(Some(name)) => drop(self.beams.insert(entity, name)),
+            Some(None) => drop(self.beams.remove(&entity)),
+            None => {}
+        }
+    }
+
+    /// Whether the beam is that of the tracked activity, which the mod marks itself.
+    pub fn hides_beam(&self, entity: u32) -> bool {
+        let name = self.beams.get(&(entity as i32));
+        name.is_some_and(|name| self.shown.is_empty() || self.shown.values().any(|kind| kind.1 == *name))
+    }
+
     pub fn hear(&mut self, packet: &str, body: &[u8]) {
         let mut body = Body(body);
         match packet {
-            "minecraft:remove_entities" if !self.shown.is_empty() => {
+            "minecraft:remove_entities" if !self.shown.is_empty() || !self.beams.is_empty() => {
                 for _ in 0..body.varint().unwrap_or(0) {
                     let Some(entity) = body.varint() else { return };
                     self.shown.remove(&entity);
+                    self.beams.remove(&entity);
                 }
             }
             "minecraft:set_default_spawn_position" => self.compass = pointed(body).or(self.compass),
@@ -98,6 +141,24 @@ mod tests {
 
         signs.hear("minecraft:remove_entities", &[1, 0xAC, 0x02]);
         assert!(!signs.hides(300) && signs.marker(None).is_none());
+    }
+
+    #[test]
+    fn only_the_tracked_activitys_beam_is_hidden() {
+        let potion = |entity: u8, rgb: u32| {
+            [&[entity, 8, 1, 0, 23, 7, 1, 0xF1, 9, 2, 0, 42, 0, 1, 0xFF][..], &rgb.to_be_bytes()[1..], &[0, 0, 0xFF]].concat()
+        };
+        let mut signs = Signs::default();
+        signs.light(&potion(5, 0xD6_401E));
+        signs.light(&potion(6, 0x00_BDBF));
+        signs.light(&potion(7, 0xFF_FF33));
+        signs.label(300, "\u{CFFF8}\u{E011}\u{CFFDE}\u{E008}\n1567m");
+        assert_eq!([5, 6, 7].map(|entity| signs.hides_beam(entity)), [true, false, false]);
+        signs.light(&[5, 8, 1, 0, 0xFF]);
+        assert!(signs.hides_beam(5), "data without an item changes nothing");
+        signs.hear("minecraft:remove_entities", &[1, 5]);
+        assert!(!signs.hides_beam(5));
+        assert!(BEAMS.iter().all(|(_, name)| KINDS.iter().any(|kind| kind.1 == *name)));
     }
 
     #[test]

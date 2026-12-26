@@ -33,7 +33,8 @@ map data (Static-Storage, MIT); bars, item rolls and spell keys were written wit
 | Roll colours, decimals, average of dials (`~`) for crafted and unknown gear | Wynntils' ItemStatInfoFeature | coded, tested; crafted gear not yet seen |
 | Rainbow for the best hidden roll: the dial is coloured `#00f000` | Wynntils' WynncraftShaderColor | coded, tested with a made-up line; not yet seen live |
 | Weights of each stat | api.wynnpool.com | Nori's weights left out: Wynntils gets them from its own server |
-| Activity icons: a floating text whose first signs are U+CFFF8, U+E010 to U+E014, U+CFFDE and the activity's glyph | Wynntils' ActivityBeaconMarkerKind | coded, tested; not yet seen live. The light beam stays |
+| Activity icons: a floating text whose first signs are U+CFFF8, U+E010 to U+E014, U+CFFDE and the activity's glyph | Wynntils' ActivityBeaconMarkerKind | coded, tested; seen live |
+| Activity beams: a potion on display in the beam's colour | Wynntils' ActivityBeaconKind | the tracked activity's is hidden, others and lootruns' stay; tested in a local world with made-up displays, not yet seen live |
 | The tracked activity is where the server points the compass | Wynntils' ActivityModel | coded, tested; not yet seen live |
 | The tracked activity's text, top right | Wynntils' ContentTrackerOverlay and ActivityTrackerScoreboardPart | the sidebar without it is drawn anew, without its title |
 | Daily and weekly guild objectives, bottom left | Wynntils' DailyObjectiveOverlay, GuildObjectiveOverlay and their scoreboard parts | Wynntils has them at the bottom right |
@@ -90,7 +91,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
 | WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |
 | WynnExtras: spell hider | it goes by hashes of the resource pack's model files, which a Horizon mod can't read | left out |
-| Voices of Wynn | its index, public sound server; a typed-out dialogue box in a local world, and the game's own sound output compared with the recording | done, on by default; heard from the speaker when their name is found nearby, otherwise at the listener, without its reverb. Not yet heard on Wynncraft |
+| Voices of Wynn | its index, public sound server; a typed-out dialogue box in a local world, and the game's own sound output compared with the recording | done, on by default; heard from the speaker when their name is found nearby, otherwise at the listener, without its reverb. Since 0.25.0 the box is read from the plain text of the action bar, tried with dialogue recorded on Wynncraft; before that nothing was heard there. Not yet heard on Wynncraft itself since |
 | Party members | Wynncraft's public API for places (kept there for 15 seconds), the sidebar for health; pretend members in a local world | done; near members move at once, far ones every 15 seconds. Wynncraft tells nobody the mana of others, so only players of this mod see each other's, through the server in `server/`; Wynntils' own server for it is not used. Not yet seen with a real party |
 | Wynnventory: prices | its server only answers with the key built into that mod, which is not ours to use | instead the lowest price you last saw in the trade market is remembered on your computer; a made-up market in a local world |
 | Wynnventory: loot pools | public API | done with `/lootpools` |
