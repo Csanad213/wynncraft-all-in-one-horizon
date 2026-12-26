@@ -827,9 +827,30 @@ fn tell(host: &mut dyn ClientHost, line: &str) {
 }
 
 /// Fetches a recording; it plays when it is here, unless another line has come by then.
-fn ask_voice(host: &mut dyn ClientHost, state: &mut State, file: &str) {
+fn ask_voice(host: &mut dyn ClientHost, state: &mut State, file: &'static str) {
     hush(host, state);
-    state.voice.waiting = state.menu.web.fetch(host, &format!("{}{file}.ogg", voice::FROM));
+    let token = state.menu.web.fetch(host, &format!("{}{file}.ogg", voice::FROM));
+    state.voice.ask(file, token);
+}
+
+/// Presses sneak for a line that is over. Not through the `movement_input` hook: Horizon stops
+/// double-tap sprinting while a mod listens to it.
+fn sneak(host: &mut dyn ClientHost, voice: &mut voice::Voice) {
+    const SNEAK: &str = "key.sneak";
+    let Some(press) = voice.holds() else { return };
+    let down = |host: &dyn ClientHost| host.mapping(SNEAK).ok().flatten().is_some_and(|mapping| mapping.down);
+    let by_player = matches!(host.mapping_physical_down(SNEAK), Ok(Some(true)));
+    if by_player || press && down(host) {
+        voice.rest();
+    } else if press {
+        let _ = host.set_mapping_down(SNEAK, true);
+    } else {
+        let _ = host.set_mapping_down(SNEAK, false);
+        // With "Sneak: Toggle" only another press lets go.
+        if down(host) {
+            let _ = host.set_mapping_down(SNEAK, true);
+        }
+    }
 }
 
 /// Labels come again whenever they are near, so forgetting them all now and then does no harm.
@@ -1141,6 +1162,7 @@ impl Hooks for Wynntils {
             state.voice.waiting = None;
             if let Some(mut sound) = voice::decoded(event.outcome) {
                 hush(host, &mut state);
+                state.voice.plays(host.millis(), sound.length());
                 let mut how = SoundPlay::ui("wynncraft_all_in_one:voice").with_volume(number(host, "voice_volume") as f32 / 100.0);
                 how.source = SoundSource::Voice;
                 state.speaker.1 = if on(host, "voice_from_npc") { speaker_place(host, &state) } else { None };
@@ -1449,7 +1471,11 @@ impl Hooks for Wynntils {
             if let (Some(sound), Some(place), Some(ear)) = (state.saying, state.speaker.1, ears(host)) {
                 sound.set_position(host, voice::placed(place, ear));
             }
+            if on(host, "voice_continue") && host.playing() {
+                state.voice.go_on(now);
+            }
         }
+        sneak(host, &mut state.voice);
         if !host.playing() {
             state.caster.abort();
         }

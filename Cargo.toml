@@ -1,6 +1,6 @@
 [package]
 name = "mod-wynncraft_all_in_one"
-version = "0.25.1"
+version = "0.26.0"
 edition = "2024"
 
 [dependencies]

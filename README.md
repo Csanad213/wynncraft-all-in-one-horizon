@@ -55,7 +55,7 @@ The mod runs in Horizon, which is made for Minecraft 26.4.1, and works on server
 
 ## On servers
 
-Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, holding back healing potions at high health, and the click guard in guild raids.
+Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, continuing dialogue when its voice is done, holding back healing potions at high health, and the click guard in guild raids.
 
 ## Features
 
@@ -82,6 +82,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Your weapon and body move with attacks, walking and standing, each weapon type in its own way, and with each of the 20 class spells, cast by key or by hand
 - Wynncraft's floating icon and light beam of the tracked activity give way to the mod's marker; the maps show no quests, the selected ones, or also those you can start
 - Voices of Wynn, heard from where the speaker stands (from voicesofwynn.com, can be switched off)
+- Dialogue that waits for a key can go on by itself once the voice is done (off by default; it presses sneak for you, once per line, and never answers a question)
 - Sorted ingredient pouch, tooltips shrunk to fit the screen
 - Inventory: tiers, charges and uses on icons, locked slots, favourites, emerald count, durability and pouch bars, a key that looks an item up in the trade market, search box in banks and lists
 - One-press spell keys, one spell per press (off by default)

@@ -80,6 +80,14 @@ pub fn recording_in_chat(line: &str) -> Option<&'static str> {
 /// can stand further ahead in the action bar.
 const BOX: char = '\u{CFF8C}';
 
+/// Whether the box waits for the player to press sneak. It says so ahead of the words, and only then;
+/// a question with answers to pick from has to be answered by the player.
+fn waits(bar: &str) -> bool {
+    let Some((ahead, _)) = bar.split_once(BOX) else { return false };
+    let asks = ["select", "choose", "pick an", "answer"].iter().any(|word| bar.to_lowercase().contains(&format!("to {word}")));
+    ahead.contains(" to continue") && !asks
+}
+
 /// The speaker and the words in the dialogue box, from the whole action bar. Around them are only
 /// signs of Wynncraft's own fonts: one between the lines of the box, more before the speaker.
 fn dialogue(bar: &str) -> (Option<String>, String) {
@@ -131,7 +139,18 @@ pub struct Voice {
     own: String,
     heard: u64,
     pub waiting: Option<u64>,
+    /// The recording asked for, and when the one of the line in the box ends.
+    asked: Option<&'static str>,
+    ends: Option<u64>,
+    /// Whether the box waits for sneak, and for how many more ticks the mod holds it.
+    waits: bool,
+    holds: u8,
 }
+
+/// A pause after the voice before the dialogue goes on.
+const PAUSE: u64 = 400;
+/// The tick sneak goes down and those until it goes up, four later (as Voices of Wynn does).
+const HOLD: u8 = 5;
 
 impl Voice {
     pub fn speaker(&self) -> Option<&str> {
@@ -141,8 +160,10 @@ impl Voice {
     /// The recording to play now, if the dialogue calls for one.
     pub fn hear(&mut self, bar: &str, own: &str, now: u64) -> Option<&'static str> {
         let (speaker, body) = dialogue(bar);
+        self.waits = waits(bar);
         if body.is_empty() {
             let ended = self.finish();
+            self.ends = None;
             self.line = None;
             self.early = None;
             return ended;
@@ -167,6 +188,7 @@ impl Voice {
             _ => {
                 ended = self.finish();
                 self.early = None;
+                self.ends = None;
                 self.line = Some(Line { speaker, body, since: now, times: 1, done: false });
             }
         }
@@ -180,6 +202,41 @@ impl Voice {
             return Some(file);
         }
         ended
+    }
+
+    pub fn ask(&mut self, file: &'static str, token: Option<u64>) {
+        (self.asked, self.waiting, self.ends) = (Some(file), token, None);
+    }
+
+    /// The recording asked for plays from now on, for `length` milliseconds.
+    pub fn plays(&mut self, now: u64, length: u64) {
+        // It may be that of the line before.
+        self.ends = (self.asked.is_some() && self.asked == self.early).then_some(now + length);
+    }
+
+    /// Starts pressing sneak, once for each line whose recording is over.
+    pub fn go_on(&mut self, now: u64) {
+        let whole = self.line.as_ref().is_some_and(|line| line.times >= TIMES && now >= line.since + STILL);
+        if self.waits && whole && self.ends.is_some_and(|ends| now >= ends + PAUSE) {
+            self.ends = None;
+            self.holds = HOLD;
+        }
+    }
+
+    /// Whether sneak goes down (true) or up (false) in this tick.
+    pub fn holds(&mut self) -> Option<bool> {
+        let left = self.holds;
+        self.holds = left.saturating_sub(1);
+        match left {
+            HOLD => Some(true),
+            1 => Some(false),
+            _ => None,
+        }
+    }
+
+    /// Leaves sneak to the player.
+    pub fn rest(&mut self) {
+        self.holds = 0;
     }
 
     pub fn tick(&mut self, now: u64) -> Option<&'static str> {
@@ -235,6 +292,11 @@ pub struct Sound {
 }
 
 impl Sound {
+    /// In milliseconds.
+    pub fn length(&self) -> u64 {
+        self.samples.len() as u64 * 1000 / (u64::from(self.rate) * self.channels as u64).max(1)
+    }
+
     /// Only a sound with one channel can come from a place.
     pub fn single(self) -> Self {
         let channels = usize::from(self.channels);
@@ -288,6 +350,32 @@ mod tests {
         assert_eq!(recording(&format!("{}: {body}", speaker.unwrap())), Some("purpleandblue-korun-1"));
         let mut voice = Voice::default();
         assert_eq!(voice.hear(REAL, "", 9000), Some("acquiringcredentials-doan-6"));
+    }
+
+    #[test]
+    fn sneak_is_pressed_once_after_the_voice() {
+        const FILE: &str = "purpleandblue-korun-1";
+        let play = |bar: &str, own_voice: bool| {
+            let mut voice = Voice::default();
+            let mut held = Vec::new();
+            for now in (9000..20_000).step_by(50) {
+                if let Some(file) = voice.hear(bar, "", now).or_else(|| voice.tick(now)) {
+                    voice.ask(if own_voice { file } else { "another" }, Some(1));
+                    voice.plays(now, 5000);
+                }
+                voice.go_on(now);
+                held.extend(voice.holds().map(|down| (now, down)));
+            }
+            held
+        };
+        assert_eq!(recording(&format!("Korun: {}", dialogue(HINTED).1)), Some(FILE));
+        let held = play(HINTED, true);
+        let [(down, true), (up, false)] = held[..] else { panic!("{held:?}") };
+        assert!((14_400..15_000).contains(&down) && up == down + 200, "{held:?}");
+        assert!(play(HINTED, false).is_empty(), "the voice of another line");
+        assert!(play(REAL, true).is_empty(), "this line goes on by itself");
+        assert!(play(&HINTED.replace("to continue", "to select"), true).is_empty());
+        assert!(play(&HINTED.replace(" to continue", " to continue, 1. to select"), true).is_empty());
     }
 
     #[test]

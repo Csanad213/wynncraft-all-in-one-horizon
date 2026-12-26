@@ -96,6 +96,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Wynnventory: prices | its server only answers with the key built into that mod, which is not ours to use | instead the lowest price you last saw in the trade market is remembered on your computer; a made-up market in a local world |
 | Wynnventory: loot pools | public API | done with `/lootpools` |
 | Dialogue Skip | it presses the key for you | left out: Wynncraft's rule on automation |
+| Continue after the voice | Voices of Wynn's auto progress, off by default there and here | done: one press of sneak for a line whose recording has ended, only while the box says `to continue`. Wynncraft's rule on macros does not name it as allowed; not yet tried on Wynncraft |
 | WynnVista | its place outlines (MIT); all four seen in a local world | drawn anew with plain see-through faces; not yet seen on Wynncraft |
 | WynnHandScale, WynnAnimated | only their public descriptions; written anew, seen in a local world | done with other looks, for your own attacks and spells |
 | WynnMounts | | the mount feeding helper does this part |

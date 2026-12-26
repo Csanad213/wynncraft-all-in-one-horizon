@@ -249,5 +249,6 @@
   "wynncraft_all_in_one.setting.hand_idle": "Weapon sways at rest and walking",
   "wynncraft_all_in_one.setting.body_attacks": "Body moves when attacking (F5)",
   "wynncraft_all_in_one.setting.body_idle": "Body sways at rest (F5)",
-  "wynncraft_all_in_one.setting.voice_from_npc": "Voices come from the speaker"
+  "wynncraft_all_in_one.setting.voice_from_npc": "Voices come from the speaker",
+  "wynncraft_all_in_one.setting.voice_continue": "Continue the dialogue when the voice is done (presses sneak for you)"
 }

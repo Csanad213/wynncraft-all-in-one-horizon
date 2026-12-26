@@ -92,6 +92,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
         &[
             Toggle { key: "voices", default: true },
             Toggle { key: "voice_from_npc", default: true },
+            Toggle { key: "voice_continue", default: false },
             Range { key: "voice_volume", min: 0.0, max: 100.0, step: 5.0, default: 100.0 },
             Toggle { key: "message_sound", default: true },
             Toggle { key: "chat_places", default: true },
