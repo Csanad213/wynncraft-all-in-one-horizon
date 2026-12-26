@@ -66,7 +66,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Health and mana bars, effect timers
 - Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
 - Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
-- Chat tabs (all, global, local, guild, party, private, shout); your messages go to the open guild or party tab
+- Chat tabs (all, global, local, guild, party, private, shout) as buttons in Wynncraft's colors above the chat box, with a dot for new lines; what you type under guild, party or private goes there (private answers your last one)
 - Real names behind nicknames (off by default); Wynnic and Gavellian read as English, and written with `[[words]]` and `<<words>>`
 - Circles for the reach of Taunt, Saviour's Sacrifice, Altruism and Guardian; token collectors near you; a blue edge when a spell costs mana
 - Chests opened between two mythics

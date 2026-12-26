@@ -2,6 +2,8 @@
 //! alphabets follow Wynntils (LGPL-3.0).
 use mod_api::Text;
 use mod_api::text::{TextContent, TextHover};
+use crate::world::inside;
+use mod_api::{CursorShape, DrawContext};
 use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -74,6 +76,12 @@ pub fn kind(message: &Text) -> Kind {
 #[derive(Default)]
 pub struct Tabs {
     pub tab: Kind,
+    /// Tabs that got a line while another one was open.
+    unread: Vec<Kind>,
+    /// Where the buttons are, while the chat is open.
+    buttons: Vec<([f32; 4], Kind)>,
+    /// A clicked tab, until the next tick opens it.
+    pub wanted: Option<Kind>,
     lines: VecDeque<(u64, Kind, Text)>,
     next: u64,
 }
@@ -104,7 +112,11 @@ impl Tabs {
         if self.lines.len() > MOST {
             self.lines.pop_front();
         }
-        (tag(id), always || self.shows(kind))
+        let shown = always || self.shows(kind);
+        if !shown && !self.unread.contains(&kind) {
+            self.unread.push(kind);
+        }
+        (tag(id), shown)
     }
 
     pub fn open(&mut self, tab: Kind) -> Change {
@@ -112,14 +124,58 @@ impl Tabs {
             return Change::default();
         }
         self.tab = tab;
+        self.unread.retain(|kind| tab != Kind::All && *kind != tab);
         let remove = self.lines.iter().map(|(id, ..)| tag(*id)).collect();
         let shown = self.lines.iter().filter(|(_, kind, _)| self.shows(*kind));
         Change { remove, add: shown.map(|(id, _, line)| (tag(*id), line.clone())).collect() }
     }
 
+    /// The row of buttons above the box the player types in.
+    pub fn draw(&mut self, draw: &mut dyn DrawContext, mouse: [f32; 2]) {
+        const HIGH: f32 = 12.0;
+        let y = draw.size()[1] - 38.0;
+        let mut x = 2.0;
+        self.buttons.clear();
+        for (kind, name) in TABS {
+            let wide = draw.text_width(name) + 12.0;
+            let rect = [x, y, wide, HIGH];
+            let (open, over) = (kind == self.tab, inside(rect, mouse));
+            draw.fill(rect, if open { 0xE030_3038 } else if over { 0xB000_0000 } else { 0x8000_0000 });
+            draw.text(name, [x + 6.0, y + 2.0], colour(kind), true);
+            if open {
+                draw.fill([x, y + HIGH - 1.0, wide, 1.0], colour(kind));
+            } else if self.unread.contains(&kind) {
+                draw.fill([x + wide - 4.0, y + 2.0, 2.0, 2.0], 0xFFFF_5555);
+            }
+            if over {
+                draw.request_cursor(CursorShape::PointingHand);
+            }
+            self.buttons.push((rect, kind));
+            x += wide + 2.0;
+        }
+    }
+
+    pub fn pressed(&mut self, at: [f32; 2]) -> bool {
+        self.wanted = self.buttons.iter().find(|(rect, _)| inside(*rect, at)).map(|(_, kind)| *kind);
+        self.wanted.is_some()
+    }
+
     pub fn next(&self) -> Kind {
         let at = TABS.iter().position(|(tab, _)| *tab == self.tab).unwrap_or(0);
         TABS[(at + 1) % TABS.len()].0
+    }
+}
+
+/// The colour Wynncraft writes such lines in.
+fn colour(kind: Kind) -> u32 {
+    match kind {
+        Kind::All => 0xFF55_FF55,
+        Kind::Global => 0xFFAA_AAAA,
+        Kind::Local => 0xFFFF_FFFF,
+        Kind::Guild => 0xFF55_FFFF,
+        Kind::Party => 0xFFFF_FF55,
+        Kind::Private => 0xFFDD_CC99,
+        Kind::Shout => 0xFFBD_45FF,
     }
 }
 
@@ -305,7 +361,9 @@ mod tests {
         assert!(!tabs.keep(Text::literal("c"), Kind::Global, false).1);
         assert!(tabs.keep(Text::literal("type or cancel"), Kind::All, true).1);
         assert!(tabs.open(Kind::Guild).remove.is_empty());
+        assert_eq!(tabs.unread, [Kind::Global]);
         assert_eq!(tabs.open(Kind::All).add.len(), 4);
+        assert!(tabs.unread.is_empty());
     }
 
     #[test]

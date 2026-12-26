@@ -72,7 +72,7 @@ use mod_api::{
     KeyMappingPreEvent, Registrar, RenderTooltipPreEvent, RegisterHudElementsEvent, RegistrationContext,
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
-    ScreenMouseScrolledPreEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
+    ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
     RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
 };
 use party::{Order, Party};
@@ -155,6 +155,7 @@ struct State {
     signs: signs::Signs,
     tracked: Option<quest::Tracked>,
     channel: chat::Channel,
+    answer_until: u32,
     tabs: talk::Tabs,
     /// Reaches to draw around the player.
     rings: Vec<rings::Ring>,
@@ -795,6 +796,7 @@ fn open_tab(host: &mut dyn ClientHost, state: &mut State, tab: talk::Kind) {
     state.channel = match tab {
         talk::Kind::Party => chat::Channel::Party,
         talk::Kind::Guild => chat::Channel::Guild,
+        talk::Kind::Private => chat::Channel::Reply,
         _ => chat::Channel::All,
     };
     let now = host.millis();
@@ -997,7 +999,11 @@ impl Hooks for Wynntils {
         }
         state.own = own;
         if on(host, "chat_tabs") && !event.cancelled {
-            let (tag, shown) = state.tabs.keep(event.message.clone(), from, asks || line.trim().is_empty());
+            let (tag, shown) = {
+                // Says why a message to a channel didn't arrive.
+                let answer = from == talk::Kind::All && state.ticks < state.answer_until;
+                state.tabs.keep(event.message.clone(), from, asks || answer || line.trim().is_empty())
+            };
             // The mod's own copy stands in for the line, as only its own lines can be taken away.
             event.cancelled = !shown || host.chat_line_tagged(&tag, event.message.clone()).is_ok();
         }
@@ -1023,6 +1029,7 @@ impl Hooks for Wynntils {
             && (state.on_wynncraft || testing(host))
             && let Some(command) = state.channel.say(event.message)
         {
+            state.answer_until = state.ticks + 20;
             // Sending comes back to the hooks, so the state is let go first.
             drop(state);
             event.cancelled = host.send_chat(&command).is_ok();
@@ -1444,6 +1451,9 @@ impl Hooks for Wynntils {
                 state.bag.tick(host);
             }
             state.panel.tick(host);
+            if let Some(tab) = state.tabs.wanted.take() {
+                open_tab(host, &mut state, tab);
+            }
         }
         if allowed && host.playing() || host.mod_screen() == Some(MOD_ID) {
             self.menu_tick(host, &mut state);
@@ -1548,6 +1558,14 @@ impl Hooks for Wynntils {
         Some(input)
     }
 
+    /// Before the chat screen, so that its list of commands stays on top.
+    fn screen_render_background(&self, host: &dyn ClientHost, event: &mut ScreenRenderBackgroundEvent<'_>) {
+        let mut state = self.state();
+        if event.screen.id == "chat" && (state.on_wynncraft || testing(host)) && on(host, "chat_tabs") {
+            state.tabs.draw(event.draw, event.screen.mouse);
+        }
+    }
+
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
         if let Some(mut state) = self.on_items(host) {
             state.bag.draw_screen(host, event.draw, event.screen);
@@ -1615,6 +1633,10 @@ impl Hooks for Wynntils {
             state.menu.pressed(host, event.screen.mouse, event.button, event.modifiers);
         });
         event.cancelled |= used.is_some();
+        if event.screen.id == "chat" && event.button == 0 {
+            let mut state = self.state();
+            event.cancelled |= (state.on_wynncraft || testing(host)) && on(host, "chat_tabs") && state.tabs.pressed(event.screen.mouse);
+        }
         if event.screen.id == "title"
             && event.button == 0
             && self.state().title_button.is_some_and(|rect| world::inside(rect, event.screen.mouse))

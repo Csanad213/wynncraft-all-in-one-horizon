@@ -185,6 +185,8 @@ pub enum Channel {
     All,
     Party,
     Guild,
+    /// Whoever the last private message was with.
+    Reply,
 }
 
 impl Channel {
@@ -193,6 +195,7 @@ impl Channel {
             "a" | "all" => Self::All,
             "p" | "party" => Self::Party,
             "g" | "guild" => Self::Guild,
+            "r" | "private" => Self::Reply,
             _ => return None,
         })
     }
@@ -201,6 +204,7 @@ impl Channel {
             Self::All => "everyone",
             Self::Party => "your party",
             Self::Guild => "your guild",
+            Self::Reply => "your last private chat",
         }
     }
     /// The command that says `message` there, or None to say it as typed.
@@ -209,6 +213,7 @@ impl Channel {
             Self::All => None,
             Self::Party => Some(format!("/p {message}")),
             Self::Guild => Some(format!("/g {message}")),
+            Self::Reply => Some(format!("/r {message}")),
         }
     }
 }
