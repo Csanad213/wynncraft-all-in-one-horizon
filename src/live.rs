@@ -347,6 +347,18 @@ impl Live {
         if let Some((place, strength)) = self.banner.shown(now).filter(|_| on(host, "place_banner")) {
             outlined(draw, place, [width / 2.0, height * 0.18], 2.0, 0xFF_F2D0, strength);
         }
+        let bar = |draw: &mut dyn DrawContext, y: f32, share: f32, colour: u32| {
+            const WIDE: f32 = 60.0;
+            let x = ((width - WIDE) / 2.0).round();
+            draw.fill([x - 1.0, y - 1.0, WIDE + 2.0, 5.0], 0xA000_0000);
+            draw.fill([x, y, WIDE * share.clamp(0.0, 1.0), 3.0], colour);
+        };
+        if on(host, "jump_bar") && host.jumpable_vehicle().is_some() && host.jump_riding_scale() > 0.0 {
+            bar(draw, height / 2.0 + 14.0, host.jump_riding_scale(), 0xFF60_D0FF);
+        }
+        if let Some(left) = host.local_held_cooldown_percent(Hand::Main).filter(|left| *left > 0.0 && on(host, "held_cooldown")) {
+            bar(draw, height / 2.0 + 21.0, left, 0xFFFF_C040);
+        }
         if on(host, "ability_bars") {
             for (gauge, progress) in &self.gauges {
                 let x = ((width - WIDTH) / 2.0).round();

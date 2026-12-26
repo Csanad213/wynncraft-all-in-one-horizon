@@ -285,5 +285,13 @@
   "wynncraft_all_in_one.setting.craft_marks.jeweling": "Jeweling",
   "wynncraft_all_in_one.setting.craft_marks.cooking": "Cooking",
   "wynncraft_all_in_one.setting.craft_marks.alchemism": "Alchemism",
-  "wynncraft_all_in_one.setting.craft_marks.scribing": "Scribing"
+  "wynncraft_all_in_one.setting.craft_marks.scribing": "Scribing",
+  "wynncraft_all_in_one.setting.sky_weather.region": "By region",
+  "wynncraft_all_in_one.setting.hide_names": "Hide players' name tags",
+  "wynncraft_all_in_one.setting.own_name": "Your own name in third person",
+  "wynncraft_all_in_one.setting.node_boxes": "Boxes at nodes for the held tool",
+  "wynncraft_all_in_one.setting.mount_camera": "Camera distance on a mount",
+  "wynncraft_all_in_one.setting.still_swap": "No swap animation",
+  "wynncraft_all_in_one.setting.jump_bar": "Jump bar on a mount",
+  "wynncraft_all_in_one.setting.held_cooldown": "Cooldown of the held item"
 }

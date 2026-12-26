@@ -1,5 +1,6 @@
 //! Wynncraft HUD bars, effect timers, spell keys, map and party menu. See PORT.md for what is
 //! known and what comes from Wynntils.
+mod around;
 mod bag;
 mod bank;
 mod chat;
@@ -76,7 +77,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, MenuClick, MouseButton,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, CameraType, CameraDistanceEvent, RenderNameTagEvent, MenuClick, MouseButton,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -111,6 +112,7 @@ const CHESTS: &str = "chests.txt";
 /// How long the blue edge of a spell takes to fade.
 const EDGE: u64 = 600;
 const FAVOURITES: &str = "favourites.txt";
+const PATHS: &str = "paths.tsv";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
 const STALE_TICKS: u32 = 100;
@@ -168,6 +170,9 @@ struct State {
     shared: Vec<(String, String)>,
     /// Speakers nearby, to put their words over them.
     speakers: Vec<(usize, EntityRef)>,
+    paths: around::Paths,
+    /// Gathering nodes for the held tool.
+    nodes: Vec<[i32; 3]>,
     /// Reaches to draw around the player.
     rings: Vec<rings::Ring>,
     /// How strong the edge of the last spell is, and when it was cast.
@@ -273,6 +278,7 @@ impl Wynntils {
             state.market = market::Market::load(&read(host, MARKET).unwrap_or_default());
             state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
             state.lootrun.load(&read(host, LOOTRUNS).unwrap_or_default());
+            state.paths.load(&read(host, PATHS).unwrap_or_default());
             state.wars = read(host, WARS).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect();
             for (slot, n) in state.opened.iter_mut().zip(read(host, CHESTS).unwrap_or_default().split_whitespace()) {
                 *slot = n.parse().unwrap_or(0);
@@ -453,6 +459,15 @@ impl Wynntils {
             let _ = host.chat_line(line);
         }
         state.chatter.bubbles.retain(|bubble| bubble.until > now);
+        if let Some((at, _)) = player(host) {
+            state.paths.walked(at);
+        }
+        if std::mem::take(&mut state.paths.changed) {
+            write(host, PATHS, &state.paths.save());
+        }
+        if state.ticks % 10 == 0 {
+            state.nodes = if on(host, "node_boxes") { nodes(host, state) } else { Vec::new() };
+        }
         state.speakers = speakers(host, &state.chatter.bubbles);
         let lines = state.board.lines();
         if state.live.wars(&lines) && on(host, "war_horn") {
@@ -939,6 +954,20 @@ fn speakers(host: &dyn ClientHost, bubbles: &[chatter::Bubble]) -> Vec<(usize, E
     near.unwrap_or_default().into_iter().filter_map(speaker).collect()
 }
 
+/// The nodes nearby that the held tool is for.
+fn nodes(host: &dyn ClientHost, state: &State) -> Vec<[i32; 3]> {
+    const REACH: f64 = 24.0;
+    let held = host.local_held_stack(Hand::Main).and_then(|stack| stack.display_name_plain(host)).map(|name| items::clean(&feeds::clean(&name)));
+    let (Some(held), Some((at, _))) = (held, player(host)) else { return Vec::new() };
+    let near = host.client_session().client_level().and_then(|level| level.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH)));
+    let node = |entity: EntityRef| {
+        let (tool, down) = around::node(state.labels.get(&(entity.id() as i32))?)?;
+        let [x, y, z] = entity.position(host).filter(|_| around::is_tool(&held, tool))?.map(|v| v.floor() as i32);
+        Some([x, y - down, z])
+    };
+    near.unwrap_or_default().into_iter().filter_map(node).collect()
+}
+
 /// Clicks a place of the player's own inventory with no menu open.
 fn press_own(host: &mut dyn ClientHost, slot: usize, button: MouseButton) -> Result<(), &'static str> {
     const FAILED: &str = "Open your inventory for that";
@@ -1256,6 +1285,11 @@ impl Hooks for Wynntils {
                 event.cancelled = true;
                 return Flow::Continue;
             }
+            if let Some(rest) = order.strip_prefix(" path").filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+                tell(host, &state.paths.order(rest));
+                event.cancelled = true;
+                return Flow::Continue;
+            }
             if order.trim() == "count" {
                 let held = host.local_held_stack(Hand::Main).and_then(|stack| stack.display_name_plain(host));
                 let answer = held.map(|name| items::clean(&feeds::clean(&name))).map(|name| {
@@ -1399,8 +1433,24 @@ impl Hooks for Wynntils {
         }
     }
 
+    fn render_name_tag(&self, host: &dyn ClientHost, event: &mut RenderNameTagEvent<'_>) {
+        let hide = event.kind == "minecraft:player" && on(host, "hide_names");
+        event.visible &= !(hide && (self.state().on_wynncraft || testing(host)));
+    }
+
+    fn camera_distance(&self, host: &dyn ClientHost, event: &mut CameraDistanceEvent<'_>) {
+        let far = number(host, "mount_camera") as f32;
+        let rides = || host.local_player().and_then(|player| player.entity().vehicle(host)).is_some();
+        if far > 1.0 && (self.state().on_wynncraft || testing(host)) && rides() {
+            event.distance *= far;
+        }
+    }
+
     fn render_hand(&self, host: &dyn ClientHost, event: &mut RenderHandEvent<'_, '_>) -> Flow {
         let mut state = self.state();
+        if (state.on_wynncraft || testing(host)) && on(host, "still_swap") {
+            event.render.equip = 0.0;
+        }
         if event.render.hand == Hand::Main && (state.on_wynncraft || testing(host)) && state.moves.arm.is_some() {
             let now = host.millis();
             if !state.casting {
@@ -1436,6 +1486,10 @@ impl Hooks for Wynntils {
             1 => (0.0, 0.0),
             2 => (1.0, 0.0),
             3 => (1.0, 1.0),
+            4 => {
+                let at = player(host).map_or([0.0; 2], |([x, _, z], _)| [x, z]);
+                around::weather(at, host.millis() as f64 / 1000.0).into()
+            }
             _ => (event.rain, event.thunder),
         };
     }
@@ -1492,10 +1546,21 @@ impl Hooks for Wynntils {
             let part = f64::from(event.view.partial_tick);
             quads.extend(rings::quads(std::array::from_fn(|i| before[i] + (now[i] - before[i]) * part), &rings));
         }
+        let state = self.state();
+        quads.extend(state.nodes.iter().flat_map(|at| around::cube(*at, 0xFFFF_FFFF)));
+        quads.extend(state.paths.quads(event.view.camera));
         if !quads.is_empty() {
             let _ = event.draw.quads(&quads);
         }
-        let state = self.state();
+        if on(host, "own_name")
+            && host.camera_type() != CameraType::FirstPerson
+            && let Some(own) = host.local_player().map(|player| player.entity())
+            && let (Some(now), Some(before)) = (own.position(host), own.previous_position(host))
+        {
+            let part = f64::from(event.view.partial_tick);
+            let [x, y, z]: [f64; 3] = std::array::from_fn(|i| before[i] + (now[i] - before[i]) * part);
+            let _ = event.draw.text(&WorldText::new([x, y + 2.3, z], state.own.as_str(), 0xFFFF_FFFF, WorldDepth::Tested).background());
+        }
         for (bubble, entity) in &state.speakers {
             let Some(bubble) = state.chatter.bubbles.get(*bubble) else { continue };
             let (Some(now), Some(before)) = (entity.position(host), entity.previous_position(host)) else { continue };
@@ -1539,6 +1604,7 @@ impl Hooks for Wynntils {
             market: old.market,
             lootrun: old.lootrun,
             wars: old.wars,
+            paths: old.paths,
             tower_seen: old.tower_seen,
             menu,
             ..State::default()
