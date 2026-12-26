@@ -112,7 +112,7 @@ impl Paths {
         const STEP: f64 = 1.5;
         let Some(points) = &mut self.recording else { return };
         let last = points.last().map(|last| last.map(|n| f64::from(n) / 10.0));
-        if points.len() < Self::MOST && last.is_none_or(|last| crate::world::apart(last, at) >= STEP) {
+        if points.len() < Self::MOST && last.is_none_or(|last| crate::world::apart(last, at) >= STEP * STEP) {
             points.push(at.map(|n| (n * 10.0).round() as i32));
         }
     }
@@ -165,7 +165,7 @@ impl Paths {
         let place = |point: &[i32; 3]| point.map(|n| f64::from(n) / 10.0 + 0.0);
         let near = |points: &[[i32; 3]]| {
             let [mut from, mut to] = [place(&points[0]), place(&points[1])];
-            let shown = crate::world::apart(from, eye) < REACH && crate::world::apart(from, to) < Self::JUMP;
+            let shown = crate::world::apart(from, eye) < REACH * REACH && crate::world::apart(from, to) < Self::JUMP * Self::JUMP;
             (from[1], to[1]) = (from[1] + 0.15, to[1] + 0.15);
             shown.then(|| line(from, to, 0.12, colour))
         };
@@ -212,6 +212,8 @@ mod tests {
         again.order("show my run");
         // Four stretches; the teleport is none.
         assert_eq!(again.quads([0.0, 64.0, 0.0]).len(), 4 * 4);
+        assert_eq!(again.quads([50.0, 64.0, 0.0]).len(), 4 * 4, "seen from afar");
+        assert!(again.quads([90.0, 64.0, 0.0]).is_empty());
         again.order("delete my run");
         assert_eq!(again.save(), "");
     }

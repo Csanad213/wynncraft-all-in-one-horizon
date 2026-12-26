@@ -176,6 +176,83 @@ pub fn plain(value: f64) -> String {
     text.trim_end_matches('0').trim_end_matches('.').to_owned()
 }
 
+/// Things to do, some of them done.
+#[derive(Default)]
+pub struct Todo {
+    list: Vec<(bool, String)>,
+    pub changed: bool,
+}
+
+impl Todo {
+    pub fn load(&mut self, text: &str) {
+        self.list = text.lines().filter_map(|line| line.split_once('\t')).map(|(done, words)| (done == "1", words.to_owned())).collect();
+    }
+
+    pub fn save(&self) -> String {
+        self.list.iter().map(|(done, words)| format!("{}\t{words}\n", u8::from(*done))).collect()
+    }
+
+    /// `add <words>`, `done <number>`, `remove <number>` or `clear`, which drops what is done.
+    pub fn order(&mut self, order: &str) -> String {
+        const MOST: usize = 30;
+        let (verb, rest) = order.trim().split_once(' ').unwrap_or((order.trim(), ""));
+        let words: String = rest.trim().chars().filter(|c| !c.is_control()).take(60).collect();
+        let place = words.parse::<usize>().ok().and_then(|n| n.checked_sub(1)).filter(|n| *n < self.list.len());
+        let answer = match (verb, place) {
+            ("add", _) if !words.is_empty() && self.list.len() < MOST => {
+                self.list.push((false, words));
+                format!("Number {} on the list", self.list.len())
+            }
+            ("done", Some(place)) => {
+                let entry = &mut self.list[place];
+                entry.0 = !entry.0;
+                format!("\"{}\" is {}", entry.1, if entry.0 { "done" } else { "open again" })
+            }
+            ("remove", Some(place)) => format!("\"{}\" is off the list", self.list.remove(place).1),
+            ("clear", _) => {
+                self.list.retain(|(done, _)| !done);
+                "What was done is off the list".to_owned()
+            }
+            _ => {
+                let list: Vec<String> = self.lines().map(|(done, line)| if done { format!("{line} (done)") } else { line }).collect();
+                return format!("/wynntils todo add <words>, done <number>, remove <number>, clear. {}", if list.is_empty() { "The list is empty".to_owned() } else { list.join(", ") });
+            }
+        };
+        self.changed = true;
+        answer
+    }
+
+    pub fn lines(&self) -> impl Iterator<Item = (bool, String)> + '_ {
+        self.list.iter().enumerate().map(|(i, (done, words))| (*done, format!("{}. {words}", i + 1)))
+    }
+}
+
+/// What was done since the game started.
+#[derive(Clone, Copy, Default)]
+pub struct Session {
+    since: Option<u64>,
+    /// The emeralds carried first, and now.
+    money: Option<[u32; 2]>,
+}
+
+impl Session {
+    pub fn see(&mut self, money: u32, now: u64) {
+        self.since.get_or_insert(now);
+        // The inventory comes some time after the world.
+        if money > 0 || self.money.is_some() {
+            self.money.get_or_insert([money; 2])[1] = money;
+        }
+    }
+
+    pub fn told(&self, [kills, xp]: [u64; 2], now: u64) -> String {
+        let played = now.saturating_sub(self.since.unwrap_or(now)) / 1000;
+        let [first, last] = self.money.unwrap_or_default();
+        let sign = if last < first { "-" } else { "+" };
+        let money = crate::extras::emeralds(u64::from(first.abs_diff(last)));
+        format!("This session: {} played, {kills} kills, {} XP from them, {sign}{money} carried", crate::owners::span(played), crate::feeds::short(xp as f64))
+    }
+}
+
 /// Texts kept under a name: builds, and items in the code they are shared with.
 #[derive(Default)]
 pub struct Shelf(pub Vec<(String, String)>);
@@ -248,6 +325,28 @@ mod tests {
         assert_eq!([sum("2+3*4"), sum("(2 + 3) * 4"), sum("2le + 5eb"), sum("-6/4"), sum("1,000x3")], [Some(14.0), Some(20.0), Some(8512.0), Some(-1.5), Some(3000.0)]);
         assert_eq!([sum("1/0"), sum("2+"), sum("(2"), sum("hi"), sum(&"(".repeat(9999))], [None; 5]);
         assert_eq!([plain(8512.0), plain(-1.5), plain(0.3333333)], ["8512", "-1.5", "0.333"]);
+    }
+
+    #[test]
+    fn a_list_is_worked_off() {
+        let mut todo = Todo::default();
+        assert_eq!(["add sell loot", "add  daily quest", "done 1", "done 9"].map(|order| todo.order(order).starts_with("/wynntils")), [false, false, false, true]);
+        let mut again = Todo::default();
+        again.load(&todo.save());
+        assert_eq!(again.lines().collect::<Vec<_>>(), [(true, "1. sell loot".to_owned()), (false, "2. daily quest".to_owned())]);
+        again.order("clear");
+        assert_eq!(again.lines().count(), 1);
+        again.order("remove 1");
+        assert_eq!(again.save(), "");
+    }
+
+    #[test]
+    fn a_session_counts_from_the_first_money_seen() {
+        let mut session = Session::default();
+        for (money, now) in [(0, 0), (4096, 1000), (0, 2000), (1024, 3_600_000)] {
+            session.see(money, now);
+        }
+        assert_eq!(session.told([3, 1500], 3_600_000), "This session: 1h 0m played, 3 kills, 1500 XP from them, -48eb carried");
     }
 
     #[test]

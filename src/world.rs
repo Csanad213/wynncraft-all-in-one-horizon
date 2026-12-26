@@ -278,6 +278,23 @@ pub fn quests(search: &str, from: [f64; 3]) -> Vec<Marker> {
     found
 }
 
+/// The nearest service called so. The start of a name wins over its middle.
+pub fn service(typed: &str, from: [f64; 3]) -> Option<Marker> {
+    // How players say it, and how the map does.
+    const SAID: [(&str, &str); 6] = [("identifier", "item identifier"), ("id", "item identifier"), ("market", "trade market"), ("tm", "trade market"), ("armor", "armour"), ("pots", "potion")];
+    let typed = typed.trim().to_lowercase();
+    let wanted = SAID.iter().find(|(said, _)| *said == typed).map_or(typed.as_str(), |(_, name)| name);
+    let near = |fits: &dyn Fn(&str) -> bool| {
+        let all = markers().iter().filter(|m| m.kind == Kind::Service && fits(&m.name.to_lowercase()));
+        all.min_by(|a, b| distance(a.at, from).total_cmp(&distance(b.at, from))).cloned()
+    };
+    if wanted.is_empty() {
+        return None;
+    }
+    near(&|name| name.starts_with(wanted)).or_else(|| near(&|name| name.contains(wanted)))
+}
+
+/// Squared.
 pub fn apart(a: [f64; 3], b: [f64; 3]) -> f64 {
     a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum()
 }
@@ -380,6 +397,14 @@ pub fn icon_alpha(zoom: f32, full: f32) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_service_is_found_by_how_players_say_it() {
+        let name = |typed| service(typed, [-819.0, 70.0, -1581.0]).map(|m| m.name);
+        assert_eq!([name("market"), name("black"), name("scribing"), name("")], [Some("Trade Market"), Some("Blacksmith"), Some("Scribing Station"), None]);
+        let at = service("blacksmith", [-819.0, 70.0, -1581.0]).unwrap().at;
+        assert!(distance(at, [-819.0, 70.0, -1581.0]) < 200.0, "one in Ragni");
+    }
 
     #[test]
     fn the_map_glides_to_a_place_and_stays_there() {

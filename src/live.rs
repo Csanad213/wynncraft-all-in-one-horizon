@@ -28,6 +28,8 @@ pub struct Live {
     /// By the entity that carries the label: name, seconds and when it said so.
     totems: BTreeMap<i32, (String, u32, u64)>,
     kills: VecDeque<(u64, u64)>,
+    /// Kills and their XP since the game started.
+    pub killed: [u64; 2],
     counted: BTreeMap<i32, u64>,
     notices: VecDeque<(String, u64)>,
     dead: bool,
@@ -126,7 +128,7 @@ pub fn clock(seconds: u64) -> String {
 impl Live {
     /// What outlives a change of world.
     pub fn kept(self) -> Self {
-        Self { bombs: self.bombs, watch: self.watch, work: self.work, ..Self::default() }
+        Self { killed: self.killed, bombs: self.bombs, watch: self.watch, work: self.work, ..Self::default() }
     }
 
     pub fn say(&mut self, line: String, now: u64) {
@@ -152,7 +154,10 @@ impl Live {
                 self.totems.insert(entity, (name, seconds, now));
             }
             // One label is sent again as it moves and fades.
-            Some(Label::Kill { xp }) if self.counted.insert(entity, now).is_none() => self.kills.push_back((now, xp)),
+            Some(Label::Kill { xp }) if self.counted.insert(entity, now).is_none() => {
+                self.kills.push_back((now, xp));
+                self.killed = [self.killed[0] + 1, self.killed[1] + xp];
+            }
             _ => {}
         }
     }

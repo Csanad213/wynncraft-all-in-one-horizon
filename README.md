@@ -98,6 +98,8 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Raid and lootrun rewards opened since a mythic, lootrun trials and failed challenges
 - The name and price of a cast spell, the held item's cooldown, no swap animation, streamer mode (off by default); class bars and warnings stand above the spell clicks, at a height you choose
 - A wheel of your six commands (hold its key, point with the mouse, let go), a zoom key, reminders and a calculator that knows `le` and `stx`
+- A to-do list on the screen, the nearest service of a kind marked on the map, your place written in chat at a key, a search in the last messages, a summary of your session
+- A warning when mana is low (off by default); the wheel changes how far the zoom key zooms
 - Clock, your speed and the emeralds you carry on the screen, and a warning when your inventory is almost full (all off by default)
 - Items to remember with their rolls, builds of the planner saved by name, the beacons chosen in a lootrun
 - A search box for the settings
@@ -123,7 +125,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 | Right Shift | On an item, held: the tooltip as the game wrote it |
 | Enter | In the search box: next page |
 | F5 | In a menu: share the item under the mouse in chat |
-| none yet | Next chat tab, look up in the trade market, command 1 to 6, command wheel, zoom, older chat, bomb to party or guild, copy an item as text, emerald pouch, ingredient pouch, guild bank |
+| none yet | Next chat tab, look up in the trade market, command 1 to 6, command wheel, zoom, your place in chat, older chat, bomb to party or guild, copy an item as text, emerald pouch, ingredient pouch, guild bank |
 
 All of them can be changed under Settings in the menu.
 
@@ -147,6 +149,10 @@ All of them can be changed under Settings in the menu.
 | `/wynntils keep [name]`, `kept`, `unkeep <name>` | Remembers the held item with its rolls; lists them; forgets one |
 | `/wynntils remind 10m <words>` | Tells you later; `remind clear` drops them all |
 | `/wynntils calc (3 + 4) * 2le` | Works out a sum |
+| `/wynntils todo add <words>`, `done <number>`, `remove <number>`, `clear` | Your list, shown on the screen |
+| `/wynntils near <service>` | Marks the nearest one, such as `blacksmith`, `market` or `identifier` |
+| `/wynntils find <words>` | The last messages with these words |
+| `/wynntils session` | Time played, kills, XP and emeralds since the game started |
 | `/wynntils lists` | Show the three lists |
 | `/wynntils tab <name>` | Open a chat tab, such as `guild` or `all` |
 | `/wynntils key <1-6> /<command>` | What a command key sends; without a command it does nothing again |

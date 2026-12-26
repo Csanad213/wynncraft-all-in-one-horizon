@@ -79,7 +79,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, CameraType, CameraDistanceEvent, PlayerTurnEvent, ComputeFovEvent, RenderNameTagEvent, MenuClick, MouseButton,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, CameraType, CameraDistanceEvent, PlayerTurnEvent, ComputeFovEvent, MouseScrollingEvent, RenderNameTagEvent, MenuClick, MouseButton,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -115,6 +115,7 @@ const CHESTS: &str = "chests.txt";
 const EDGE: u64 = 600;
 const FAVOURITES: &str = "favourites.txt";
 const PATHS: &str = "paths.tsv";
+const TODO: &str = "todo.tsv";
 const KEPT: &str = "kept_items.tsv";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
@@ -178,6 +179,12 @@ struct State {
     /// Commands to give once the state is let go.
     sends: Vec<String>,
     reminders: handy::Reminders,
+    todo: handy::Todo,
+    session: handy::Session,
+    /// Steps the wheel added to the zoom.
+    zoomed: f64,
+    /// Whether low mana was told of.
+    told_mana_low: bool,
     /// Whether the full inventory was told of.
     told_full: bool,
     /// Blocks a second, smoothed.
@@ -296,6 +303,7 @@ impl Wynntils {
             state.words = words::Words::load(&read(host, WORDS).unwrap_or_default());
             state.lootrun.load(&read(host, LOOTRUNS).unwrap_or_default());
             state.paths.load(&read(host, PATHS).unwrap_or_default());
+            state.todo.load(&read(host, TODO).unwrap_or_default());
             state.wars = read(host, WARS).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).collect();
             for (slot, n) in state.opened.iter_mut().zip(read(host, CHESTS).unwrap_or_default().split_whitespace()) {
                 *slot = n.parse().unwrap_or(0);
@@ -316,6 +324,12 @@ impl Wynntils {
                     act(host, state, Action::Edit(None, at.map(|v| v.floor() as i32)));
                 }
             }
+        }
+        if host.consume_click(MOD_ID, settings::PLACE_KEY)
+            && let Some((at, _)) = player(host)
+        {
+            let [x, y, z] = at.map(|v| v.floor() as i32);
+            state.typing = Some((format!("[{x}, {y}, {z}] "), state.ticks + STALE_TICKS));
         }
         if let Some(key) = state.wheel.held(tooltip::held(host, settings::WHEEL_KEY)) {
             match state.words.command(key).map(str::to_owned) {
@@ -498,6 +512,23 @@ impl Wynntils {
             state.live.shout(&words, now);
             tell(host, &format!("Reminder: {words}"));
             ping(host, "alert_sound");
+        }
+        if std::mem::take(&mut state.todo.changed) {
+            write(host, TODO, &state.todo.save());
+        }
+        if state.ticks % 20 == 0 {
+            let money = state.bag.money();
+            state.session.see(money, now);
+        }
+        let low = number(host, "low_mana_at") as f32 / 100.0;
+        if let Some(mana) = state.bar.mana.filter(|_| low > 0.0 && state.bar_age < STALE_TICKS) {
+            let is_low = mana.fraction() < low;
+            if is_low && !state.told_mana_low {
+                state.live.say("Mana is low".to_owned(), now);
+                ping(host, "alert_sound");
+            }
+            // Not again for each spell while it hovers around the limit.
+            state.told_mana_low = is_low || state.told_mana_low && mana.fraction() < low + 0.1;
         }
         let least = number(host, "bag_full") as usize;
         if least > 0 && state.ticks % 20 == 0 {
@@ -1121,6 +1152,11 @@ fn shares_spell_key(host: &dyn ClientHost, mapping: &str) -> bool {
         .any(|(key, modifiers)| rules::pressed_by(&game.key, held, &key, modifiers.bits))
 }
 
+fn zoom(host: &dyn ClientHost, state: &State) -> f64 {
+    const STEP: f64 = 1.25;
+    (number(host, "zoom_by") * STEP.powf(state.zoomed)).clamp(1.0, 30.0)
+}
+
 fn zooms(host: &dyn ClientHost) -> bool {
     host.playing() && tooltip::held(host, settings::ZOOM_KEY)
 }
@@ -1400,7 +1436,7 @@ impl Hooks for Wynntils {
                 return Flow::Continue;
             }
             let (verb, rest) = order.trim().split_once(' ').unwrap_or((order.trim(), ""));
-            if ["remind", "calc", "build", "keep", "kept", "unkeep"].contains(&verb) {
+            if ["remind", "calc", "build", "keep", "kept", "unkeep", "todo", "session", "near", "find"].contains(&verb) {
                 event.cancelled = true;
                 let answer = match verb {
                     "remind" => state.reminders.order(rest, host.millis()),
@@ -1411,6 +1447,23 @@ impl Hooks for Wynntils {
                             format!("{rest} = {}{}", handy::plain(value), money.unwrap_or_default())
                         },
                     ),
+                    "todo" => state.todo.order(rest),
+                    "session" => state.session.told(state.live.killed, host.millis()),
+                    "near" => match player(host).and_then(|(at, _)| Some((at, world::service(rest, at)?))) {
+                        Some((from, found)) => {
+                            let marker = Marker { at: found.at, name: found.name.to_owned(), icon: found.icon, colour: 0xFF_FFFF };
+                            act(host, &mut state, Action::Mark(marker, true));
+                            format!("{} is {:.0} blocks away, marked", found.name, world::distance(found.at, from))
+                        }
+                        None => "Name a service, such as blacksmith, market, identifier, potion or scribing".to_owned(),
+                    },
+                    "find" => {
+                        let found = if rest.trim().is_empty() { Vec::new() } else { state.chatter.find(rest) };
+                        for line in &found {
+                            let _ = host.chat_line(Text::literal(line.as_str()));
+                        }
+                        format!("{} of the last messages have \"{}\"", found.len(), rest.trim())
+                    }
                     "build" => state.menu.tools.build_order(host, rest),
                     _ => {
                         let mut shelf = handy::Shelf::load(&read(host, KEPT).unwrap_or_default());
@@ -1604,16 +1657,28 @@ impl Hooks for Wynntils {
             state.wheel.moved([event.xo, event.yo]);
             event.cancelled = true;
         } else if zooms(host) {
-            let by = number(host, "zoom_by");
+            let by = zoom(host, &state);
             (event.xo, event.yo) = (event.xo / by, event.yo / by);
         }
         Flow::Continue
     }
 
     fn compute_fov(&self, host: &dyn ClientHost, event: &mut ComputeFovEvent) {
+        let mut state = self.state();
         if zooms(host) {
-            event.degrees /= number(host, "zoom_by") as f32;
+            event.degrees /= zoom(host, &state) as f32;
+        } else {
+            state.zoomed = 0.0;
         }
+    }
+
+    fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
+        if zooms(host) {
+            let mut state = self.state();
+            state.zoomed = (state.zoomed + event.scroll[1].signum()).clamp(-6.0, 6.0);
+            event.cancelled = true;
+        }
+        Flow::Continue
     }
 
     fn camera_distance(&self, host: &dyn ClientHost, event: &mut CameraDistanceEvent<'_>) {
@@ -1784,6 +1849,8 @@ impl Hooks for Wynntils {
             wars: old.wars,
             paths: old.paths,
             reminders: old.reminders,
+            todo: old.todo,
+            session: old.session,
             tower_seen: old.tower_seen,
             menu,
             ..State::default()
@@ -2368,6 +2435,12 @@ impl Hooks for Wynntils {
         for fact in facts {
             event.draw.text(&fact, [4.0, y], paint::GREY, true);
             y += 10.0;
+        }
+        if on(host, "todo") {
+            for (done, line) in state.todo.lines() {
+                event.draw.text(&line, [4.0, y], if done { 0xFF60_A060 } else { 0xFFF0_F0C0 }, true);
+                y += 10.0;
+            }
         }
         state.wheel.draw(event.draw, |key| state.words.command(key));
         for (what, have, want) in &state.tokens {

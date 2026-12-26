@@ -310,5 +310,8 @@
   "wynncraft_all_in_one.setting.bag_full": "Warn when fewer slots are free (0: never)",
   "wynncraft_all_in_one.setting.zoom_by": "How far the zoom key zooms",
   "wynncraft_all_in_one.key.command_wheel": "Hold for a wheel of your commands",
-  "wynncraft_all_in_one.key.zoom": "Hold to zoom"
+  "wynncraft_all_in_one.key.zoom": "Hold to zoom",
+  "wynncraft_all_in_one.setting.todo": "Your to-do list",
+  "wynncraft_all_in_one.setting.low_mana_at": "Warn when mana falls below this percentage (0: never)",
+  "wynncraft_all_in_one.key.share_place": "Write where you stand in chat"
 }

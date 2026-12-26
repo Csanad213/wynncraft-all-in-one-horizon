@@ -101,7 +101,7 @@ pub struct Chatter {
 
 impl Chatter {
     pub fn hear(&mut self, text: &Text) {
-        const MOST: usize = 60;
+        const MOST: usize = 300;
         let line = words(&text.plain());
         if line.is_empty() {
             return;
@@ -110,6 +110,15 @@ impl Chatter {
         if self.heard.len() > MOST {
             self.heard.pop_front();
         }
+    }
+
+    /// The newest lines with these words, oldest first.
+    pub fn find(&self, words: &str) -> Vec<String> {
+        const MOST: usize = 8;
+        let words = words.trim().to_lowercase();
+        let mut found: Vec<String> = self.heard.iter().rev().filter(|(_, line)| line.to_lowercase().contains(&words)).take(MOST).map(|(_, line)| line.clone()).collect();
+        found.reverse();
+        found
     }
 
     /// Puts what a player says over their head, for longer the more there is to read.

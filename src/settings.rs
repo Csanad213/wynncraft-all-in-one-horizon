@@ -26,6 +26,7 @@ pub const POUCH_KEY: &str = "emerald_pouch";
 pub const INGREDIENTS_KEY: &str = "ingredient_pouch";
 pub const GUILD_BANK_KEY: &str = "guild_bank";
 pub const WHEEL_KEY: &str = "command_wheel";
+pub const PLACE_KEY: &str = "share_place";
 pub const ZOOM_KEY: &str = "zoom";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
@@ -57,6 +58,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "rings", default: true },
             Toggle { key: "cast_edge", default: true },
             Toggle { key: "info", default: false },
+            Toggle { key: "todo", default: true },
             Toggle { key: "clock", default: false },
             Toggle { key: "speed", default: false },
             Toggle { key: "purse", default: false },
@@ -80,6 +82,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "party_beacon", default: true },
             Toggle { key: "guild_beacon", default: true },
             Toggle { key: "hide_sidebar", default: false },
+            Range { key: "low_mana_at", min: 0.0, max: 50.0, step: 5.0, default: 0.0 },
             Range { key: "low_health_at", min: 0.0, max: 80.0, step: 5.0, default: 25.0 },
             Toggle { key: "potion_guard", default: false },
             Range { key: "potion_guard_at", min: 50.0, max: 100.0, step: 5.0, default: 95.0 },
@@ -242,6 +245,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
     (
         "commands",
         &[
+            Key { id: PLACE_KEY, default: "key.keyboard.unknown" },
             Key { id: WHEEL_KEY, default: "key.keyboard.unknown" },
             Key { id: "command_1", default: "key.keyboard.unknown" },
             Key { id: "command_2", default: "key.keyboard.unknown" },
