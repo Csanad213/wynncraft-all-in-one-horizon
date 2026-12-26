@@ -80,6 +80,29 @@ impl Ask {
         })
     }
 
+    /// Where a question asked in chat goes.
+    pub fn path(&self) -> Option<String> {
+        self.url()
+    }
+
+    /// The answer in one line: when a player was last seen, or who of a guild is online.
+    pub fn told(&self, json: &Json) -> String {
+        if let Ask::Guild(_) = self {
+            let ranks = json.at(&["members"]).entries().iter().flat_map(|(_, list)| list.entries());
+            let online: Vec<String> = ranks.filter_map(|(name, m)| Some(format!("{name} ({})", m.at(&["server"]).text()?))).collect();
+            let names = if online.is_empty() { "nobody".to_owned() } else { online.join(", ") };
+            return format!("{} online: {names}", shown(json.at(&["name"])));
+        }
+        let name = shown(json.at(&["username"]));
+        match json.at(&["server"]).text() {
+            Some(server) => format!("{name} is online on {server}"),
+            None => {
+                let ago = json.at(&["lastJoin"]).text().and_then(crate::owners::seconds).map(|at| crate::owners::span(crate::chat::unix().saturating_sub(at)));
+                format!("{name} was last seen {} ago", ago.unwrap_or_else(|| "an unknown time".to_owned()))
+            }
+        }
+    }
+
     fn read(&self, json: &Json) -> Page {
         match self {
             Ask::Player(_) => player(json),

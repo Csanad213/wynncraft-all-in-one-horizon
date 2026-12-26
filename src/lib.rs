@@ -22,6 +22,7 @@ mod mount;
 mod nbt;
 mod paint;
 mod order;
+mod owners;
 mod panel;
 mod party;
 mod pose;
@@ -180,7 +181,7 @@ struct State {
     /// Token collectors nearby: what they take, how many they have and want.
     tokens: Vec<(String, u32, u32)>,
     /// Loot chests opened, and how many of them since the last mythic.
-    opened: [u32; 2],
+    opened: [u32; 6],
     /// The chest last counted, and whether its mythic was told.
     counted: Option<([i32; 3], bool)>,
     /// Lines to show in chat, from where chat can't be written.
@@ -222,6 +223,12 @@ struct State {
     /// Where the API last said they are, the question that waits, and the tick of the next.
     told_places: Vec<mates::Mate>,
     places_asked: Option<u64>,
+    owners_asked: Option<u64>,
+    next_owners: u64,
+    /// A question asked in chat, answered there.
+    told_asked: Option<(u64, web::Ask)>,
+    /// The reward chest under way: raid's or lootrun's, when last seen and whether its mythic was told.
+    reward: Option<(usize, u64, bool)>,
     next_places: u32,
     /// The mana party members told, who was asked about, and the tick of the next question.
     told_mana: HashMap<String, Stat>,
@@ -392,6 +399,10 @@ impl Wynntils {
             if state.on_wynncraft && state.ticks >= state.next_places && (!alone || on(host, "guild_beacon")) {
                 state.next_places = state.ticks + mates::ASK_TICKS;
                 state.places_asked = state.menu.web.send(host, mates::PLACES);
+            }
+            if state.on_wynncraft && on(host, "map_owners") && host.millis() >= state.next_owners {
+                state.next_owners = host.millis() + 120_000;
+                state.owners_asked = state.menu.web.send(host, owners::LIST);
             }
             state.menu.nearby = near.into_iter().map(|(_, name)| name).collect();
             state.own = host.local_player().and_then(|p| p.entity().name(host)).unwrap_or_default();
@@ -575,6 +586,37 @@ impl Wynntils {
     }
 
     /// Counts loot chests, and tells after how many a mythic lay in one.
+    fn count_reward(&self, host: &dyn ClientHost, event: &ScreenRenderPostEvent<'_>) {
+        // The chests after a raid and of a lootrun, by the shift and picture in their titles.
+        const TITLES: [(&str, &str); 2] = [("\u{CFFEA}\u{E00E}", "raid"), ("\u{CFFF2}\u{E00A}", "lootrun")];
+        // Rerolls open the same chest anew.
+        const SAME: u64 = 60_000;
+        let title = event.screen.title.map(|title| title.plain()).unwrap_or_default();
+        let Some(kind) = TITLES.iter().position(|(mark, _)| title.contains(mark)).filter(|_| on(host, "reward_streak")) else { return };
+        let mut state = self.state();
+        if !(state.on_wynncraft || testing(host)) {
+            return;
+        }
+        let (now, at) = (host.millis(), 2 + kind * 2);
+        let same = state.reward.filter(|(old, seen, _)| *old == kind && now < seen + SAME);
+        if same.is_none() {
+            state.opened[at] += 1;
+            state.opened[at + 1] += 1;
+        }
+        let mut told = same.is_some_and(|(.., told)| told);
+        if !told && let Some(name) = state.bag.mythic().map(str::to_owned) {
+            let (all, dry) = (state.opened[at], state.opened[at + 1]);
+            state.told.push(format!("{name}! Mythic in {} reward {all}, after {} without one", TITLES[kind].1, dry.saturating_sub(1)));
+            state.opened[at + 1] = 0;
+            told = true;
+            ping(host, "alert_sound");
+        }
+        if same.is_none_or(|(.., before)| before != told) {
+            write(host, CHESTS, &counts(&state.opened));
+        }
+        state.reward = Some((kind, now, told));
+    }
+
     fn count_chest(&self, host: &dyn ClientHost, event: &ScreenRenderPostEvent<'_>) {
         if !event.screen.title.is_some_and(|title| title.plain().contains("Loot Chest")) || !on(host, "mythic_streak") {
             return;
@@ -587,16 +629,17 @@ impl Wynntils {
         }
         if state.counted.is_none_or(|(old, _)| old != at) {
             state.counted = Some((at, false));
-            state.opened = state.opened.map(|n| n + 1);
-            write(host, CHESTS, &format!("{} {}", state.opened[0], state.opened[1]));
+            state.opened[0] += 1;
+            state.opened[1] += 1;
+            write(host, CHESTS, &counts(&state.opened));
         }
         if state.counted == Some((at, false))
             && let Some(name) = state.bag.mythic().map(str::to_owned)
         {
-            let [all, dry] = state.opened;
+            let [all, dry, ..] = state.opened;
             state.counted = Some((at, true));
             state.opened[1] = 0;
-            write(host, CHESTS, &format!("{all} 0"));
+            write(host, CHESTS, &counts(&state.opened));
             state.told.push(format!("{name}! Mythic in chest {all}, after {} without one", dry.saturating_sub(1)));
             ping(host, "alert_sound");
         }
@@ -892,6 +935,10 @@ fn tokens(host: &dyn ClientHost) -> Vec<(String, u32, u32)> {
     feeds::tokens(&labels.collect::<Vec<_>>())
 }
 
+fn counts(opened: &[u32; 6]) -> String {
+    opened.map(|n| n.to_string()).join(" ")
+}
+
 fn tell(host: &mut dyn ClientHost, line: &str) {
     let mut style = TextStyle::default();
     style.color = Some("gold".to_owned());
@@ -1058,7 +1105,11 @@ impl Hooks for Wynntils {
                 state.edge = Some((strength, host.millis()));
             }
             state.bar_age = 0;
-            state.moves.told(spells::named(&message), host.millis());
+            let now = host.millis();
+            state.moves.told(spells::named(&message), now);
+            if let Some(line) = spells::message(&message) {
+                state.live.cast = Some((line, now + 1500));
+            }
             return Flow::Continue;
         }
         match settings::chosen(host, "nicknames") {
@@ -1290,6 +1341,15 @@ impl Hooks for Wynntils {
                 event.cancelled = true;
                 return Flow::Continue;
             }
+            if let Some((verb, name)) = order.trim().split_once(' ').filter(|(verb, _)| ["lastseen", "online"].contains(verb)) {
+                let ask = if verb == "online" { web::Ask::Guild(name.trim().to_owned()) } else { web::Ask::Player(name.trim().to_owned()) };
+                state.told_asked = ask.path().and_then(|path| state.menu.web.fetch(host, &path)).map(|token| (token, ask));
+                if state.told_asked.is_none() {
+                    tell(host, "The question could not be sent");
+                }
+                event.cancelled = true;
+                return Flow::Continue;
+            }
             if order.trim() == "count" {
                 let held = host.local_held_stack(Hand::Main).and_then(|stack| stack.display_name_plain(host));
                 let answer = held.map(|name| items::clean(&feeds::clean(&name))).map(|name| {
@@ -1378,6 +1438,14 @@ impl Hooks for Wynntils {
                 state.market.told = market::told(&json);
                 state.next_prices = state.ticks + market::LIST_TICKS;
             }
+        } else if state.owners_asked == Some(event.token) {
+            state.owners_asked = None;
+            if let Ok(json) = web::parsed(event.outcome) {
+                owners::learn(&json);
+            }
+        } else if let Some((_, ask)) = state.told_asked.take_if(|(token, _)| *token == event.token) {
+            let line = web::parsed(event.outcome).map_or_else(str::to_owned, |json| ask.told(&json));
+            state.told.push(line);
         } else if state.places_asked == Some(event.token) {
             state.places_asked = None;
             match web::parsed(event.outcome) {
@@ -1819,6 +1887,24 @@ impl Hooks for Wynntils {
             (input.use_down, input.attack_down) = (false, false);
             return Some(input);
         }
+        let swaps = match settings::chosen(host, "swap_clicks") {
+            1 => state.moves.arm == Some(pose::Arm::Bow),
+            2 => state.moves.arm.is_some(),
+            _ => false,
+        };
+        if swaps && !state.casting && (state.on_wynncraft || testing(host)) && held_weapon(host).is_some() {
+            let mut input = event.vanilla;
+            std::mem::swap(&mut input.attack_clicks, &mut input.use_clicks);
+            std::mem::swap(&mut input.attack_down, &mut input.use_down);
+            let bow = state.moves.arm == Some(pose::Arm::Bow);
+            if if bow { input.use_clicks } else { input.attack_clicks } > 0 {
+                state.moves.strike(host.millis());
+            }
+            // A cast under way is `casting` from the next look on, below.
+            if state.caster.weapon().is_none() {
+                return Some(input);
+            }
+        }
         let clicks = if state.moves.arm == Some(pose::Arm::Bow) { event.vanilla.use_clicks } else { event.vanilla.attack_clicks };
         if clicks > 0 && !state.casting {
             state.moves.strike(host.millis());
@@ -1898,6 +1984,7 @@ impl Hooks for Wynntils {
             .then(|| support::draw_title(event.draw, event.screen.mouse));
         self.mark_chest(host, event);
         self.count_chest(host, event);
+        self.count_reward(host, event);
         if let Some(mut state) = self.on_items(host) {
             let state = &mut *state;
             state.panel.draw(host, event.draw, event.screen, &mut state.seen, player(host), gui_scale(host));

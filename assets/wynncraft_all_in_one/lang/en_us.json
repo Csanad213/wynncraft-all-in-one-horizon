@@ -293,5 +293,15 @@
   "wynncraft_all_in_one.setting.mount_camera": "Camera distance on a mount",
   "wynncraft_all_in_one.setting.still_swap": "No swap animation",
   "wynncraft_all_in_one.setting.jump_bar": "Jump bar on a mount",
-  "wynncraft_all_in_one.setting.held_cooldown": "Cooldown of the held item"
+  "wynncraft_all_in_one.setting.held_cooldown": "Cooldown of the held item",
+  "wynncraft_all_in_one.setting.middle_y": "Height of class bars and warnings above the hotbar",
+  "wynncraft_all_in_one.setting.cast_message": "Name and price of a cast spell",
+  "wynncraft_all_in_one.setting.streamer": "Streamer mode: hide your world",
+  "wynncraft_all_in_one.setting.swap_clicks": "Swap attack and use",
+  "wynncraft_all_in_one.setting.swap_clicks.none": "Never",
+  "wynncraft_all_in_one.setting.swap_clicks.bow": "With a bow",
+  "wynncraft_all_in_one.setting.swap_clicks.all": "With any weapon",
+  "wynncraft_all_in_one.setting.place_name": "Territory under the minimap",
+  "wynncraft_all_in_one.setting.map_owners": "Guilds that hold territories",
+  "wynncraft_all_in_one.setting.reward_streak": "Raid and lootrun rewards since a mythic"
 }

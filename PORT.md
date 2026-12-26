@@ -88,6 +88,15 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Tower pace, aura countdown, marker for the next war | WynnExtras source; made-up boss bar and subtitle in a local world | not yet seen live; the marker was only unit-tested as part of the wars list |
 | Tetris | written anew | done |
 | Place names, server speed, worn gear, totem warning, war horn, hidden numbers, cutscene crosshair, `emeralds`, `count` | ideas of WynnWanderer, WynnCurrency and Avomod (MIT), WynnExtras and Wynntils; written anew, sounds are the game's | seen in a local world with made-up lines, except the horn and the crosshair, which are not yet seen |
+| Shared items, chat bubbles, copying, joined lines, older chat, bomb relay | Wynntils' encoding standard and stat ids (Static-Storage, MIT), idea of WynnBubbles; made-up chat in a local world | done; the bomb keys and the copying click are not yet tried |
+| Sell guard, marks, bank page names, pouch keys, copy as text, wheel paging, guild bank key | Wynntils and WynnExtras ideas, written anew; made-up chests in a local world | done; wheel paging and the guild bank key are not yet tried |
+| Weather by region | the idea of Dynamic Weather for Wynncraft; written anew with its own regions | darkens the sky in a local world; drops not yet seen, Wynncraft's biomes decide whether they fall |
+| Node boxes, own name, paths, territory name | Wynntils; seen in a local world | done |
+| Class bars and warnings above the spell clicks | Wynntils' place for the clicks, Wynncraft's own pictures in a local world | done; the height is a setting |
+| Territory owners, `lastseen`, `online` | public API, unit tests | not yet seen in game |
+| Reward chests since a mythic, lootrun trials, spell message, swapped clicks, jump bar, mount camera | Wynntils source; a made-up raid chest in a local world | the rest is not yet seen in game |
+| Ghost players, tripwires, larger mythic boxes, brightness, a join button in the main menu | Horizon gives mods no way to do these yet | left out |
+| Saved builds with WynnBuilder links, command wheel, item record, lootrun beacon counts, season leaderboard | | not done yet |
 | Repeated messages | WynnExtras stacks them with a count | only hiding them is possible: Horizon can't change a line already in chat. Off by default |
 | WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
 | WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |

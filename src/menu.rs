@@ -463,7 +463,12 @@ impl Menu {
             if let (Some(t), None) = (shown.territory, &shown.hovered) {
                 let made = format!("Makes: {}", t.makes.replace(',', ", "));
                 let links = format!("Routes: {}", t.links.join(", "));
-                let _ = draw.gui_tooltip(&[t.name.to_owned(), made, links].map(Text::literal), mouse);
+                let owner = crate::owners::of(t.name).filter(|_| on(host, "map_owners")).map(|owner| {
+                    let held = crate::owners::span(crate::chat::unix().saturating_sub(owner.since));
+                    format!("Held by {} [{}] for {held}", owner.guild, owner.prefix)
+                });
+                let lines: Vec<Text> = [t.name.to_owned()].into_iter().chain(owner).chain([made, links]).map(Text::literal).collect();
+                let _ = draw.gui_tooltip(&lines, mouse);
             }
             self.hovered = shown.hovered;
         }

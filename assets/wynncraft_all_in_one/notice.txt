@@ -62,3 +62,10 @@ WynnVista
 The outline in src/table_mist.rs and the places in src/scenery.rs come from
 WynnVista, https://github.com/bob10234/WynnVista, commit eddb8d2,
 Copyright (c) 2024 DrBiznes, MIT License (its text is given above).
+
+----------------------------------------------------------------------------
+Wynntils' item encoding
+src/share.rs follows Wynntils' published encoding standard for shared items
+and uses the stat ids of its Static-Storage (MIT, text given above).
+Speech bubbles take the idea of WynnBubbles (LGPL-3.0), regional weather that
+of Dynamic Weather for Wynncraft (LGPL-3.0-or-later); both are written anew.

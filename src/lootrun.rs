@@ -26,6 +26,10 @@ struct Run {
     rerolls: u64,
     sacrifices: u64,
     missions: Vec<&'static str>,
+    trials: Vec<String>,
+    /// The next line names a trial.
+    trial_begins: bool,
+    failed: u64,
 }
 
 #[derive(Default)]
@@ -88,6 +92,12 @@ impl Lootruns {
             return self.finish();
         }
         let run = self.run.as_mut()?;
+        if line == "Trial Started" {
+            run.trial_begins = true;
+        } else if !line.is_empty() && std::mem::take(&mut run.trial_begins) {
+            run.trials.push(line.chars().take(40).collect());
+        }
+        run.failed += u64::from(line == "Challenge Failed!");
         if let Some(name) = MISSIONS.into_iter().find(|name| *name == line) {
             if !run.missions.contains(&name) {
                 run.missions.push(name);
@@ -123,6 +133,10 @@ impl Lootruns {
         let Some(run) = &self.run else { return Vec::new() };
         let mut lines = vec![format!("Rerolls {}, sacrifices {}", run.rerolls, run.sacrifices)];
         lines.extend(run.missions.iter().map(|name| format!("- {name}")));
+        lines.extend(run.trials.iter().map(|name| format!("Trial: {name}")));
+        if run.failed > 0 {
+            lines.push(format!("Challenges failed: {}", run.failed));
+        }
         lines
     }
 }

@@ -55,7 +55,7 @@ The mod runs in Horizon, which is made for Minecraft 26.4.1, and works on server
 
 ## On servers
 
-Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, continuing dialogue when its voice is done, holding back healing potions at high health, and the click guard in guild raids.
+Some features may not be allowed on every server or may trigger an anticheat, so check a server's rules first. What changes your input is off until you turn it on in the settings (**M**, Settings): the one-press spell keys, continuing dialogue when its voice is done, holding back healing potions at high health, the click guard in guild raids, holding back a sale with something valuable in it, swapping attack and use, and turning bank pages with the wheel.
 
 ## Features
 
@@ -89,6 +89,14 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - One-press spell keys, one spell per press (off by default)
 - Scenery far away: smoke over Mount Wynn, mist over the woods, glow over the Roots of Corruption, the void under the Sky Islands
 - Weapon size and place in your hand, the time and weather you see, dropped items lying flat, hidden armour (off by default)
+- Weather by region, boxes at the gathering nodes your held tool is for (not through walls), your own name in third person, hidden name tags, a farther camera and a jump bar on a mount (all off by default but the jump bar)
+- Paths you walk, recorded and shown again, such as a lootrun
+- Items shared in chat the way Wynntils does (**F5** on an item): others' codes read as the item with its stats; a real Wynntils user can read yours
+- Speech bubbles, a click that copies a message, lines joined that Wynncraft broke, older chat at a key, a bomb told to party or guild at a key
+- Named bank pages, keys for the emerald pouch, ingredient pouch and guild bank, marks for valuable items at sellers and for ingredients at crafting tables, an item copied as text
+- Territories with the guild that holds them and for how long; the territory you are in under the minimap (off by default)
+- Raid and lootrun rewards opened since a mythic, lootrun trials and failed challenges
+- The name and price of a cast spell, the held item's cooldown, no swap animation, streamer mode (off by default); class bars and warnings stand above the spell clicks, at a height you choose
 - A search box for the settings
 - From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 
@@ -111,7 +119,8 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 | Left Shift + Left Ctrl | On an item, held: hidden rolls, what each stat's roll earned |
 | Right Shift | On an item, held: the tooltip as the game wrote it |
 | Enter | In the search box: next page |
-| none yet | Next chat tab, look up in the trade market, command 1 to 6 |
+| F5 | In a menu: share the item under the mouse in chat |
+| none yet | Next chat tab, look up in the trade market, command 1 to 6, older chat, bomb to party or guild, copy an item as text, emerald pouch, ingredient pouch, guild bank |
 
 All of them can be changed under Settings in the menu.
 
@@ -128,6 +137,9 @@ All of them can be changed under Settings in the menu.
 | `/wynntils hideplayer <name>` | Hide a player |
 | `/wynntils emeralds <sum>` | Converts emeralds, such as `5000` or `2stx 5le` |
 | `/wynntils count` | How many of the held item you carry |
+| `/wynntils path record`, `save <name>`, `show <name>`, `hide`, `delete <name>` | Records the way you walk and shows it again |
+| `/wynntils page <name>` | Names the open bank page |
+| `/wynntils lastseen <player>`, `/wynntils online <guild>` | When a player was last on, who of a guild is on |
 | `/wynntils lists` | Show the three lists |
 | `/wynntils tab <name>` | Open a chat tab, such as `guild` or `all` |
 | `/wynntils key <1-6> /<command>` | What a command key sends; without a command it does nothing again |
@@ -140,7 +152,7 @@ The seaskipper (map and prices), the guild log, the trade market's results and t
 
 ## Network
 
-The mod asks `api.wynncraft.com` when you look something up. While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops.
+The mod asks `api.wynncraft.com` when you look something up, and every two minutes which guild holds each territory if you turn that on (off by default). While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops.
 
 In a party it also sends your mana to a small server of this mod, `wynn-party.wynn-all-in-one.workers.dev` (its code is in [server](server)), and asks for that of the other members, every 3 to 15 seconds. It sends no names, but a code made of your name and theirs, which someone who knows both names could work out. The server keeps a value in memory for 15 seconds and writes nothing down; like every server it sees your address. This is on by default: **Share mana with party members who have this mod** in Settings, Overlays, turns it off.
 

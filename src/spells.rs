@@ -21,6 +21,14 @@ pub fn named(bar: &str) -> Option<usize> {
     NAMES.iter().flat_map(|(_, names)| names.iter().enumerate()).find(|(_, name)| before.ends_with(**name)).map(|(i, _)| i)
 }
 
+/// The spell of such an action bar with what it cost.
+pub fn message(bar: &str) -> Option<String> {
+    let name = NAMES.iter().flat_map(|(_, names)| names).find(|name| bar.split_once(" Cast!").is_some_and(|(before, _)| before.ends_with(**name)))?;
+    let (_, after) = bar.split_once(" Cast!")?;
+    let costs = after.split_whitespace().map(|word| word.trim_matches(|c: char| c != '-' && !c.is_ascii_digit())).filter(|word| word.len() > 1 && word.starts_with('-'));
+    Some([*name].into_iter().chain(costs.take(2)).collect::<Vec<_>>().join("  "))
+}
+
 pub fn of(arm: Arm, spell: usize) -> Option<&'static Spell> {
     let all = match arm {
         Arm::Spear => &SPEAR,
@@ -150,6 +158,13 @@ static RELIK: [Spell; 4] = [
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_cast_is_told_with_its_price() {
+        assert_eq!(message("\u{E531} Bash Cast! -26 \u{E531}").as_deref(), Some("Bash  -26"));
+        assert_eq!(message("War Scream Cast! -30 \u{E531} -120 \u{E530}").as_deref(), Some("War Scream  -30  -120"));
+        assert_eq!(message("100/100"), None);
+    }
 
     #[test]
     fn the_action_bar_names_the_spell() {

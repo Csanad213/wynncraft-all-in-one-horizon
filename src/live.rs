@@ -52,6 +52,8 @@ pub struct Live {
     pub pace: Pace,
     /// Worn gear that wears out: name, what is left and the most.
     pub gear: Vec<(String, u32, u32)>,
+    /// The last spell and its price, until when it stays.
+    pub cast: Option<(String, u64)>,
     /// The totem already warned about, by its entity.
     ending_totem: Option<i32>,
 }
@@ -293,7 +295,8 @@ impl Live {
             for bomb in self.bombs.0.iter().take(number(host, "bombs_most") as usize) {
                 let here = bomb.world == self.world;
                 let left = clock(bomb.until.saturating_sub(now) / 1000);
-                line(draw, &format!("{} {} {left}", bomb.world, bomb.kind.name()), if here { GOLD } else { WHITE });
+                let world = if on(host, "streamer") && here { "Here" } else { &bomb.world };
+                line(draw, &format!("{world} {} {left}", bomb.kind.name()), if here { GOLD } else { WHITE });
             }
         }
         if on(host, "combat_xp") && !self.kills.is_empty() {
@@ -325,7 +328,8 @@ impl Live {
             let fps = session.client_frame_stats().map_or(0, |stats| stats.fps.round() as u32);
             let ping = session.client_latency().unwrap_or(0);
             let pace = self.pace.ticks().map(|ticks| format!(" {ticks:.1} TPS")).unwrap_or_default();
-            line(draw, &format!("{} {fps} FPS {ping} ms{pace}", self.world), GREY);
+            let world = if on(host, "streamer") { "" } else { &self.world };
+            line(draw, &format!("{world} {fps} FPS {ping} ms{pace}"), GREY);
         }
         if on(host, "gear_wear") {
             for (name, now, most) in &self.gear {
@@ -340,7 +344,12 @@ impl Live {
         const WIDTH: f32 = 90.0;
         const STEP: f32 = 13.0;
         let [width, height] = draw.size();
-        let mut y = height - 78.0;
+        // Wynncraft shows the clicks of a spell 62 to 82 above the edge.
+        let mut y = height - number(host, "middle_y") as f32;
+        if let Some((line, _)) = self.cast.as_ref().filter(|(_, until)| *until > now && on(host, "cast_message")) {
+            outlined(draw, line, [width / 2.0, y + 5.0], 1.0, 0x90_E0FF, 1.0);
+            y -= STEP;
+        }
         if let Some((word, _)) = self.big.as_ref().filter(|(_, until)| *until > now) {
             outlined(draw, word, [width / 2.0, height * 0.3], 2.5, 0xFF_D35C, 1.0);
         }

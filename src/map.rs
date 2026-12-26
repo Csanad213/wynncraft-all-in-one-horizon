@@ -1,6 +1,7 @@
 //! Everything drawn from the map: the ground, icons, labels, territories, the minimap and the
 //! markers in the world. Follows Wynntils' MainMapScreen, MinimapOverlay, MapRenderer,
 //! WorldWaypointDistanceFeature and BeaconBeamFeature (LGPL-3.0).
+use crate::owners;
 use crate::mates::{GUILD, Mate};
 use crate::paint::{GOLD, GREEN, Paint, Picture, WHITE, faded, outlined};
 use crate::settings::{chosen, number, on};
@@ -223,7 +224,7 @@ fn labels(draw: &mut dyn DrawContext, view: &View, scene: &Scene<'_>, mouse: Opt
     hovered
 }
 
-fn territories(draw: &mut dyn DrawContext, view: &View, mouse: [f32; 2]) -> Option<&'static world::Territory> {
+fn territories(draw: &mut dyn DrawContext, view: &View, mouse: [f32; 2], held: bool) -> Option<&'static world::Territory> {
     let all = world::territories();
     let middle = |t: &world::Territory| {
         let [x, z] = t.centre();
@@ -244,12 +245,19 @@ fn territories(draw: &mut dyn DrawContext, view: &View, mouse: [f32; 2]) -> Opti
         if x2 < left || y2 < top || x > left + width || y > top + height {
             continue;
         }
-        draw.fill([x, y, w, h], faded(t.colour(), 0.3));
+        let owner = owners::of(t.name).filter(|_| held);
+        let colour = owner.as_ref().map_or(t.colour(), |owner| owners::colour(&owner.prefix));
+        draw.fill([x, y, w, h], faded(colour, 0.3));
         for edge in [[x, y, w, 1.0], [x, y2 - 1.0, w, 1.0], [x, y, 1.0, h], [x2 - 1.0, y, 1.0, h]] {
-            draw.fill(edge, faded(t.colour(), 0.9));
+            draw.fill(edge, faded(colour, 0.9));
         }
-        if draw.text_width(t.name) < w {
+        let named = draw.text_width(t.name) < w;
+        if named {
             outlined(draw, t.name, middle(t), 1.0, 0xFF_FFFF, 1.0);
+        }
+        if let Some(owner) = owner.filter(|owner| draw.text_width(&owner.prefix) < w && h > 20.0) {
+            let [x, y] = middle(t);
+            outlined(draw, &owner.prefix, [x, if named { y + 10.0 } else { y }], 1.0, colour, 1.0);
         }
     }
     let at = view.to_world(mouse);
@@ -305,7 +313,7 @@ pub fn draw_map(host: &dyn ClientHost, draw: &mut dyn DrawContext, view: &View, 
     ground(&mut paint, view, scene.gui_scale, seen);
     paint.draw(draw);
     if territory {
-        shown.territory = territories(draw, view, mouse);
+        shown.territory = territories(draw, view, mouse, on(host, "map_owners"));
     }
     node_dots(draw, view, scene);
 
@@ -444,6 +452,14 @@ pub fn draw_minimap(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &S
     compass(host, draw, &view, half, round);
 
     let mut below = view.rect[1] + size + 6.0;
+    if on(host, "place_name")
+        && let Some(place) = world::territories().iter().find(|t| t.contains([scene.at[0], scene.at[2]]))
+    {
+        let owner = owners::of(place.name).filter(|_| on(host, "map_owners")).map(|owner| format!(" [{}]", owner.prefix));
+        let line = format!("{}{}", place.name, owner.unwrap_or_default());
+        draw.text(&line, [mx - draw.text_width(&line) / 2.0, below], WHITE, true);
+        below += 11.0;
+    }
     if on(host, "coords") {
         let [x, y, z] = scene.at.map(|v| v.floor());
         const FACING: [&str; 8] = ["S", "SW", "W", "NW", "N", "NE", "E", "SE"];
