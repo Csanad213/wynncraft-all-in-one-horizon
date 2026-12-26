@@ -32,6 +32,7 @@ mod signs;
 mod spells;
 mod sprites;
 mod styled;
+mod support;
 mod talk;
 mod tetris;
 mod table_crafts;
@@ -191,6 +192,8 @@ struct State {
     dropped: Option<[i32; 3]>,
     gather: BTreeSet<usize>,
     notice: Option<(String, u32)>,
+    /// Where the support button on the title screen is.
+    title_button: Option<[f32; 4]>,
     /// The chest last given a waypoint, so an open one is looked at once.
     chest: Option<[i32; 3]>,
     unsaved: bool,
@@ -548,6 +551,11 @@ fn act(host: &mut dyn ClientHost, state: &mut State, action: Action) {
         Action::Look(ask) => {
             state.menu.web.ask(host, ask);
             state.menu.show(Tab::Look);
+        }
+        Action::Support => {
+            if !support::open(host) {
+                state.notice = Some((format!("Visit {}", support::PAGE), state.ticks + 100));
+            }
         }
         Action::Close => host.mod_screen_close(MOD_ID),
         Action::Toggle(key) => {
@@ -1540,6 +1548,8 @@ impl Hooks for Wynntils {
     }
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        self.state().title_button = (event.screen.id == "title" && on(host, "title_support"))
+            .then(|| support::draw_title(event.draw, event.screen.mouse));
         self.mark_chest(host, event);
         self.count_chest(host, event);
         if let Some(mut state) = self.on_items(host) {
@@ -1579,6 +1589,12 @@ impl Hooks for Wynntils {
             state.menu.pressed(host, event.screen.mouse, event.button, event.modifiers);
         });
         event.cancelled |= used.is_some();
+        if event.screen.id == "title"
+            && event.button == 0
+            && self.state().title_button.is_some_and(|rect| world::inside(rect, event.screen.mouse))
+        {
+            event.cancelled |= support::open(host);
+        }
         if let Some(mut state) = self.on_items(host) {
             let now = state.ticks;
             event.cancelled |= state.panel.pressed(host, event.screen.mouse, event.button, event.modifiers, now)

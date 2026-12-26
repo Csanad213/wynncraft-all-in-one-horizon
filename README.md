@@ -142,6 +142,10 @@ In a party it also sends your mana to a small server of this mod, `wynn-party.wy
 
 It asks `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
+## Support
+
+The mod is free and stays free, with nothing locked. If you like it, you can [buy its maker a coffee on Ko-fi](https://ko-fi.com/csanad213_wynncraft_all_in_one). The button in the main menu can be turned off in Settings, Overlays.
+
 ## Build
 
 Needs `cargo-horizon-mod` and Horizon build `0342a42`.

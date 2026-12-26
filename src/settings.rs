@@ -51,6 +51,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "tracker", default: true },
             Toggle { key: "tracker_sound", default: true },
             Toggle { key: "goals", default: true },
+            Toggle { key: "title_support", default: true },
             Toggle { key: "party_bars", default: true },
             Toggle { key: "party_mana", default: true },
             Toggle { key: "party_beacon", default: true },

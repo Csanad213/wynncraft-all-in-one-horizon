@@ -11,6 +11,7 @@ use crate::settings::{self, Setting, on};
 use crate::waypoints::{self, Marker, Sort, Visibility, Waypoint};
 use crate::world::{self, View, WAYPOINT_ICONS, ZOOM_LEVELS, inside, zoom_of};
 use crate::MOD_ID;
+use crate::support;
 use mod_api::client::widgets::{Outcome, TextField, WidgetId, Widgets};
 use mod_api::{ClientHost, CursorShape, DrawContext, Text};
 use std::collections::{BTreeSet, HashMap};
@@ -34,8 +35,9 @@ pub enum Tab {
     Look,
     Tools,
     Settings,
+    Support,
 }
-const TABS: [(Tab, &str); 9] = [
+const TABS: [(Tab, &str); 10] = [
     (Tab::Map, "Map"),
     (Tab::Quests, "Quests"),
     (Tab::Waypoints, "Waypoints"),
@@ -45,6 +47,7 @@ const TABS: [(Tab, &str); 9] = [
     (Tab::Look, "Look up"),
     (Tab::Tools, "Tools"),
     (Tab::Settings, "Settings"),
+    (Tab::Support, "Support"),
 ];
 
 /// What a click asks for. The draw and input hooks can only read the game, so these wait for
@@ -52,6 +55,7 @@ const TABS: [(Tab, &str); 9] = [
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     Open(Tab),
+    Support,
     Close,
     Toggle(&'static str),
     Set(&'static str, String),
@@ -353,6 +357,10 @@ impl Menu {
             Tab::Look => self.draw_look(host, draw, body, mouse),
             Tab::Tools => self.tools.draw(host, draw, body, mouse, &Owned { carried: lists.carried, bank: &self.bank }),
             Tab::Settings => self.draw_settings(host, draw, body, mouse),
+            Tab::Support => {
+                let rect = support::draw_page(draw, body);
+                self.button(draw, rect, support::LABEL, Action::Support, mouse, true);
+            }
         }
         if self.hits.iter().any(|(rect, _)| inside(*rect, mouse)) {
             draw.request_cursor(CursorShape::PointingHand);
@@ -828,6 +836,7 @@ impl Menu {
         let [x, y, width, height] = body;
         self.settings.place(0, [x, y, width * 0.5, 18.0]);
         self.settings.draw(draw, host, mouse);
+        self.button(draw, [x + width - 126.0, y, 120.0, 18.0], support::LABEL, Action::Support, mouse, true);
         let body = [x, y + 22.0, width, height - 22.0];
         let wanted = self.settings.value(0).trim().to_lowercase();
         let fits = |key: &str| name_of(host, key).to_lowercase().contains(&wanted);
@@ -921,7 +930,7 @@ impl Menu {
             Tab::Bank => self.bank.search.as_mut(),
             Tab::Look => self.web.form.as_mut(),
             Tab::Tools => self.tools.form(),
-            Tab::Raids => None,
+            Tab::Raids | Tab::Support => None,
         }
     }
 
