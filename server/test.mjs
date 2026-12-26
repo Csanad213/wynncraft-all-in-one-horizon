@@ -1,0 +1,10 @@
+import assert from "node:assert";
+import { answer } from "./worker.js";
+const [a, b] = ["a".repeat(16), "b".repeat(16)];
+const kept = new Map();
+const ask = (query, now) => answer(kept, `https://x/v1?${query}`, now);
+assert.deepEqual(ask(`m=85,120&to=${a}&from=${b}`, 0), {});
+assert.deepEqual(ask(`m=7,100&to=${b}&from=${a}`, 1000), { [a]: [85, 120] });
+assert.deepEqual(ask(`from=${a}`, 15_000), {});
+for (const bad of [`to=${a}`, "m=1,2&to=xyz", `m=x&to=${a}`, `from=${Array(10).fill(a)}`]) assert.equal(ask(bad, 0), null, bad);
+console.log("ok");

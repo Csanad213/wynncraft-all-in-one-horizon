@@ -2,8 +2,9 @@
 //! world; the rest Wynncraft's public API tells to those they share it with.
 use crate::json::Json;
 use crate::paint::{GREY, WHITE};
-use crate::rules::ActionBar;
+use crate::rules::{ActionBar, Stat};
 use mod_api::DrawContext;
+use std::collections::HashMap;
 
 pub const PLACES: &str = "/map/locations/player";
 /// The API keeps an answer for 15 seconds.
@@ -111,7 +112,7 @@ pub fn joined(near: &[([f64; 3], String)], told: &[Mate], party: &[String]) -> V
 }
 
 /// The rows at the left. Answers where they end.
-pub fn draw_rows(draw: &mut dyn DrawContext, mut y: f32, fellows: &[Fellow], mates: &[Mate], own: &str, bar: &ActionBar, at: [f64; 3]) -> f32 {
+pub fn draw_rows(draw: &mut dyn DrawContext, mut y: f32, fellows: &[Fellow], mates: &[Mate], own: &str, bar: &ActionBar, told: &HashMap<String, Stat>, at: [f64; 3]) -> f32 {
     const WIDE: f32 = 102.0;
     let away = |name: &str| mates.iter().find(|mate| mate.name == name).map(|mate| format!("{:.0}m", mate.away(at)));
     let title = |draw: &mut dyn DrawContext, y: f32, name: &str, colour: u32, right: Option<String>| {
@@ -132,7 +133,7 @@ pub fn draw_rows(draw: &mut dyn DrawContext, mut y: f32, fellows: &[Fellow], mat
             crate::share_bar(draw, y, &points.to_string(), share, 0xFFD8_3A3A);
             y += 13.0;
         }
-        if let Some(mana) = bar.mana.filter(|_| mine) {
+        if let Some(mana) = if mine { bar.mana } else { told.get(&fellow.name).copied() } {
             crate::stat_bar(draw, y, mana, 0xFF2F_9FE0);
             y += 13.0;
         }

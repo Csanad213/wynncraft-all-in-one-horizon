@@ -62,7 +62,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Map and minimap with quests, services, caves, gathering nodes and guild territories; towns show the level they are for, and a click on the name marks them
 - Waypoints: editor, manager, markers in the world, waypoints for loot chests
 - Follows the quest Wynncraft tracks in the sidebar
-- Party menu; the party at the left with health bars (and your mana), a yellow beacon on each member, a blue one on guild members on your world
+- Party menu; the party at the left with health bars, and mana for those who have this mod too, a yellow beacon on each member, a blue one on guild members on your world
 - Health and mana bars, effect timers
 - Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
 - Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
@@ -136,7 +136,11 @@ The seaskipper (map and prices), the guild log, the trade market's results and t
 
 ## Network
 
-The mod asks `api.wynncraft.com` when you look something up. While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops. It asks `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
+The mod asks `api.wynncraft.com` when you look something up. While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops.
+
+In a party it also sends your mana to a small server of this mod, `wynn-party.wynn-all-in-one.workers.dev` (its code is in [server](server)), and asks for that of the other members, every 3 to 15 seconds. It sends no names, but a code made of your name and theirs, which someone who knows both names could work out. The server keeps a value in memory for 15 seconds and writes nothing down; like every server it sees your address. This is on by default: **Share mana with party members who have this mod** in Settings, Overlays, turns it off.
+
+It asks `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
 ## Build
 

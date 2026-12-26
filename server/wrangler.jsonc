@@ -1,0 +1,9 @@
+// Deploy with `npx wrangler deploy`, then put its address in `src/mana.rs`.
+{
+  "name": "wynn-party",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": false },
+  "durable_objects": { "bindings": [{ "name": "PARTIES", "class_name": "Parties" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Parties"] }]
+}

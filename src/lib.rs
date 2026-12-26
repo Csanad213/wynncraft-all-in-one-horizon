@@ -10,6 +10,7 @@ mod items;
 mod json;
 mod live;
 mod lootrun;
+mod mana;
 mod map;
 mod mates;
 mod market;
@@ -199,6 +200,10 @@ struct State {
     told_places: Vec<mates::Mate>,
     places_asked: Option<u64>,
     next_places: u32,
+    /// The mana party members told, who was asked about, and the tick of the next question.
+    told_mana: HashMap<String, Stat>,
+    mana_asked: Option<(u64, Vec<String>)>,
+    next_mana: u32,
     own: String,
     party_asked: bool,
     orders: VecDeque<Order>,
@@ -312,7 +317,19 @@ impl Wynntils {
             let mut members = state.party.members.clone().unwrap_or_default();
             members.extend(state.board.party().into_iter().flatten().map(|fellow| fellow.name));
             state.friends = mates::joined(&near, &state.told_places, &members);
-            let alone = members.len() < 2 || !on(host, "party_beacon") && !on(host, "party_bars");
+            members.sort();
+            members.dedup();
+            members.retain(|name| *name != state.own);
+            if members.is_empty() || !on(host, "party_mana") {
+                state.told_mana.clear();
+            } else if state.on_wynncraft && state.ticks >= state.next_mana {
+                // Until the answer says how soon to ask again.
+                state.next_mana = state.ticks + mates::TROUBLE_TICKS;
+                let fresh = state.bar.mana.filter(|_| state.bar_age < STALE_TICKS);
+                let url = mana::question(&state.own, fresh, &members);
+                state.mana_asked = state.menu.web.fetch(host, &url).map(|token| (token, members.clone()));
+            }
+            let alone = members.is_empty() || !on(host, "party_beacon") && !on(host, "party_bars");
             if state.on_wynncraft && state.ticks >= state.next_places && (!alone || on(host, "guild_beacon")) {
                 state.next_places = state.ticks + mates::ASK_TICKS;
                 state.places_asked = state.menu.web.send(host, mates::PLACES);
@@ -1106,6 +1123,15 @@ impl Hooks for Wynntils {
             }
         } else if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
             state.menu.tools.trees.answer(event.token, web::parsed(event.outcome));
+        } else if let Some((_, others)) = state.mana_asked.take_if(|(token, _)| *token == event.token) {
+            let answer = web::parsed(event.outcome);
+            state.told_mana = answer.as_ref().map(|json| mana::read(json, &state.own, &others)).unwrap_or_default();
+            let wait = match (answer.is_ok(), state.told_mana.is_empty()) {
+                (false, _) => mates::TROUBLE_TICKS,
+                (_, true) => mana::IDLE_TICKS,
+                _ => mana::QUICK_TICKS,
+            };
+            state.next_mana = state.ticks + wait;
         } else if state.places_asked == Some(event.token) {
             state.places_asked = None;
             match web::parsed(event.outcome) {
@@ -1335,6 +1361,7 @@ impl Hooks for Wynntils {
                 .is_some_and(|address| rules::is_wynncraft(&address));
             if !state.on_wynncraft {
                 state.told_places.clear();
+                state.told_mana.clear();
             }
             state.effects = if state.on_wynncraft {
                 session
@@ -1705,7 +1732,7 @@ impl Hooks for Wynntils {
             let bar = if fresh { state.bar.clone() } else { ActionBar::default() };
             let guild = on(host, "guild_beacon");
             let mates: Vec<_> = state.friends.iter().filter(|mate| guild || !mate.guild).cloned().collect();
-            y = mates::draw_rows(event.draw, y, &fellows, &mates, &state.own, &bar, at);
+            y = mates::draw_rows(event.draw, y, &fellows, &mates, &state.own, &bar, &state.told_mana, at);
         }
         if on(host, "bars") && fresh && !in_rows {
             for (stat, colour) in [(state.bar.health, 0xFFD8_3A3A), (state.bar.mana, 0xFF2F_9FE0)] {
