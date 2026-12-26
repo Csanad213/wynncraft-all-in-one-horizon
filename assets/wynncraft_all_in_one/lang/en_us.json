@@ -303,5 +303,12 @@
   "wynncraft_all_in_one.setting.swap_clicks.all": "With any weapon",
   "wynncraft_all_in_one.setting.place_name": "Territory under the minimap",
   "wynncraft_all_in_one.setting.map_owners": "Guilds that hold territories",
-  "wynncraft_all_in_one.setting.reward_streak": "Raid and lootrun rewards since a mythic"
+  "wynncraft_all_in_one.setting.reward_streak": "Raid and lootrun rewards since a mythic",
+  "wynncraft_all_in_one.setting.clock": "Clock",
+  "wynncraft_all_in_one.setting.speed": "Your speed",
+  "wynncraft_all_in_one.setting.purse": "Emeralds you carry",
+  "wynncraft_all_in_one.setting.bag_full": "Warn when fewer slots are free (0: never)",
+  "wynncraft_all_in_one.setting.zoom_by": "How far the zoom key zooms",
+  "wynncraft_all_in_one.key.command_wheel": "Hold for a wheel of your commands",
+  "wynncraft_all_in_one.key.zoom": "Hold to zoom"
 }

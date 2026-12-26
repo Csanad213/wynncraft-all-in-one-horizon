@@ -171,6 +171,14 @@ fn pouch_holds(tier: &str) -> Option<u32> {
     })
 }
 
+/// An item as it can be shared: identified gear, a tome or a charm.
+pub fn shareable(host: &dyn ClientHost, stack: &ItemStack) -> Option<crate::share::Item> {
+    let lore = stack.lore(host);
+    let perfect: Vec<usize> = lore.iter().enumerate().filter(|(_, line)| crate::tooltip::is_full_roll(line)).map(|(i, _)| i).collect();
+    let lines: Vec<String> = lore.iter().map(|line| line.plain()).collect();
+    crate::share::of(&read(host, stack).name, &lines, &perfect)
+}
+
 fn tool_tier(title: &str) -> Option<&str> {
     let (tool, tier) = title.rsplit_once(" T")?;
     let known = ["Axe", "Rod", "Scythe", "Pickaxe"].iter().any(|kind| tool.ends_with(kind));
@@ -387,6 +395,11 @@ impl Bag {
     }
 
     /// How many of each item the player carries, by clean name.
+    /// The emeralds the player carries, pouches and all.
+    pub fn money(&self) -> u32 {
+        self.slots.iter().zip(&self.own).filter(|(_, own)| own.is_some()).filter_map(|(slot, _)| slot.as_ref()).map(|(_, look)| look.emeralds).sum()
+    }
+
     pub fn carried(&self) -> HashMap<String, u32> {
         let own = self.slots.iter().zip(&self.own).filter(|(_, own)| own.is_some());
         crate::tools::tally(own.filter_map(|(slot, _)| slot.as_ref()).map(|(stack, look)| (items::clean(&look.name), stack.count())))
@@ -695,11 +708,8 @@ impl Bag {
             return true;
         }
         if bound(SHARE_KEY) {
-            if let Some((stack, look)) = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()) {
-                let lore = stack.lore(host);
-                let perfect: Vec<usize> = lore.iter().enumerate().filter(|(_, line)| crate::tooltip::is_full_roll(line)).map(|(i, _)| i).collect();
-                let lines: Vec<String> = lore.iter().map(|line| line.plain()).collect();
-                self.shared = crate::share::of(&look.name, &lines, &perfect);
+            if let Some((stack, _)) = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()) {
+                self.shared = shareable(host, stack);
                 if self.shared.is_none() {
                     self.warning = Some("Only identified gear, tomes and charms can be shared");
                 }

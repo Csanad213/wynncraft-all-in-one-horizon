@@ -1,5 +1,6 @@
 //! The Tools tab: item guide, shopping list, crafter, build planner, ability trees and Tetris.
 //! After WynnExtras' crafting helper, shopping list, build planner and tree viewer (GPL-3.0).
+use crate::handy::Shelf;
 use crate::craft;
 use crate::gear::{self, Gear, HIGHEST, SKILLS, Sums};
 use crate::menu::Form;
@@ -397,6 +398,38 @@ impl Tools {
         let numbers = [self.level].into_iter().chain(self.put).map(|n| n.to_string()).collect::<Vec<_>>().join(" ");
         names.insert(GEAR, numbers);
         names.join("\n")
+    }
+
+    /// Answers `/wynntils build ...`.
+    pub fn build_order(&mut self, host: &dyn ClientHost, order: &str) -> String {
+        const BUILDS: &str = "builds.tsv";
+        self.load(host);
+        let bytes = ConfigPath::new(BUILDS).ok().and_then(|path| host.data_files().read(&path).ok()).unwrap_or_default();
+        let mut shelf = Shelf::load(&String::from_utf8_lossy(&bytes));
+        let (verb, name) = order.trim().split_once(' ').unwrap_or((order.trim(), ""));
+        let name = name.trim();
+        match verb {
+            "save" if !name.is_empty() => {
+                if !shelf.put(name, self.build_text().replace('\t', " ").replace('\n', "\t")) {
+                    return "No more builds fit: delete one first".to_owned();
+                }
+                save(host, BUILDS, &shelf.save());
+                format!("The planner's build is saved as \"{name}\"")
+            }
+            "load" | "delete" if shelf.get(name).is_none() => format!("No build is called \"{name}\". Saved: {}", shelf.names()),
+            "load" => {
+                let text = shelf.get(name).unwrap_or_default().replace('\t', "\n");
+                self.read_build(&text);
+                save(host, BUILD, &self.build_text());
+                format!("\"{name}\" is in the planner now (Tools tab)")
+            }
+            "delete" => {
+                shelf.take(name);
+                save(host, BUILDS, &shelf.save());
+                format!("\"{name}\" is deleted")
+            }
+            _ => format!("/wynntils build save <name>, load <name>, delete <name>. Saved: {}", shelf.names()),
+        }
     }
 
     pub fn shop_changed(&self, host: &dyn ClientHost) {

@@ -97,6 +97,9 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Territories with the guild that holds them and for how long; the territory you are in under the minimap (off by default)
 - Raid and lootrun rewards opened since a mythic, lootrun trials and failed challenges
 - The name and price of a cast spell, the held item's cooldown, no swap animation, streamer mode (off by default); class bars and warnings stand above the spell clicks, at a height you choose
+- A wheel of your six commands (hold its key, point with the mouse, let go), a zoom key, reminders and a calculator that knows `le` and `stx`
+- Clock, your speed and the emeralds you carry on the screen, and a warning when your inventory is almost full (all off by default)
+- Items to remember with their rolls, builds of the planner saved by name, the beacons chosen in a lootrun
 - A search box for the settings
 - From WynnExtras: raid times, records and history, large raid alerts, a searchable memory of every bank page you have opened, war start and curse timers, warnings for ending effects and low durability, `/chat a`, `/chat p` and `/chat g` to pick where your chat goes, crafting preview, totals of your trades, profession XP an hour, Blood Sorrow timer, your own alert words, hidden words and hidden players, a Look up tab for players, guilds, rankings and loot pools, item weights, a Tools tab (item guide, shopping list, crafter, build planner, ability trees, Tetris), a mount feeding helper, voiced dialogue, the price you last saw in the trade market, tower pace and aura countdown
 
@@ -120,7 +123,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 | Right Shift | On an item, held: the tooltip as the game wrote it |
 | Enter | In the search box: next page |
 | F5 | In a menu: share the item under the mouse in chat |
-| none yet | Next chat tab, look up in the trade market, command 1 to 6, older chat, bomb to party or guild, copy an item as text, emerald pouch, ingredient pouch, guild bank |
+| none yet | Next chat tab, look up in the trade market, command 1 to 6, command wheel, zoom, older chat, bomb to party or guild, copy an item as text, emerald pouch, ingredient pouch, guild bank |
 
 All of them can be changed under Settings in the menu.
 
@@ -140,6 +143,10 @@ All of them can be changed under Settings in the menu.
 | `/wynntils path record`, `save <name>`, `show <name>`, `hide`, `delete <name>` | Records the way you walk and shows it again |
 | `/wynntils page <name>` | Names the open bank page |
 | `/wynntils lastseen <player>`, `/wynntils online <guild>` | When a player was last on, who of a guild is on |
+| `/wynntils build save <name>`, `load <name>`, `delete <name>` | Saves the build in the planner and brings it back |
+| `/wynntils keep [name]`, `kept`, `unkeep <name>` | Remembers the held item with its rolls; lists them; forgets one |
+| `/wynntils remind 10m <words>` | Tells you later; `remind clear` drops them all |
+| `/wynntils calc (3 + 4) * 2le` | Works out a sum |
 | `/wynntils lists` | Show the three lists |
 | `/wynntils tab <name>` | Open a chat tab, such as `guild` or `all` |
 | `/wynntils key <1-6> /<command>` | What a command key sends; without a command it does nothing again |

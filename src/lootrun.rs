@@ -30,6 +30,10 @@ struct Run {
     /// The next line names a trial.
     trial_begins: bool,
     failed: u64,
+    /// The beacon the player is nearest to while they choose.
+    near: Option<&'static str>,
+    choosing: bool,
+    beacons: std::collections::BTreeMap<&'static str, u32>,
 }
 
 #[derive(Default)]
@@ -73,6 +77,24 @@ impl Lootruns {
         } else if self.run.is_none() && self.ending.is_none() && lines.iter().any(|l| l.contains("Challenges: ")) {
             let task = |line: &String| TASKS.iter().any(|task| line.starts_with(task));
             self.run = lines.iter().any(task).then(Run::default);
+        }
+        let Some(run) = &mut self.run else { return };
+        let chooses = lines.iter().any(|line| line.starts_with(TASKS[0]));
+        let works = lines.iter().any(|line| TASKS[1..].iter().any(|task| line.starts_with(task)));
+        if chooses {
+            run.choosing = true;
+        } else if works && std::mem::take(&mut run.choosing) && let Some(name) = run.near.take() {
+            *run.beacons.entry(name).or_default() += 1;
+        }
+    }
+
+    pub fn chooses(&self) -> bool {
+        self.run.as_ref().is_some_and(|run| run.choosing)
+    }
+
+    pub fn near(&mut self, beacon: &'static str) {
+        if let Some(run) = &mut self.run {
+            run.near = Some(beacon);
         }
     }
 
@@ -134,6 +156,10 @@ impl Lootruns {
         let mut lines = vec![format!("Rerolls {}, sacrifices {}", run.rerolls, run.sacrifices)];
         lines.extend(run.missions.iter().map(|name| format!("- {name}")));
         lines.extend(run.trials.iter().map(|name| format!("Trial: {name}")));
+        if !run.beacons.is_empty() {
+            let list: Vec<String> = run.beacons.iter().map(|(name, count)| format!("{name} {count}")).collect();
+            lines.extend(list.chunks(4).map(|part| part.join(", ")));
+        }
         if run.failed > 0 {
             lines.push(format!("Challenges failed: {}", run.failed));
         }
@@ -159,6 +185,21 @@ fn elapsed(text: &str) -> Option<u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_beacon_one_stood_at_is_counted() {
+        let mut runs = Lootruns::default();
+        let board = |task: &str| [task, "- Challenges: 1/10"].map(str::to_owned);
+        for _ in 0..2 {
+            runs.sidebar(&board("Choose a beacon!"));
+            assert!(runs.chooses());
+            runs.near("Blue");
+            runs.near("Orange");
+            runs.sidebar(&board("Slay! Wave 1"));
+            runs.sidebar(&board("Slay! Wave 2"));
+        }
+        assert!(!runs.chooses() && runs.status().contains(&"Orange 2".to_owned()));
+    }
 
     #[test]
     fn a_lootrun_is_followed_to_its_end() {

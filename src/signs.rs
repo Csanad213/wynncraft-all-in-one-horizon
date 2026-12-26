@@ -10,6 +10,7 @@ pub struct Signs {
     shown: HashMap<i32, &'static (char, &'static str, &'static str)>,
     /// Beams of light, and what they stand for.
     beams: HashMap<i32, &'static str>,
+    beacons: HashMap<i32, &'static str>,
     compass: Option<[i32; 3]>,
 }
 
@@ -27,6 +28,34 @@ const BEAMS: [(u32, &str); 11] = [
     (0x33_99CC, "Lootrun camp"),
     (0x1E_BF97, "Time trial"),
 ];
+
+/// The colours of a lootrun's beacons (Wynntils' LootrunBeaconKind).
+const BEACONS: [(u32, &str); 14] = [
+    (0x00_FF80, "Green"),
+    (0xFF_FF33, "Yellow"),
+    (0x5C_5CE6, "Blue"),
+    (0xA0_20F0, "Purple"),
+    (0xBF_BFBF, "Gray"),
+    (0xFF_9500, "Orange"),
+    (0xFF_0000, "Red"),
+    (0x80_8080, "Dark gray"),
+    (0x55_FFFF, "Aqua"),
+    (0xFF_3892, "Pink"),
+    (0xE0_8AFF, "Violet"),
+    (0x00_F010, "Crimson"),
+    (0x00_F000, "Rainbow"),
+    (0xFF_FFFF, "White"),
+];
+
+/// The colour of a lootrun's beacon. Gives nothing for data without an item.
+fn beacon(data: &[u8]) -> Option<Option<&'static str>> {
+    const ITEM: [u8; 2] = [23, 7];
+    let at = data.windows(2).position(|two| two == ITEM)?;
+    let item = &data[at + 2..];
+    // A potion's contents: no kind, then a colour of its own.
+    let colour = item.windows(6).find(|six| six[..3] == [0, 1, 0xFF]).map(|six| u32::from_be_bytes([0, six[3], six[4], six[5]]));
+    Some(BEACONS.iter().find(|(rgb, _)| Some(*rgb) == colour).map(|(_, name)| *name))
+}
 
 /// A beam is a potion on display, in the beam's colour. Gives nothing for data without an item.
 fn beam(data: &[u8]) -> Option<Option<&'static str>> {
@@ -72,11 +101,24 @@ impl Signs {
     pub fn light(&mut self, body: &[u8]) {
         let mut body = Body(body);
         let Some(entity) = body.varint() else { return };
+        match beacon(body.0) {
+            Some(Some(name)) => drop(self.beacons.insert(entity, name)),
+            Some(None) => drop(self.beacons.remove(&entity)),
+            None => {}
+        }
         match beam(body.0) {
             Some(Some(name)) => drop(self.beams.insert(entity, name)),
             Some(None) => drop(self.beams.remove(&entity)),
             None => {}
         }
+    }
+
+    pub fn any_beacon(&self) -> bool {
+        !self.beacons.is_empty()
+    }
+
+    pub fn beacon(&self, entity: u32) -> Option<&'static str> {
+        self.beacons.get(&(entity as i32)).copied()
     }
 
     /// Whether the beam is that of the tracked activity, which the mod marks itself.
@@ -88,11 +130,12 @@ impl Signs {
     pub fn hear(&mut self, packet: &str, body: &[u8]) {
         let mut body = Body(body);
         match packet {
-            "minecraft:remove_entities" if !self.shown.is_empty() || !self.beams.is_empty() => {
+            "minecraft:remove_entities" if !self.shown.is_empty() || !self.beams.is_empty() || !self.beacons.is_empty() => {
                 for _ in 0..body.varint().unwrap_or(0) {
                     let Some(entity) = body.varint() else { return };
                     self.shown.remove(&entity);
                     self.beams.remove(&entity);
+                    self.beacons.remove(&entity);
                 }
             }
             "minecraft:set_default_spawn_position" => self.compass = pointed(body).or(self.compass),
@@ -141,6 +184,13 @@ mod tests {
 
         signs.hear("minecraft:remove_entities", &[1, 0xAC, 0x02]);
         assert!(!signs.hides(300) && signs.marker(None).is_none());
+    }
+
+    #[test]
+    fn a_lootruns_beacons_are_known_by_colour() {
+        let potion = |argb: u32| [&[23, 7, 1, 0xF1, 9, 2, 0, 42, 0, 1][..], &argb.to_be_bytes(), &[0, 0, 0xFF]].concat();
+        assert_eq!([0xFFFF_9500, 0xFFFF_FFFF, 0xFF12_3456].map(|argb| beacon(&potion(argb))), [Some(Some("Orange")), Some(Some("White")), Some(None)]);
+        assert_eq!(beacon(&[1, 2, 3]), None);
     }
 
     #[test]

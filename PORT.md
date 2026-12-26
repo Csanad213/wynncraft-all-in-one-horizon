@@ -96,7 +96,9 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Territory owners, `lastseen`, `online` | public API, unit tests | not yet seen in game |
 | Reward chests since a mythic, lootrun trials, spell message, swapped clicks, jump bar, mount camera | Wynntils source; a made-up raid chest in a local world | the rest is not yet seen in game |
 | Ghost players, tripwires, larger mythic boxes, brightness, a join button in the main menu | Horizon gives mods no way to do these yet | left out |
-| Saved builds with WynnBuilder links, command wheel, item record, lootrun beacon counts, season leaderboard | | not done yet |
+| Command wheel, zoom, clock, speed, purse, reminders, sums, kept items, saved builds | ideas of Wynntils and Avomod, written anew; seen in a local world | done |
+| Lootrun beacon counts, warning for a full inventory | Wynntils' beacon colours; unit test for the first | not yet seen in game |
+| WynnBuilder links, season leaderboard | the public API has no list of the season | not done |
 | Repeated messages | WynnExtras stacks them with a count | only hiding them is possible: Horizon can't change a line already in chat. Off by default |
 | WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
 | WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |

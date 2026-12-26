@@ -9,6 +9,7 @@ mod craft;
 mod extras;
 mod feeds;
 mod gear;
+mod handy;
 mod items;
 mod json;
 mod live;
@@ -78,7 +79,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, CameraType, CameraDistanceEvent, RenderNameTagEvent, MenuClick, MouseButton,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, CameraType, CameraDistanceEvent, PlayerTurnEvent, ComputeFovEvent, RenderNameTagEvent, MenuClick, MouseButton,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -114,6 +115,7 @@ const CHESTS: &str = "chests.txt";
 const EDGE: u64 = 600;
 const FAVOURITES: &str = "favourites.txt";
 const PATHS: &str = "paths.tsv";
+const KEPT: &str = "kept_items.tsv";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
 const STALE_TICKS: u32 = 100;
@@ -172,6 +174,14 @@ struct State {
     /// Speakers nearby, to put their words over them.
     speakers: Vec<(usize, EntityRef)>,
     paths: around::Paths,
+    wheel: handy::Wheel,
+    /// Commands to give once the state is let go.
+    sends: Vec<String>,
+    reminders: handy::Reminders,
+    /// Whether the full inventory was told of.
+    told_full: bool,
+    /// Blocks a second, smoothed.
+    speed: f64,
     /// Gathering nodes for the held tool.
     nodes: Vec<[i32; 3]>,
     /// Reaches to draw around the player.
@@ -307,10 +317,16 @@ impl Wynntils {
                 }
             }
         }
+        if let Some(key) = state.wheel.held(tooltip::held(host, settings::WHEEL_KEY)) {
+            match state.words.command(key).map(str::to_owned) {
+                Some(command) => state.sends.push(command),
+                None => tell(host, &format!("Set this one first: /wynntils key {key} /<command>")),
+            }
+        }
         for (key, id) in words::COMMAND_KEYS.iter().enumerate() {
             if host.consume_click(MOD_ID, id) {
-                match state.words.command(key + 1).map(|command| format!("/{command}")) {
-                    Some(command) => drop(host.send_chat(&command)),
+                match state.words.command(key + 1).map(str::to_owned) {
+                    Some(command) => state.sends.push(command),
                     None => tell(host, &format!("Set this key first: /wynntils key {} /<command>", key + 1)),
                 }
             }
@@ -472,6 +488,27 @@ impl Wynntils {
         state.chatter.bubbles.retain(|bubble| bubble.until > now);
         if let Some((at, _)) = player(host) {
             state.paths.walked(at);
+            if state.lootrun.chooses() && state.signs.any_beacon() && state.ticks % 5 == 0 {
+                if let Some(name) = nearest_beacon(host, state, at) {
+                    state.lootrun.near(name);
+                }
+            }
+        }
+        while let Some(words) = state.reminders.due(now) {
+            state.live.shout(&words, now);
+            tell(host, &format!("Reminder: {words}"));
+            ping(host, "alert_sound");
+        }
+        let least = number(host, "bag_full") as usize;
+        if least > 0 && state.ticks % 20 == 0 {
+            // What is worn lies in 9 to 12.
+            let free = host.local_inventory().map(|slots| slots.iter().take(36).enumerate().filter(|(i, slot)| !(9..13).contains(i) && slot.is_none()).count());
+            let full = free.is_some_and(|free| free < least);
+            if full && !std::mem::replace(&mut state.told_full, full) {
+                state.live.say(format!("Inventory almost full: {} free", free.unwrap_or(0)), now);
+                ping(host, "alert_sound");
+            }
+            state.told_full = full;
         }
         if std::mem::take(&mut state.paths.changed) {
             write(host, PATHS, &state.paths.save());
@@ -1001,6 +1038,14 @@ fn speakers(host: &dyn ClientHost, bubbles: &[chatter::Bubble]) -> Vec<(usize, E
     near.unwrap_or_default().into_iter().filter_map(speaker).collect()
 }
 
+fn nearest_beacon(host: &dyn ClientHost, state: &State, at: [f64; 3]) -> Option<&'static str> {
+    const REACH: f64 = 25.0;
+    let near = host.client_session().client_level()?.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH))?;
+    let far = |entity: &EntityRef| entity.position(host).map(|[x, _, z]| (x - at[0]).hypot(z - at[2]));
+    let beacons = near.into_iter().filter_map(|entity| Some((far(&entity)?, state.signs.beacon(entity.id())?)));
+    beacons.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, name)| name)
+}
+
 /// The nodes nearby that the held tool is for.
 fn nodes(host: &dyn ClientHost, state: &State) -> Vec<[i32; 3]> {
     const REACH: f64 = 24.0;
@@ -1074,6 +1119,10 @@ fn shares_spell_key(host: &dyn ClientHost, mapping: &str) -> bool {
         .iter()
         .filter_map(|id| host.mod_key(MOD_ID, id))
         .any(|(key, modifiers)| rules::pressed_by(&game.key, held, &key, modifiers.bits))
+}
+
+fn zooms(host: &dyn ClientHost) -> bool {
+    host.playing() && tooltip::held(host, settings::ZOOM_KEY)
 }
 
 fn testing(host: &dyn ClientHost) -> bool {
@@ -1350,6 +1399,49 @@ impl Hooks for Wynntils {
                 event.cancelled = true;
                 return Flow::Continue;
             }
+            let (verb, rest) = order.trim().split_once(' ').unwrap_or((order.trim(), ""));
+            if ["remind", "calc", "build", "keep", "kept", "unkeep"].contains(&verb) {
+                event.cancelled = true;
+                let answer = match verb {
+                    "remind" => state.reminders.order(rest, host.millis()),
+                    "calc" => handy::sum(rest).map_or_else(
+                        || "Write a sum such as (3 + 4) * 2le".to_owned(),
+                        |value| {
+                            let money = Some(value).filter(|v| (64.0..1e15).contains(v)).map(|v| format!(" ({})", extras::emeralds(v as u64)));
+                            format!("{rest} = {}{}", handy::plain(value), money.unwrap_or_default())
+                        },
+                    ),
+                    "build" => state.menu.tools.build_order(host, rest),
+                    _ => {
+                        let mut shelf = handy::Shelf::load(&read(host, KEPT).unwrap_or_default());
+                        match verb {
+                            "keep" => match host.local_held_stack(Hand::Main).and_then(|stack| bag::shareable(host, &stack)) {
+                                Some(item) if shelf.put(if rest.is_empty() { &item.name } else { rest }, share::encode(&item)) => {
+                                    write(host, KEPT, &shelf.save());
+                                    format!("{} is remembered with its rolls: /wynntils kept", item.name)
+                                }
+                                Some(_) => "No more items fit: /wynntils unkeep <name>".to_owned(),
+                                None => "Hold identified gear, a tome or a charm".to_owned(),
+                            },
+                            "unkeep" if shelf.take(rest) => {
+                                write(host, KEPT, &shelf.save());
+                                format!("\"{rest}\" is forgotten")
+                            }
+                            "unkeep" => format!("Nothing is kept as \"{rest}\""),
+                            _ => {
+                                for (name, code) in &shelf.0 {
+                                    let mut line = Text::literal(format!("{name}: {code}"));
+                                    share::reveal(&mut line);
+                                    let _ = host.chat_line(line);
+                                }
+                                format!("{} items kept; hover one for its rolls", shelf.0.len())
+                            }
+                        }
+                    }
+                };
+                tell(host, &answer);
+                return Flow::Continue;
+            }
             if order.trim() == "count" {
                 let held = host.local_held_stack(Hand::Main).and_then(|stack| stack.display_name_plain(host));
                 let answer = held.map(|name| items::clean(&feeds::clean(&name))).map(|name| {
@@ -1504,6 +1596,24 @@ impl Hooks for Wynntils {
     fn render_name_tag(&self, host: &dyn ClientHost, event: &mut RenderNameTagEvent<'_>) {
         let hide = event.kind == "minecraft:player" && on(host, "hide_names");
         event.visible &= !(hide && (self.state().on_wynncraft || testing(host)));
+    }
+
+    fn player_turn(&self, host: &dyn ClientHost, event: &mut PlayerTurnEvent) -> Flow {
+        let mut state = self.state();
+        if state.wheel.open() {
+            state.wheel.moved([event.xo, event.yo]);
+            event.cancelled = true;
+        } else if zooms(host) {
+            let by = number(host, "zoom_by");
+            (event.xo, event.yo) = (event.xo / by, event.yo / by);
+        }
+        Flow::Continue
+    }
+
+    fn compute_fov(&self, host: &dyn ClientHost, event: &mut ComputeFovEvent) {
+        if zooms(host) {
+            event.degrees /= number(host, "zoom_by") as f32;
+        }
     }
 
     fn camera_distance(&self, host: &dyn ClientHost, event: &mut CameraDistanceEvent<'_>) {
@@ -1673,6 +1783,7 @@ impl Hooks for Wynntils {
             lootrun: old.lootrun,
             wars: old.wars,
             paths: old.paths,
+            reminders: old.reminders,
             tower_seen: old.tower_seen,
             menu,
             ..State::default()
@@ -1706,6 +1817,15 @@ impl Hooks for Wynntils {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        let sends = std::mem::take(&mut self.state().sends);
+        for order in sends {
+            // The game doesn't show the mod what the mod itself sends, so its own commands are tried first.
+            let mut event = CommandEvent { command: &order, cancelled: false };
+            let _ = self.command(host, &mut event);
+            if !event.cancelled {
+                let _ = host.send_chat(&format!("/{order}"));
+            }
+        }
         let mut state = self.state();
         state.ticks = state.ticks.wrapping_add(1);
         state.bar_age = state.bar_age.saturating_add(1);
@@ -1798,7 +1918,9 @@ impl Hooks for Wynntils {
         if let Some(own) = host.local_player().map(|p| p.entity())
             && let (Some(now), Some(before)) = (own.position(host), own.previous_position(host))
         {
-            state.moves.walk((now[0] - before[0]).hypot(now[2] - before[2]) as f32);
+            let step = (now[0] - before[0]).hypot(now[2] - before[2]);
+            state.moves.walk(step as f32);
+            state.speed += (step * 20.0 - state.speed) * 0.2;
         }
         // Their clicks are for an open menu, when the player isn't "playing".
         if allowed {
@@ -2233,6 +2355,21 @@ impl Hooks for Wynntils {
                 y += 10.0;
             }
         }
+        let mut facts = Vec::new();
+        if on(host, "clock") {
+            facts.push(chat::time_of_day(chat::unix(), number(host, "clock_offset")));
+        }
+        if on(host, "speed") {
+            facts.push(format!("{:.1} blocks a second", state.speed));
+        }
+        if on(host, "purse") {
+            facts.push(extras::emeralds(u64::from(state.bag.money())));
+        }
+        for fact in facts {
+            event.draw.text(&fact, [4.0, y], paint::GREY, true);
+            y += 10.0;
+        }
+        state.wheel.draw(event.draw, |key| state.words.command(key));
         for (what, have, want) in &state.tokens {
             let done = have >= want;
             event.draw.text(&format!("{what}: {have}/{want}"), [4.0, y], if done { 0xFF80_FF80 } else { 0xFFFF_FF80 }, true);

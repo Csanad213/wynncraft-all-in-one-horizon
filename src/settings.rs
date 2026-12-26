@@ -25,6 +25,8 @@ pub const COPY_KEY: &str = "copy_item";
 pub const POUCH_KEY: &str = "emerald_pouch";
 pub const INGREDIENTS_KEY: &str = "ingredient_pouch";
 pub const GUILD_BANK_KEY: &str = "guild_bank";
+pub const WHEEL_KEY: &str = "command_wheel";
+pub const ZOOM_KEY: &str = "zoom";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
 pub const GROUPS: [(&str, &[Setting]); 14] = [
@@ -55,6 +57,10 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "rings", default: true },
             Toggle { key: "cast_edge", default: true },
             Toggle { key: "info", default: false },
+            Toggle { key: "clock", default: false },
+            Toggle { key: "speed", default: false },
+            Toggle { key: "purse", default: false },
+            Range { key: "bag_full", min: 0.0, max: 10.0, step: 1.0, default: 0.0 },
             Range { key: "middle_y", min: 50.0, max: 220.0, step: 5.0, default: 105.0 },
             Toggle { key: "cast_message", default: false },
             Toggle { key: "streamer", default: false },
@@ -207,6 +213,8 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "hide_names", default: false },
             Toggle { key: "own_name", default: false },
             Toggle { key: "node_boxes", default: false },
+            Key { id: ZOOM_KEY, default: "key.keyboard.unknown" },
+            Range { key: "zoom_by", min: 2.0, max: 10.0, step: 1.0, default: 4.0 },
             Range { key: "mount_camera", min: 1.0, max: 3.0, step: 0.25, default: 1.0 },
             Toggle { key: "flat_items", default: false },
             Choice { key: "hide_armour", options: &["none", "own", "others", "all"], default: 0 },
@@ -234,6 +242,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
     (
         "commands",
         &[
+            Key { id: WHEEL_KEY, default: "key.keyboard.unknown" },
             Key { id: "command_1", default: "key.keyboard.unknown" },
             Key { id: "command_2", default: "key.keyboard.unknown" },
             Key { id: "command_3", default: "key.keyboard.unknown" },
