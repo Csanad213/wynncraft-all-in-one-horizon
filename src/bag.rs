@@ -6,7 +6,7 @@ use crate::items;
 use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
 use crate::rules::pressed_by;
-use crate::settings::{chosen, number, on, SHARE_KEY};
+use crate::settings::{COPY_KEY, SHARE_KEY, chosen, number, on};
 use crate::tooltip::{SELECT_KEY, Sheet};
 use crate::world::inside;
 use mod_api::client::widgets::Outcome;
@@ -234,6 +234,21 @@ fn pages(title: &str) -> Option<(usize, &'static str)> {
     }
 }
 
+/// Titles of the blacksmith's and the identifier's window.
+const SELLERS: [&str; 2] = ["\u{CFFF8}\u{E016}", "\u{CFFF8}\u{E018}"];
+/// Where the blacksmith's and the identifier's confirm button is.
+const CONFIRM: usize = 17;
+pub const CRAFTS: [&str; 9] = ["none", "armouring", "tailoring", "weaponsmithing", "woodworking", "jeweling", "cooking", "alchemism", "scribing"];
+
+/// What the wheel presses: a page button that says which way it leads.
+fn wheel(names: &[Option<&str>], up: bool) -> Option<usize> {
+    let words: &[&str] = if up { &["Previous Page", "Scroll Up"] } else { &["Next Page", "Scroll Down"] };
+    let named = |wanted: &dyn Fn(&str) -> bool| names.iter().position(|name| name.is_some_and(wanted));
+    named(&|name| words.iter().any(|word| name.contains(word)))
+        // In a bank both are named by the page they lead to, with an arrow.
+        .or_else(|| named(&|name| name.starts_with("Page ") && name.ends_with(if up { '<' } else { '>' })))
+}
+
 const TRADES: &str = "\u{CFFE8}\u{E013}";
 const PARTY_FINDER: &str = "\u{CFFE1}\u{E00C}";
 
@@ -262,6 +277,8 @@ pub struct Bag {
     /// A name to type for the trade market when it asks.
     pub market: Option<String>,
     pub warning: Option<&'static str>,
+    /// A page button to press.
+    turn: Option<usize>,
     /// Picked to be shown in chat.
     pub shared: Option<crate::share::Item>,
 }
@@ -270,6 +287,7 @@ impl Default for Bag {
     fn default() -> Self {
         Self {
             shared: None,
+            turn: None,
             menu: None,
             slots: Vec::new(),
             own: Vec::new(),
@@ -316,6 +334,9 @@ impl Bag {
     }
 
     fn next_page(&mut self, host: &mut dyn ClientHost, menu: MenuRef) {
+        if let Some(slot) = self.turn.take().filter(|slot| self.look(*slot).is_some()) {
+            let _ = menu.click(host, &[MenuClick::Pickup { slot: Some(slot), button: MouseButton::Left }]);
+        }
         if std::mem::take(&mut self.turn_page)
             && let Some((next, name)) = self.paged
             && self.slots.get(next).and_then(Option::as_ref).is_some_and(|(_, look)| look.name.contains(name))
@@ -519,6 +540,13 @@ impl Bag {
                     draw.fill(edge, 0xFF60_FF60);
                 }
             }
+            let craft = CRAFTS[chosen(host, "craft_marks").min(CRAFTS.len() - 1)];
+            if craft != CRAFTS[0] && look.words.split('\n').skip(1).any(|line| line.contains(craft)) {
+                draw.fill([x, y, 16.0, 16.0], 0x6014_59CC);
+            }
+            if self.is_seller() && on(host, "sell_guard") && self.is_valuable(host, slot) {
+                draw.fill([x, y, 16.0, 16.0], 0x80FF_2020);
+            }
             let picked = self.slots[slot].as_ref().is_some_and(|(stack, _)| self.picked.contains(stack));
             if picked || self.matches(look) {
                 let frame = if picked { 0xFF55_AAFF } else { 0xFFFF_00FF };
@@ -656,6 +684,16 @@ impl Bag {
             }
             return true;
         }
+        if bound(COPY_KEY) {
+            if let Some((stack, _)) = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()) {
+                let name = stack.display_name_plain(host).unwrap_or_default();
+                let lore = stack.lore(host);
+                let lines = std::iter::once(name).chain(lore.iter().map(|line| line.plain()));
+                let lines: Vec<String> = lines.map(|line| bare(&line)).filter(|line| !line.is_empty()).collect();
+                self.warning = Some(if host.set_clipboard_text(&lines.join("\n")) { "Item copied as text" } else { "The item could not be copied" });
+            }
+            return true;
+        }
         if bound(SHARE_KEY) {
             if let Some((stack, look)) = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()) {
                 let lore = stack.lore(host);
@@ -713,9 +751,64 @@ impl Bag {
             self.warning = Some("Hold Shift to change the guild raid setting");
             return true;
         }
+        if hovered == Some(CONFIRM)
+            && self.is_seller()
+            && modifiers & CONTROL == 0
+            && on(host, "sell_guard")
+            && (0..self.slots.len()).any(|slot| slot != CONFIRM && self.is_valuable(host, slot))
+        {
+            self.warning = Some("Something valuable is in here: hold Ctrl to go on");
+            return true;
+        }
         let Some(slot) = hovered.filter(|slot| self.locked(*slot)) else { return false };
         let allowed = button == RIGHT && self.look(slot).is_some_and(|look| look.opens);
         on(host, "lock_all") && !allowed
+    }
+
+    /// Turns the page of a menu with the wheel, one page a notch.
+    pub fn scrolled(&mut self, host: &dyn ClientHost, by: f64) -> bool {
+        if by == 0.0 || !on(host, "scroll_pages") {
+            return false;
+        }
+        let names: Vec<Option<&str>> = self.slots.iter().zip(&self.own)
+            .map(|(slot, own)| slot.as_ref().filter(|_| own.is_none()).map(|(_, look)| look.name.as_str()))
+            .collect();
+        let button = wheel(&names, by > 0.0);
+        self.turn = button.or(self.turn);
+        button.is_some()
+    }
+
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// The emerald pouch to open: the one with something in it, else the largest.
+    pub fn pouch(&self) -> Result<usize, &'static str> {
+        let tier = |look: &Look| look.name.strip_prefix("Emerald Pouch [Tier ").and_then(|rest| rest.strip_suffix(']')?.parse::<u32>().ok());
+        let pouches = self.slots.iter().zip(&self.own).filter_map(|(slot, own)| {
+            let (_, look) = slot.as_ref()?;
+            Some(((*own)?, tier(look)?, look.emeralds))
+        });
+        let pouches: Vec<(usize, u32, u32)> = pouches.collect();
+        let mut full = pouches.iter().filter(|(.., emeralds)| *emeralds > 0);
+        match (full.next(), full.next()) {
+            (Some((slot, ..)), None) => Ok(*slot),
+            (Some(_), Some(_)) => Err("More than one pouch has emeralds in it"),
+            _ => pouches.iter().max_by_key(|(_, tier, _)| *tier).map(|(slot, ..)| *slot).ok_or("You carry no emerald pouch"),
+        }
+    }
+
+    fn is_seller(&self) -> bool {
+        SELLERS.iter().any(|title| self.title.contains(title))
+    }
+
+    /// Too good to sell or hand over by accident: a mythic, or a very good roll.
+    fn is_valuable(&self, host: &dyn ClientHost, slot: usize) -> bool {
+        let least = number(host, "valuable_roll") as f32 / 100.0;
+        self.own.get(slot) == Some(&None)
+            && self.look(slot).is_some_and(|look| {
+                look.mythic || look.roll.is_some_and(|roll| roll >= least) || items::tier(&items::clean(&look.name)).is_some_and(|(tier, _)| tier == "mythic")
+            })
     }
 
     /// Whether the item in the player's hand may not be dropped.
@@ -842,6 +935,14 @@ mod tests {
         assert_eq!(of("Unidentified Spear", &[]).unknown, None);
         assert_eq!(look("minecraft:experience_bottle", 3, "§aLiquid Emerald", &[]).emeralds, 12_288);
         assert_eq!(look("minecraft:emerald", 3, "Shiny Emerald", &[]).emeralds, 0);
+    }
+
+    #[test]
+    fn the_wheel_finds_the_page_buttons() {
+        let names = [Some("Sword"), Some("Page 1 <"), Some("Page 3 >"), None];
+        assert_eq!((wheel(&names, true), wheel(&names, false)), (Some(1), Some(2)));
+        assert_eq!(wheel(&[Some("Next Page")], false), Some(0));
+        assert_eq!(wheel(&[Some("Next Page"), Some("Page of a book")], true), None);
     }
 
     #[test]

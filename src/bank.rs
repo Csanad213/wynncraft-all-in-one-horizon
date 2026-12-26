@@ -9,6 +9,8 @@ use mod_api::{Compound, Tag, ClientHost, ConfigPath, DrawContext, ItemStack};
 use std::collections::BTreeMap;
 
 const INDEX: &str = "bank_pages.txt";
+const TITLES: &str = "bank_names.txt";
+const LONGEST: usize = 24;
 const SLOTS: usize = 45;
 const COLUMNS: usize = 9;
 const CELL: f32 = 18.0;
@@ -78,6 +80,9 @@ struct Item {
 #[derive(Default)]
 pub struct Bank {
     pages: BTreeMap<Key, Vec<Item>>,
+    /// What the player calls a page.
+    names: BTreeMap<Key, String>,
+    last: Option<Key>,
     loaded: bool,
     /// What the open page looked like last time: it is kept once it has stayed the same.
     seen: Option<(Key, Vec<Option<ItemStack>>)>,
@@ -104,6 +109,8 @@ impl Bank {
         let files = host.data_files();
         let read = |name: &str| files.read(&ConfigPath::new(name).ok()?).ok();
         let index = read(INDEX).map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).unwrap_or_default();
+        let names = read(TITLES).map(|bytes| String::from_utf8_lossy(&bytes).into_owned()).unwrap_or_default();
+        self.names = names.lines().filter_map(|line| line.rsplit_once('\t')).filter_map(|(key, name)| Some((Key::parse(key)?, name.to_owned()))).collect();
         for key in index.lines().filter_map(Key::parse) {
             let Some(Tag::Compound(root)) = read(&key.file()).and_then(|bytes| nbt::read(&bytes)) else {
                 continue;
@@ -133,6 +140,7 @@ impl Bank {
         let name = |slot: usize| slots[slot].as_ref().and_then(|s| s.display_name_plain(host));
         let page = page(name(NEXT).as_deref(), name(BACK).as_deref());
         let key = Key { store, owner: if owned { self.character.clone() } else { String::new() }, page };
+        self.last = Some(key.clone());
         let now = (key, slots.iter().take(SLOTS).cloned().collect::<Vec<_>>());
         // Slots arrive one by one, so a page counts once it has been the same twice.
         if self.seen.as_ref() != Some(&now) {
@@ -180,7 +188,24 @@ impl Bank {
             owner if owner == self.character => " (this character)".to_owned(),
             owner => format!(" ({owner})"),
         };
-        format!("{}{whose}, page {}", NAMES[usize::from(key.store)], key.page)
+        let name = self.names.get(key).map(|name| format!(": {name}")).unwrap_or_default();
+        format!("{}{whose}, page {}{name}", NAMES[usize::from(key.store)], key.page)
+    }
+
+    /// Names the page that was open last, or takes its name away. Gives what to answer.
+    pub fn name(&mut self, host: &dyn ClientHost, typed: &str) -> String {
+        self.load(host);
+        let Some(key) = self.last.clone() else { return "Open the bank page first".to_owned() };
+        let name: String = typed.trim().chars().filter(|c| !c.is_control()).take(LONGEST).collect();
+        if name.is_empty() { self.names.remove(&key) } else { self.names.insert(key.clone(), name) };
+        let lines: Vec<String> = self.names.iter().map(|(key, name)| format!("{}\t{name}", key.line())).collect();
+        let saved = ConfigPath::new(TITLES).is_ok_and(|path| host.data_files().write(&path, lines.join("\n").as_bytes()).is_ok());
+        if saved { self.label(&key) } else { "The name could not be saved".to_owned() }
+    }
+
+    /// What the open page is called.
+    pub fn open_name(&self) -> Option<&str> {
+        self.names.get(&self.seen.as_ref()?.0).map(String::as_str)
     }
 
     /// Every page with something that fits the search. Gives how far it can scroll.

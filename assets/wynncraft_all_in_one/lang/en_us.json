@@ -268,5 +268,22 @@
   "wynncraft_all_in_one.setting.chat_items": "Read items shared in chat",
   "wynncraft_all_in_one.setting.chat_bubbles": "Speech bubbles over players",
   "wynncraft_all_in_one.setting.chat_copy": "Click a chat line to copy it",
-  "wynncraft_all_in_one.setting.chat_unwrap": "Join the lines Wynncraft breaks"
+  "wynncraft_all_in_one.setting.chat_unwrap": "Join the lines Wynncraft breaks",
+  "wynncraft_all_in_one.key.copy_item": "Copy the item under the mouse as text",
+  "wynncraft_all_in_one.key.emerald_pouch": "Open your emerald pouch",
+  "wynncraft_all_in_one.key.ingredient_pouch": "Open your ingredient pouch",
+  "wynncraft_all_in_one.key.guild_bank": "Open the guild bank",
+  "wynncraft_all_in_one.setting.sell_guard": "Mark valuables at the blacksmith, Ctrl to sell",
+  "wynncraft_all_in_one.setting.valuable_roll": "A roll counts as valuable from (%)",
+  "wynncraft_all_in_one.setting.scroll_pages": "Turn menu pages with the wheel",
+  "wynncraft_all_in_one.setting.craft_marks": "Mark ingredients of a profession",
+  "wynncraft_all_in_one.setting.craft_marks.none": "None",
+  "wynncraft_all_in_one.setting.craft_marks.armouring": "Armouring",
+  "wynncraft_all_in_one.setting.craft_marks.tailoring": "Tailoring",
+  "wynncraft_all_in_one.setting.craft_marks.weaponsmithing": "Weaponsmithing",
+  "wynncraft_all_in_one.setting.craft_marks.woodworking": "Woodworking",
+  "wynncraft_all_in_one.setting.craft_marks.jeweling": "Jeweling",
+  "wynncraft_all_in_one.setting.craft_marks.cooking": "Cooking",
+  "wynncraft_all_in_one.setting.craft_marks.alchemism": "Alchemism",
+  "wynncraft_all_in_one.setting.craft_marks.scribing": "Scribing"
 }

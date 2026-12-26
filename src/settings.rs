@@ -21,6 +21,10 @@ pub const TAB_KEY: &str = "chat_tab";
 pub const PEEK_KEY: &str = "chat_peek";
 pub const BOMB_KEYS: [(&str, &str); 2] = [("bomb_party", "p"), ("bomb_guild", "g")];
 pub const SHARE_KEY: &str = "share_item";
+pub const COPY_KEY: &str = "copy_item";
+pub const POUCH_KEY: &str = "emerald_pouch";
+pub const INGREDIENTS_KEY: &str = "ingredient_pouch";
+pub const GUILD_BANK_KEY: &str = "guild_bank";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
 pub const GROUPS: [(&str, &[Setting]); 14] = [
@@ -232,6 +236,14 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "lock_all", default: false },
             Key { id: FAVOURITE_KEY, default: "key.keyboard.j" },
             Toggle { key: "favourite_guard", default: true },
+            Toggle { key: "sell_guard", default: true },
+            Range { key: "valuable_roll", min: 50.0, max: 100.0, step: 5.0, default: 80.0 },
+            Choice { key: "craft_marks", options: &crate::bag::CRAFTS, default: 0 },
+            Toggle { key: "scroll_pages", default: false },
+            Key { id: COPY_KEY, default: "key.keyboard.unknown" },
+            Key { id: POUCH_KEY, default: "key.keyboard.unknown" },
+            Key { id: INGREDIENTS_KEY, default: "key.keyboard.unknown" },
+            Key { id: GUILD_BANK_KEY, default: "key.keyboard.unknown" },
             Toggle { key: "slot_text", default: true },
             Toggle { key: "uses", default: true },
             Toggle { key: "roll_marks", default: true },
@@ -349,7 +361,7 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
-                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, RANGE_KEY, CHANCE_KEY, MARKET_KEY, SHARE_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
+                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, RANGE_KEY, CHANCE_KEY, MARKET_KEY, SHARE_KEY, COPY_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))

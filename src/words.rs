@@ -16,7 +16,7 @@ pub struct Words {
     pub changed: bool,
 }
 
-pub const USAGE: &str = "/wynntils alert <words> | <shown>, /wynntils hide <words>, /wynntils hideplayer <name>, /wynntils lists, /wynntils want <number> <item>, /wynntils tab <name>, /wynntils key <1-6> /<command>, /wynntils emeralds <sum>, /wynntils count. Say one again to take it back.";
+pub const USAGE: &str = "/wynntils alert <words> | <shown>, /wynntils hide <words>, /wynntils hideplayer <name>, /wynntils lists, /wynntils want <number> <item>, /wynntils tab <name>, /wynntils key <1-6> /<command>, /wynntils emeralds <sum>, /wynntils count, /wynntils page <name for the open bank page>. Say one again to take it back.";
 
 /// Takes the entry out when it is there, puts it in when it isn't. True when it is now in.
 fn toggle<T: PartialEq>(list: &mut Vec<T>, entry: T) -> bool {

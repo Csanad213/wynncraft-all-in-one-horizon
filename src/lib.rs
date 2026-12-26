@@ -76,7 +76,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText, MenuClick, MouseButton,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -114,6 +114,7 @@ const FAVOURITES: &str = "favourites.txt";
 /// Ticks between two party commands, so a list of invitations doesn't look like spam.
 const ORDER_TICKS: u32 = 12;
 const STALE_TICKS: u32 = 100;
+const INGREDIENT_POUCH: usize = 13;
 
 #[derive(Default)]
 struct State {
@@ -159,6 +160,8 @@ struct State {
     tracked: Option<quest::Tracked>,
     channel: chat::Channel,
     answer_until: u32,
+    /// Until when the guild menu is only passed through on the way to its bank.
+    to_guild_bank: Option<u32>,
     tabs: talk::Tabs,
     chatter: chatter::Chatter,
     /// Items to share: how the player sees them while typing, and what is sent.
@@ -314,6 +317,18 @@ impl Wynntils {
                 match state.live.bombs.relay(host.millis()) {
                     Some(line) => drop(host.send_chat(&format!("/{channel} {line}"))),
                     None => tell(host, "No bomb is known"),
+                }
+            }
+        }
+        if host.consume_click(MOD_ID, settings::GUILD_BANK_KEY) && host.send_chat("/gu manage").is_ok() {
+            state.to_guild_bank = Some(state.ticks + STALE_TICKS);
+        }
+        for (key, button) in [(settings::POUCH_KEY, MouseButton::Right), (settings::INGREDIENTS_KEY, MouseButton::Left)] {
+            if host.consume_click(MOD_ID, key) {
+                let slot = if key == settings::POUCH_KEY { state.bag.pouch() } else { Ok(INGREDIENT_POUCH) };
+                if let Err(why) = slot.and_then(|slot| press_own(host, slot, button)) {
+                    let now = host.millis();
+                    state.live.say(why.to_owned(), now);
                 }
             }
         }
@@ -924,6 +939,23 @@ fn speakers(host: &dyn ClientHost, bubbles: &[chatter::Bubble]) -> Vec<(usize, E
     near.unwrap_or_default().into_iter().filter_map(speaker).collect()
 }
 
+/// Clicks a place of the player's own inventory with no menu open.
+fn press_own(host: &mut dyn ClientHost, slot: usize, button: MouseButton) -> Result<(), &'static str> {
+    const FAILED: &str = "Open your inventory for that";
+    let menu = host.local_player().and_then(|player| player.container_menu(host)).ok_or(FAILED)?;
+    // The hotbar comes last in the inventory's window.
+    let slot = if slot < 9 { slot + 36 } else { slot };
+    if menu.click(host, &[MenuClick::Pickup { slot: Some(slot), button }]) { Ok(()) } else { Err(FAILED) }
+}
+
+/// Presses the bank button of the guild menu once it is there.
+fn enter_guild_bank(host: &mut dyn ClientHost, state: &State) -> bool {
+    const BANK: usize = 15;
+    let Some(menu) = host.screen_menu().filter(|_| state.bag.title().ends_with(": Manage")) else { return false };
+    let there = menu.slot(host, BANK).flatten().and_then(|stack| stack.display_name_plain(host)).is_some_and(|name| name.contains("Bank"));
+    there && menu.click(host, &[MenuClick::Pickup { slot: Some(BANK), button: MouseButton::Left }])
+}
+
 /// The player's ears, a little under the top of the head.
 fn ears(host: &dyn ClientHost) -> Option<[f64; 3]> {
     player(host).map(|([x, y, z], _)| [x, y + 1.6, z])
@@ -1202,6 +1234,12 @@ impl Hooks for Wynntils {
         if let Some(order) = event.command.strip_prefix(chat::COMMAND).filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
             if let Some(tab) = order.strip_prefix(" tab ").and_then(talk::named).filter(|_| on(host, "chat_tabs")) {
                 open_tab(host, &mut state, tab);
+                event.cancelled = true;
+                return Flow::Continue;
+            }
+            if let Some(name) = order.strip_prefix(" page").filter(|rest| rest.is_empty() || rest.starts_with(' ')) {
+                let answer = state.menu.bank.name(host, name);
+                tell(host, &answer);
                 event.cancelled = true;
                 return Flow::Continue;
             }
@@ -1634,6 +1672,9 @@ impl Hooks for Wynntils {
                 state.bag.tick(host);
             }
             state.panel.tick(host);
+            if state.to_guild_bank.is_some_and(|until| until < state.ticks) || state.to_guild_bank.is_some() && enter_guild_bank(host, &state) {
+                state.to_guild_bank = None;
+            }
             if let Some(item) = state.bag.shared.take() {
                 let shown = format!("<{}>", item.name);
                 state.shared.retain(|(old, _)| *old != shown);
@@ -1759,6 +1800,10 @@ impl Hooks for Wynntils {
     fn screen_render_foreground(&self, host: &dyn ClientHost, event: &mut ScreenRenderForegroundEvent<'_>) {
         if let Some(mut state) = self.on_items(host) {
             state.bag.draw_screen(host, event.draw, event.screen);
+            if let Some(name) = state.menu.bank.open_name() {
+                let [x, y, ..] = event.screen.rect;
+                event.draw.text(name, [x, y - 34.0], paint::GOLD, true);
+            }
             let tick = state.ticks;
             if tick % 4 == 0
                 && std::mem::replace(&mut state.looked, tick) != tick
@@ -1766,6 +1811,7 @@ impl Hooks for Wynntils {
             {
                 let state = &mut *state;
                 let title = title.plain();
+                state.menu.bank.load(host);
                 let stacks = state.bag.stacks();
                 if title.contains("\u{CFFE8}\u{E011}") || title == "Search Results" {
                     for stack in stacks.iter().flatten() {
@@ -1862,7 +1908,7 @@ impl Hooks for Wynntils {
     fn screen_mouse_scrolled_pre(&self, host: &dyn ClientHost, event: &mut ScreenMouseScrolledPreEvent<'_>) -> Flow {
         self.with_menu(host, |state| state.menu.scrolled(event.screen.mouse, event.scroll[1], gui_scale(host)));
         if let Some(mut state) = self.on_items(host) {
-            event.cancelled |= state.panel.scrolled(host, event.screen.mouse, event.scroll[1], gui_scale(host));
+            event.cancelled |= state.panel.scrolled(host, event.screen.mouse, event.scroll[1], gui_scale(host)) || state.bag.scrolled(host, event.scroll[1]);
         }
         Flow::Continue
     }
