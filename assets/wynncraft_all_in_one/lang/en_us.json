@@ -260,5 +260,13 @@
   "wynncraft_all_in_one.setting.hide_hits.none": "Show all",
   "wynncraft_all_in_one.setting.hide_hits.damage": "Hide damage",
   "wynncraft_all_in_one.setting.hide_hits.kills": "Hide kills",
-  "wynncraft_all_in_one.setting.hide_hits.both": "Hide both"
+  "wynncraft_all_in_one.setting.hide_hits.both": "Hide both",
+  "wynncraft_all_in_one.key.chat_peek": "Hold to see older chat",
+  "wynncraft_all_in_one.key.share_item": "Show the item under the mouse in chat",
+  "wynncraft_all_in_one.key.bomb_party": "Tell your party the last bomb",
+  "wynncraft_all_in_one.key.bomb_guild": "Tell your guild the last bomb",
+  "wynncraft_all_in_one.setting.chat_items": "Read items shared in chat",
+  "wynncraft_all_in_one.setting.chat_bubbles": "Speech bubbles over players",
+  "wynncraft_all_in_one.setting.chat_copy": "Click a chat line to copy it",
+  "wynncraft_all_in_one.setting.chat_unwrap": "Join the lines Wynncraft breaks"
 }

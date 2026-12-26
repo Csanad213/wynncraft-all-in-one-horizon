@@ -47,6 +47,9 @@ pub fn all() -> &'static [Gear] {
 }
 
 impl Gear {
+    pub fn slots(&self) -> u8 {
+        self.cells[5].parse().unwrap_or(0)
+    }
     pub fn needs(&self) -> [i32; 5] {
         list(self.cells[0])
     }

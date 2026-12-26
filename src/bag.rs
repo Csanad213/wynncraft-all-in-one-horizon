@@ -6,7 +6,7 @@ use crate::items;
 use crate::menu::Form;
 use crate::paint::{GOLD, Paint, Picture, WHITE, outlined};
 use crate::rules::pressed_by;
-use crate::settings::{chosen, number, on};
+use crate::settings::{chosen, number, on, SHARE_KEY};
 use crate::tooltip::{SELECT_KEY, Sheet};
 use crate::world::inside;
 use mod_api::client::widgets::Outcome;
@@ -262,11 +262,14 @@ pub struct Bag {
     /// A name to type for the trade market when it asks.
     pub market: Option<String>,
     pub warning: Option<&'static str>,
+    /// Picked to be shown in chat.
+    pub shared: Option<crate::share::Item>,
 }
 
 impl Default for Bag {
     fn default() -> Self {
         Self {
+            shared: None,
             menu: None,
             slots: Vec::new(),
             own: Vec::new(),
@@ -650,6 +653,18 @@ impl Bag {
             if name.is_some() {
                 self.warning = Some("Now press Search in the trade market");
                 self.market = name;
+            }
+            return true;
+        }
+        if bound(SHARE_KEY) {
+            if let Some((stack, look)) = hovered.and_then(|slot| self.slots.get(slot)?.as_ref()) {
+                let lore = stack.lore(host);
+                let perfect: Vec<usize> = lore.iter().enumerate().filter(|(_, line)| crate::tooltip::is_full_roll(line)).map(|(i, _)| i).collect();
+                let lines: Vec<String> = lore.iter().map(|line| line.plain()).collect();
+                self.shared = crate::share::of(&look.name, &lines, &perfect);
+                if self.shared.is_none() {
+                    self.warning = Some("Only identified gear, tomes and charms can be shared");
+                }
             }
             return true;
         }

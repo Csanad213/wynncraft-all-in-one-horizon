@@ -147,13 +147,13 @@ fn roll_label(roll: &Roll, detail: Detail, style: &Style) -> String {
 }
 
 /// The game colours the dial of a stat that got the best hidden roll with its rainbow.
-fn is_full_roll(line: &Text) -> bool {
+pub fn is_full_roll(line: &Text) -> bool {
     const RAINBOW: &str = "#00f000";
     let hand = line.plain().chars().rev().find(|c| ('\u{E000}'..='\u{E023}').contains(c));
     hand.is_some_and(|hand| styled::has(line, RAINBOW, hand))
 }
 
-fn held(host: &dyn ClientHost, id: &str) -> bool {
+pub fn held(host: &dyn ClientHost, id: &str) -> bool {
     host.mod_key(MOD_ID, id).is_some_and(|(key, _)| host.is_key_down(&key))
 }
 

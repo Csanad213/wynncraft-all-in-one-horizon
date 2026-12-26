@@ -3,6 +3,7 @@
 mod bag;
 mod bank;
 mod chat;
+mod chatter;
 mod craft;
 mod extras;
 mod feeds;
@@ -29,6 +30,7 @@ mod rings;
 mod rules;
 mod scenery;
 mod settings;
+mod share;
 mod signs;
 mod spells;
 mod sprites;
@@ -74,7 +76,7 @@ use mod_api::{
     ScreenCharTypedPreEvent, ScreenKeyPressedPreEvent, ScreenKeyReleasedPreEvent,
     ScreenMouseButtonPressedPreEvent, ScreenMouseButtonReleasedPreEvent, ScreenMouseDraggedPreEvent,
     ScreenMouseScrolledPreEvent, ScreenRenderBackgroundEvent, ScreenRenderForegroundEvent, ScreenRenderPostEvent, Text,
-    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent,
+    RenderWornEquipmentEvent, EquipmentRenderPart, EquipmentRenderSlot, EquipmentSlot, ClientHttpResponseEvent, LoopContext, PlaySoundEvent, RenderPlayerPreEvent, WorldDepth, WorldText,
 };
 use party::{Order, Party};
 use rules::{ActionBar, Caster, Click, Effect, Stat, Weapon};
@@ -158,6 +160,11 @@ struct State {
     channel: chat::Channel,
     answer_until: u32,
     tabs: talk::Tabs,
+    chatter: chatter::Chatter,
+    /// Items to share: how the player sees them while typing, and what is sent.
+    shared: Vec<(String, String)>,
+    /// Speakers nearby, to put their words over them.
+    speakers: Vec<(usize, EntityRef)>,
     /// Reaches to draw around the player.
     rings: Vec<rings::Ring>,
     /// How strong the edge of the last spell is, and when it was cast.
@@ -231,6 +238,21 @@ impl State {
         let quest = self.quest.iter().chain(&self.war).filter(|q| self.dropped != Some(q.at));
         self.markers.iter().filter(|m| quest.clone().all(|q| q.at != m.at)).chain(quest.clone()).cloned().collect()
     }
+    /// A message with the items picked for it written in. None when it names none.
+    fn fill(&mut self, message: &str) -> Option<Result<String, &'static str>> {
+        let mut filled = message.to_owned();
+        for (shown, signs) in &self.shared {
+            filled = filled.replace(shown, signs);
+        }
+        if filled == message {
+            return None;
+        }
+        if filled.encode_utf16().count() > share::MOST {
+            return Some(Err("That message is too long with the item in it"));
+        }
+        self.shared.clear();
+        Some(Ok(filled))
+    }
     fn unfollow(&mut self, at: [i32; 3]) {
         self.markers.retain(|m| m.at != at);
         if self.quest.iter().chain(&self.war).any(|q| q.at == at) {
@@ -286,6 +308,14 @@ impl Wynntils {
             && until > state.ticks
         {
             state.typing = Some((words, until));
+        }
+        for (key, channel) in settings::BOMB_KEYS {
+            if host.consume_click(MOD_ID, key) {
+                match state.live.bombs.relay(host.millis()) {
+                    Some(line) => drop(host.send_chat(&format!("/{channel} {line}"))),
+                    None => tell(host, "No bomb is known"),
+                }
+            }
         }
         if host.consume_click(MOD_ID, settings::GUILD_KEY) {
             let _ = host.send_chat("/gu manage");
@@ -407,6 +437,8 @@ impl Wynntils {
             chat::link_places(&mut line);
             let _ = host.chat_line(line);
         }
+        state.chatter.bubbles.retain(|bubble| bubble.until > now);
+        state.speakers = speakers(host, &state.chatter.bubbles);
         let lines = state.board.lines();
         if state.live.wars(&lines) && on(host, "war_horn") {
             host.play_local_sound(&SoundPlay::ui("minecraft:item.goat_horn.sound.0").with_volume(0.6), 0);
@@ -880,6 +912,18 @@ fn speaker_place(host: &dyn ClientHost, state: &State) -> Option<[f64; 3]> {
     places.min_by(|a, b| world::apart(*a, at).total_cmp(&world::apart(*b, at)))
 }
 
+/// The players whose words are to be shown, with the place of their bubble.
+fn speakers(host: &dyn ClientHost, bubbles: &[chatter::Bubble]) -> Vec<(usize, EntityRef)> {
+    const REACH: f64 = 40.0;
+    let Some((at, _)) = player(host).filter(|_| !bubbles.is_empty()) else { return Vec::new() };
+    let near = host.client_session().client_level().and_then(|level| level.entities_in(host, at.map(|v| v - REACH), at.map(|v| v + REACH)));
+    let speaker = |entity: EntityRef| {
+        let name = entity.name(host)?;
+        Some((bubbles.iter().position(|bubble| bubble.name == name)?, entity))
+    };
+    near.unwrap_or_default().into_iter().filter_map(speaker).collect()
+}
+
 /// The player's ears, a little under the top of the head.
 fn ears(host: &dyn ClientHost) -> Option<[f64; 3]> {
     player(host).map(|([x, y, z], _)| [x, y + 1.6, z])
@@ -964,6 +1008,15 @@ impl Hooks for Wynntils {
             talk::translate(event.message);
         }
         let from = talk::kind(event.message);
+        if on(host, "chat_items") {
+            share::reveal(event.message);
+        }
+        if on(host, "chat_unwrap") && from != talk::Kind::All {
+            chatter::unwrap(event.message);
+        }
+        if on(host, "chat_bubbles") {
+            state.chatter.says(event.message, from, host.millis());
+        }
         let leader = styled::leader(&styled::coded(event.message));
         let own = std::mem::take(&mut state.own);
         state.party.hear(&message, leader, &own);
@@ -1034,6 +1087,12 @@ impl Hooks for Wynntils {
                 ping(host, "mention_sound");
             }
         }
+        if !event.cancelled {
+            state.chatter.hear(event.message);
+            if on(host, "chat_copy") {
+                chatter::copyable(event.message);
+            }
+        }
         if on(host, "chat_times") && !event.cancelled && !line.trim().is_empty() {
             let time = chat::time_of_day(chat::unix(), number(host, "clock_offset"));
             let mut style = TextStyle::default();
@@ -1069,6 +1128,15 @@ impl Hooks for Wynntils {
         {
             *event.message = written;
         }
+        match state.fill(event.message) {
+            Some(Ok(filled)) => *event.message = filled,
+            Some(Err(long)) => {
+                state.told.push(long.to_owned());
+                event.cancelled = true;
+                return Flow::Continue;
+            }
+            None => {}
+        }
         if !std::mem::take(&mut state.asked)
             && (state.on_wynncraft || testing(host))
             && let Some(command) = state.channel.say(event.message)
@@ -1084,6 +1152,18 @@ impl Hooks for Wynntils {
     fn command(&self, host: &mut dyn ClientHost, event: &mut CommandEvent<'_>) -> Flow {
         let mut state = self.state();
         if !state.on_wynncraft && !testing(host) {
+            return Flow::Continue;
+        }
+        if let Some(filled) = state.fill(event.command) {
+            event.cancelled = true;
+            match filled {
+                // Sending comes back to this hook, so the state is let go first.
+                Ok(filled) => {
+                    drop(state);
+                    let _ = host.send_chat(&format!("/{filled}"));
+                }
+                Err(long) => state.told.push(long.to_owned()),
+            }
             return Flow::Continue;
         }
         let (verb, rest) = event.command.split_once(' ').unwrap_or((event.command, ""));
@@ -1178,6 +1258,9 @@ impl Hooks for Wynntils {
             let own = host.local_player().map(|player| player.entity());
             let watching = host.camera_entity().is_some_and(|camera| own.is_some_and(|own| own != camera));
             event.cancelled |= watching && (self.state().on_wynncraft || testing(host));
+        }
+        if event.layer == "minecraft:chat" && tooltip::held(host, settings::PEEK_KEY) {
+            event.cancelled |= self.state().on_wynncraft || testing(host);
         }
         if event.layer == "minecraft:scoreboard_sidebar" {
             let state = self.state();
@@ -1374,6 +1457,18 @@ impl Hooks for Wynntils {
         if !quads.is_empty() {
             let _ = event.draw.quads(&quads);
         }
+        let state = self.state();
+        for (bubble, entity) in &state.speakers {
+            let Some(bubble) = state.chatter.bubbles.get(*bubble) else { continue };
+            let (Some(now), Some(before)) = (entity.position(host), entity.previous_position(host)) else { continue };
+            let part = f64::from(event.view.partial_tick);
+            let [x, y, z]: [f64; 3] = std::array::from_fn(|i| before[i] + (now[i] - before[i]) * part);
+            for (row, line) in bubble.lines.iter().rev().enumerate() {
+                // Above the name and Wynncraft's own label under it.
+                let text = WorldText::new([x, y + 2.75 + row as f64 * 0.25, z], line.as_str(), bubble.colour, WorldDepth::Tested);
+                let _ = event.draw.text(&text.background());
+            }
+        }
     }
 
     fn play_sound(&self, _: &dyn LoopContext, event: &mut PlaySoundEvent<'_>) {
@@ -1539,6 +1634,13 @@ impl Hooks for Wynntils {
                 state.bag.tick(host);
             }
             state.panel.tick(host);
+            if let Some(item) = state.bag.shared.take() {
+                let shown = format!("<{}>", item.name);
+                state.shared.retain(|(old, _)| *old != shown);
+                state.shared.push((shown.clone(), share::encode(&item)));
+                state.typing = Some((format!("{shown} "), state.ticks + STALE_TICKS));
+                host.close_screen();
+            }
             if let Some(tab) = state.tabs.wanted.take() {
                 open_tab(host, &mut state, tab);
             }
@@ -1848,6 +1950,9 @@ impl Hooks for Wynntils {
         let state = &mut *state;
         if !state.on_wynncraft && !testing(host) {
             return;
+        }
+        if tooltip::held(host, settings::PEEK_KEY) {
+            state.chatter.draw(event.draw);
         }
         let height = event.draw.size()[1];
         let share = number(host, "hud_y") as f32 / 100.0;

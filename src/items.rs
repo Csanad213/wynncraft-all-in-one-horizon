@@ -92,6 +92,53 @@ pub fn rolls(name: &str, lines: &[String]) -> Vec<Roll> {
         .collect()
 }
 
+/// A rolled stat as the tooltip shows it.
+pub struct Rolled {
+    pub line: usize,
+    pub label: String,
+    pub raw: bool,
+    pub value: i32,
+    pub dial: f32,
+}
+
+pub fn stats(name: &str, lines: &[String]) -> Vec<Rolled> {
+    let shown: Vec<Shown> = lines.iter().enumerate().filter_map(|(line, text)| shown(line, text)).collect();
+    let known: Vec<Range<'_>> = entries(name).flat_map(|gear| parse_ranges(gear.stats)).collect();
+    let rolled = |s: Shown| {
+        let same = || known.iter().filter(|range| range.label == s.label);
+        // Life steal and the like have a unit that is neither.
+        let raw = same().find(|range| range.raw != s.percent).or_else(|| same().next()).map_or(!s.percent, |range| range.raw);
+        Rolled { line: s.line, label: s.label, raw, value: s.value, dial: s.dial }
+    };
+    shown.into_iter().map(rolled).collect()
+}
+
+pub fn rolls_at_all(name: &str) -> bool {
+    entries(name).any(|gear| !gear.stats.is_empty())
+}
+
+/// How good a stat is, 0.0 to 1.0, when the table's range has it.
+pub fn quality(name: &str, label: &str, raw: bool, value: i32) -> Option<f32> {
+    let ranges: Vec<Range<'_>> = entries(name).flat_map(|gear| parse_ranges(gear.stats)).collect();
+    let quality = |range: &Range<'_>| (value - range.worst) as f32 / (range.best - range.worst) as f32;
+    ranges.iter().filter(|range| range.label == label && range.raw == raw).map(quality).find(|quality| (0.0..=1.0).contains(quality))
+}
+
+/// The tier and the colour Wynncraft writes it in.
+pub fn tier(name: &str) -> Option<(&'static str, &'static str)> {
+    let tier = entries(name).next()?.tier;
+    let colour = match tier {
+        "unique" => "yellow",
+        "rare" => "light_purple",
+        "legendary" => "aqua",
+        "fabled" => "red",
+        "mythic" => "dark_purple",
+        "set" => "green",
+        _ => "white",
+    };
+    Some((tier, colour))
+}
+
 /// The item's average roll, and whether every roll is exact.
 pub fn overall(rolls: &[Roll]) -> Option<(f32, bool)> {
     let exact = rolls.iter().all(|r| r.known.is_some());

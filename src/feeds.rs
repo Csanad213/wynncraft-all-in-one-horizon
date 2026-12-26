@@ -245,6 +245,7 @@ pub struct Bomb {
     pub kind: Kind,
     pub world: String,
     pub until: u64,
+    pub heard: u64,
 }
 
 #[derive(Default)]
@@ -266,11 +267,11 @@ impl Bombs {
                 return false;
             };
             let Some(kind) = Kind::named(name) else { return false };
-            self.add(Bomb { kind, world: place.trim().to_owned(), until: now + kind.lasts() });
+            self.add(Bomb { kind, world: place.trim().to_owned(), until: now + kind.lasts(), heard: now });
             return true;
         }
         if let Some(kind) = line.strip_suffix(" Bomb").and_then(Kind::named) {
-            self.add(Bomb { kind, world: world.to_owned(), until: now + kind.lasts() });
+            self.add(Bomb { kind, world: world.to_owned(), until: now + kind.lasts(), heard: now });
         }
         false
     }
@@ -285,7 +286,16 @@ impl Bombs {
         let (number, unit) = left.split_at(left.len().saturating_sub(1));
         let Ok(number) = number.parse::<u64>() else { return };
         let lasts = if unit == "m" { number * MINUTE } else { number * 1000 };
-        self.add(Bomb { kind, world: world.to_owned(), until: now + lasts.min(60 * MINUTE) });
+        // The bar repeats what a bell already told.
+        let heard = self.0.iter().find(|b| b.kind == kind && b.world == world).map_or(now, |b| b.heard);
+        self.add(Bomb { kind, world: world.to_owned(), until: now + lasts.min(60 * MINUTE), heard });
+    }
+
+    /// The bomb last heard of with time left, as told to others.
+    pub fn relay(&self, now: u64) -> Option<String> {
+        let bomb = self.0.iter().filter(|b| b.until > now).max_by_key(|b| b.heard)?;
+        let left = (bomb.until - now) / 1000;
+        Some(format!("{} bomb on {} with {}m {}s remaining", bomb.kind.name(), bomb.world, left / 60, left % 60))
     }
 
     fn add(&mut self, bomb: Bomb) {

@@ -1,6 +1,7 @@
 //! Styled text with its colours written out as `§` codes, for what only a colour tells.
 use mod_api::Text;
-use mod_api::text::TextContent;
+use mod_api::text::{TextContent, TextStyle};
+use std::ops::Range;
 
 const COLOURS: [(&str, &str, char); 16] = [
     ("black", "#000000", '0'), ("dark_blue", "#0000aa", '1'), ("dark_green", "#00aa00", '2'),
@@ -10,6 +11,62 @@ const COLOURS: [(&str, &str, char); 16] = [
     ("red", "#ff5555", 'c'), ("light_purple", "#ff55ff", 'd'), ("yellow", "#ffff55", 'e'),
     ("white", "#ffffff", 'f'),
 ];
+
+/// Some words in one style, with nothing left to inherit.
+#[derive(Clone)]
+pub struct Piece {
+    pub text: String,
+    pub style: TextStyle,
+}
+
+impl Piece {
+    pub fn joined(pieces: impl IntoIterator<Item = Self>) -> Text {
+        let mut out = Text::literal("");
+        out.children = pieces.into_iter().filter(|piece| !piece.text.is_empty()).map(|piece| Text::literal(piece.text).with_style(piece.style)).collect();
+        out
+    }
+
+    /// The text with `new` in place of `range`, counted over all pieces.
+    pub fn replaced(pieces: Vec<Self>, range: Range<usize>, new: Text) -> Text {
+        let mut out = Text::literal("");
+        let mut new = Some(new);
+        let mut start = 0;
+        for piece in pieces {
+            let end = start + piece.text.len();
+            let cut = |from: usize, to: usize| Text::literal(&piece.text[from - start..to - start]).with_style(piece.style.clone());
+            if start < range.start {
+                out.children.push(cut(start, end.min(range.start)));
+            }
+            if end > range.start {
+                out.children.extend(new.take());
+            }
+            if end > range.end {
+                out.children.push(cut(start.max(range.end), end));
+            }
+            start = end;
+        }
+        out
+    }
+}
+
+/// The text in pieces. None when some of it is not plain words.
+pub fn pieces(text: &Text) -> Option<Vec<Piece>> {
+    fn walk(text: &Text, above: &TextStyle, out: &mut Vec<Piece>) -> Option<()> {
+        let TextContent::Literal(literal) = &text.content else { return None };
+        let mut style = text.style.clone();
+        macro_rules! inherit {
+            ($($field:ident)*) => { $(if style.$field.is_none() { style.$field = above.$field.clone(); })* };
+        }
+        inherit!(color shadow_color bold italic underlined strikethrough obfuscated click hover insertion font);
+        if !literal.is_empty() {
+            out.push(Piece { text: literal.clone(), style: style.clone() });
+        }
+        text.children.iter().try_for_each(|child| walk(child, &style, out))
+    }
+    let mut out = Vec::new();
+    walk(text, &TextStyle::default(), &mut out)?;
+    Some(out)
+}
 
 pub fn coded(text: &Text) -> String {
     let mut out = String::new();

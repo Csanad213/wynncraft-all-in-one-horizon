@@ -195,6 +195,15 @@ fn real_name(hover: &str) -> Option<(&str, &str)> {
     (!nick.is_empty() && crate::party::is_player_name(name)).then_some((nick, name))
 }
 
+/// The real name behind the first nickname.
+pub fn hidden_name(text: &Text) -> Option<String> {
+    let own = match &text.style.hover {
+        Some(TextHover::Text(hover)) => real_name(&hover.plain()).map(|(_, name)| name.to_owned()),
+        _ => None,
+    };
+    own.or_else(|| text.children.iter().find_map(hidden_name))
+}
+
 /// Writes the real name for each nickname, or after it.
 pub fn reveal(text: &mut Text, keep_nick: bool) -> bool {
     fn swap(text: &mut Text, nick: &str, name: &str) -> bool {

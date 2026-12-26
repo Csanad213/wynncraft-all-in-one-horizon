@@ -18,6 +18,9 @@ pub const WATCH_RESET_KEY: &str = "stopwatch_reset";
 pub const SILENCE_KEY: &str = "silence";
 pub const GUILD_KEY: &str = "guild_menu";
 pub const TAB_KEY: &str = "chat_tab";
+pub const PEEK_KEY: &str = "chat_peek";
+pub const BOMB_KEYS: [(&str, &str); 2] = [("bomb_party", "p"), ("bomb_guild", "g")];
+pub const SHARE_KEY: &str = "share_item";
 pub const WAYPOINT_KEY: &str = "new_waypoint";
 
 pub const GROUPS: [(&str, &[Setting]); 14] = [
@@ -114,6 +117,14 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "hide_repeats", default: false },
             Toggle { key: "chat_tabs", default: true },
             Key { id: TAB_KEY, default: "key.keyboard.unknown" },
+            Key { id: PEEK_KEY, default: "key.keyboard.unknown" },
+            Key { id: SHARE_KEY, default: "key.keyboard.f5" },
+            Key { id: BOMB_KEYS[0].0, default: "key.keyboard.unknown" },
+            Key { id: BOMB_KEYS[1].0, default: "key.keyboard.unknown" },
+            Toggle { key: "chat_items", default: true },
+            Toggle { key: "chat_bubbles", default: false },
+            Toggle { key: "chat_copy", default: false },
+            Toggle { key: "chat_unwrap", default: false },
             Choice { key: "nicknames", options: &["keep", "both", "real"], default: 0 },
             Toggle { key: "scripts", default: true },
             Toggle { key: "chat_times", default: false },
@@ -338,7 +349,7 @@ pub fn register(r: &mut dyn Registrar) {
                 SettingSpec::range(key, setting_label(key), min, max, step, default)
             }
             Key { id, default } => {
-                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, RANGE_KEY, CHANCE_KEY, MARKET_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
+                let context = if [LOCK_KEY, FAVOURITE_KEY, COMPARE_KEY, SELECT_KEY, RANGE_KEY, CHANCE_KEY, MARKET_KEY, SHARE_KEY].contains(&id) { KeyConflictContext::Gui } else { KeyConflictContext::InGame };
                 r.register_key_mapping(
                     KeyRegistration::new(id, default)
                         .label(&key_label(id))
