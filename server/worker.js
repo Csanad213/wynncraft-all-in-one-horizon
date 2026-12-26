@@ -1,5 +1,8 @@
 // Passes mana between party members who play with the mod. Nothing is written down: a value is
 // kept in memory for 15 seconds, under a code made of the two players' names.
+import { Prices } from "./prices.js";
+export { Prices };
+
 const KEEP = 15_000;
 const MOST = 50_000;
 const PARTY = 9;
@@ -40,6 +43,9 @@ export class Parties {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (request.method === "GET" && ["/v1/prices", "/v1/saw"].includes(url.pathname) && url.search.length <= 6000) {
+      return env.PRICES.get(env.PRICES.idFromName("all")).fetch(request);
+    }
     if (request.method !== "GET" || url.pathname !== "/v1" || url.search.length > 500) return reply({}, 404);
     return env.PARTIES.get(env.PARTIES.idFromName("all")).fetch(request);
   },

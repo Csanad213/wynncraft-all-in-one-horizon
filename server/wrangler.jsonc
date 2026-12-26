@@ -4,6 +4,6 @@
   "main": "worker.js",
   "compatibility_date": "2026-12-01",
   "observability": { "enabled": false },
-  "durable_objects": { "bindings": [{ "name": "PARTIES", "class_name": "Parties" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Parties"] }]
+  "durable_objects": { "bindings": [{ "name": "PARTIES", "class_name": "Parties" }, { "name": "PRICES", "class_name": "Prices" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Parties"] }, { "tag": "v2", "new_sqlite_classes": ["Prices"] }]
 }

@@ -137,6 +137,9 @@ struct State {
     looked: u32,
     raids: raid::Raids,
     market: market::Market,
+    prices_asked: Option<u64>,
+    next_prices: u32,
+    next_telling: u32,
     lootrun: lootrun::Lootruns,
     /// When each war of the last week began, in seconds since 1970.
     wars: Vec<u64>,
@@ -1140,6 +1143,12 @@ impl Hooks for Wynntils {
                 _ => mana::QUICK_TICKS,
             };
             state.next_mana = state.ticks + wait;
+        } else if state.prices_asked == Some(event.token) {
+            state.prices_asked = None;
+            if let Ok(json) = web::parsed(event.outcome) {
+                state.market.told = market::told(&json);
+                state.next_prices = state.ticks + market::LIST_TICKS;
+            }
         } else if state.places_asked == Some(event.token) {
             state.places_asked = None;
             match web::parsed(event.outcome) {
@@ -1385,6 +1394,23 @@ impl Hooks for Wynntils {
             write(host, MARKET, &state.market.save());
         }
         let allowed = state.on_wynncraft || testing(host);
+        if !on(host, "share_prices") {
+            state.market.told.clear();
+            state.market.forget_telling();
+            state.next_prices = 0;
+        } else if allowed && state.ticks % 20 == 0 {
+            if state.ticks >= state.next_prices {
+                state.next_prices = state.ticks + market::TROUBLE_TICKS;
+                state.prices_asked = state.menu.web.fetch(host, &market::list_url());
+            }
+            if state.on_wynncraft
+                && state.ticks >= state.next_telling
+                && let Some(url) = state.market.telling()
+            {
+                state.next_telling = state.ticks + market::TELL_TICKS;
+                let _ = state.menu.web.fetch(host, &url);
+            }
+        }
         if allowed && on(host, "voices") {
             let shown = host.client_session().client_titles().and_then(|titles| titles.action_bar);
             let (own, now) = (state.own.clone(), host.millis());
@@ -1537,7 +1563,7 @@ impl Hooks for Wynntils {
                     for stack in stacks.iter().flatten() {
                         let lore: Vec<String> = stack.lore(host).iter().map(|line| line.plain()).collect();
                         if let (Some(price), Some(name)) = (market::listed(&lore), stack.display_name_plain(host)) {
-                            state.market.saw(&name, price, market::today());
+                            state.market.saw(&name, &lore, price, market::today());
                         }
                     }
                 }
@@ -1666,7 +1692,7 @@ impl Hooks for Wynntils {
         let mut lines: Vec<Text> = lines.into_iter().map(|(line, _)| line).collect();
         tooltip::adorn(host, &name, &mut lines);
         if on(host, "market_notes")
-            && let Some(note) = self.state().market.note(&name.plain(), market::today())
+            && let Some(note) = self.state().market.note(&name.plain(), u64::try_from(event.stack.count()).unwrap_or(1), market::today())
         {
             lines.push(tooltip::text(note, "#aaaaaa"));
         }

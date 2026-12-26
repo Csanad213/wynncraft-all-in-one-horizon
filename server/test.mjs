@@ -1,5 +1,6 @@
 import assert from "node:assert";
 import { answer } from "./worker.js";
+import { middle, network, seen } from "./prices.js";
 const [a, b] = ["a".repeat(16), "b".repeat(16)];
 const kept = new Map();
 const ask = (query, now) => answer(kept, `https://x/v1?${query}`, now);
@@ -7,4 +8,11 @@ assert.deepEqual(ask(`m=85,120&to=${a}&from=${b}`, 0), {});
 assert.deepEqual(ask(`m=7,100&to=${b}&from=${a}`, 1000), { [a]: [85, 120] });
 assert.deepEqual(ask(`from=${a}`, 15_000), {});
 for (const bad of [`to=${a}`, "m=1,2&to=xyz", `m=x&to=${a}`, `from=${Array(10).fill(a)}`]) assert.equal(ask(bad, 0), null, bad);
+assert.deepEqual(seen("Az~371261|Emerald Pouch [Tier 1]~5"), [["Az", 371261], ["Emerald Pouch [Tier 1]", 5]]);
+for (const bad of ["", "Az", "Az~0", "Az~-1", "Az~1~2", "<b>~1", "Az~99999999999", Array(41).fill("Az~1").join("|")]) assert.equal(seen(bad), null, bad);
+const rows = [900, 5, 10, 11].map((price, i) => ({ name: "Az", price, day: 9 - i }));
+assert.deepEqual(middle(rows), { Az: [10, 9] });
+assert.equal(network("1.2.3.4"), "1.2.3.4");
+assert.equal(network("2a00:1:2:3:4:5:6:7"), network("2a00:1:2:3::9"));
+assert.notEqual(network("2a00:1::9"), network("2a00:1:0:1::9"));
 console.log("ok");

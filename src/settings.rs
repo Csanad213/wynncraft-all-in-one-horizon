@@ -257,6 +257,7 @@ pub const GROUPS: [(&str, &[Setting]); 14] = [
             Toggle { key: "guess_price", default: true },
             Toggle { key: "item_weights", default: false },
             Toggle { key: "market_notes", default: true },
+            Toggle { key: "share_prices", default: true },
             Toggle { key: "pouch_sort", default: true },
             Toggle { key: "tooltip_fit", default: true },
             Toggle { key: "hide_technical", default: true },

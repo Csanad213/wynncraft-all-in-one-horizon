@@ -11,7 +11,7 @@ One mod for [Wynncraft](https://wynncraft.com) on Horizon, the Minecraft client 
 | [Wynntils Static-Storage](https://github.com/Wynntils/Static-Storage) | Map pictures and places | its data (MIT) |
 | WynnAnimated | Weapon and body moves for attacks and spells | same idea, written anew |
 | WynnHandScale | Size and place of the weapon in your hand | same idea, written anew |
-| Wynnventory | Prices you last saw in the trade market, loot pools | same idea, written anew |
+| Wynnventory | Trade market prices, seen by you and other players of this mod, when hovering an item; loot pools | same idea, written anew |
 | Weather Changer, ItemPhysic Lite | The time and weather you see, dropped items lying flat | same idea, written anew |
 
 "Written anew" means that none of that mod's code or pictures are in here. Not every feature of each mod is included; [PORT.md](PORT.md) says what was left out and why. **This mod is not made or supported by any of these teams**, so please bring its bugs here and not to them.
@@ -139,6 +139,8 @@ The seaskipper (map and prices), the guild log, the trade market's results and t
 The mod asks `api.wynncraft.com` when you look something up. While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops.
 
 In a party it also sends your mana to a small server of this mod, `wynn-party.wynn-all-in-one.workers.dev` (its code is in [server](server)), and asks for that of the other members, every 3 to 15 seconds. It sends no names, but a code made of your name and theirs, which someone who knows both names could work out. The server keeps a value in memory for 15 seconds and writes nothing down; like every server it sees your address. This is on by default: **Share mana with party members who have this mod** in Settings, Overlays, turns it off.
+
+Market prices are shared the same way. When you look through the trade market, the mod sends the names and prices of the items listed there to that server, at most once a minute, and once an hour it fetches the list of what everyone saw, to show when you hover an item. It doesn't send your name or what you carry, and leaves out items that players name themselves. The server keeps a price for two weeks, with a code made of your address and a secret, so that one sender counts once per item; it shows the middle one of the latest seven. This is on by default: **Share seen market prices with players of this mod** in Settings turns off both the sending and the list.
 
 It asks `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
