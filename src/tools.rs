@@ -186,18 +186,33 @@ const KINDS: [&str; 17] = [
 ];
 
 /// Items that fit each word of a search: a part of the name, tier, skill or a stat, or a level as
-/// `>90`, `<100` or `90-100`. A stat that is named sorts the list.
+/// `90`, `90+`, `>90`, `<100` or `90-100`. A stat that is named sorts the list; from a lowest
+/// level on it goes up.
 fn found(typed: &str, kind: &str) -> Vec<Item> {
     enum Word {
         Level(i32, i32),
         Text(String),
     }
-    let words: Vec<Word> = typed
-        .to_lowercase()
-        .split_whitespace()
+    let mut typed = typed.to_lowercase();
+    for sign in [">=", "<=", ">", "<"] {
+        typed = typed.replace(&format!("{sign} "), sign);
+    }
+    let parts: Vec<&str> = typed.split_whitespace().collect();
+    let numbered = |word: &&str| word.starts_with(|c: char| c.is_ascii_digit() || c == '<' || c == '>');
+    // `lvl 90` says the same as `90`.
+    let named = |i: usize| matches!(parts[i], "lvl" | "lv" | "lv." | "level") && parts.get(i + 1).is_some_and(numbered);
+    let words: Vec<Word> = (0..parts.len())
+        .filter(|i| !named(*i))
+        .map(|i| parts[i])
         .map(|word| {
             let level = |text: &str| text.parse::<i32>().ok();
-            if let Some(least) = word.strip_prefix('>').and_then(level) {
+            if let Some(least) = word.strip_prefix(">=").or_else(|| word.strip_suffix('+')).and_then(level) {
+                Word::Level(least, i32::MAX)
+            } else if let Some(most) = word.strip_prefix("<=").and_then(level) {
+                Word::Level(0, most)
+            } else if let Some(exact) = level(word) {
+                Word::Level(exact, exact)
+            } else if let Some(least) = word.strip_prefix('>').and_then(level) {
                 Word::Level(least + 1, i32::MAX)
             } else if let Some(most) = word.strip_prefix('<').and_then(level) {
                 Word::Level(0, most - 1)
@@ -247,7 +262,8 @@ fn found(typed: &str, kind: &str) -> Vec<Item> {
             }
         }
     }
-    out.sort_by_key(|(rank, item)| (std::cmp::Reverse(*rank), std::cmp::Reverse(item.level()), item.name()));
+    let climbs = words.iter().any(|w| matches!(w, Word::Level(least, _) if *least > 0));
+    out.sort_by_key(|(rank, item)| (std::cmp::Reverse(*rank), if climbs { item.level() } else { -item.level() }, item.name()));
     out.into_iter().map(|(_, item)| item).collect()
 }
 
@@ -853,6 +869,13 @@ mod tests {
         assert!(fast.len() > 20 && best(fast[0]) >= best(fast[1]) && best(fast[0]) > 20);
         assert!(found("mythic", "ring").iter().all(|i| i.colour() == 0xFFC0_60F0));
         assert!(found("90-95", "Everything").iter().all(|i| (90..=95).contains(&i.level())));
+        for typed in [">90", "lvl > 90", ">=91", "91+"] {
+            let above = found(typed, "Everything");
+            assert_eq!(above[0].level(), 91, "{typed}");
+            assert!(above.is_sorted_by_key(|i| i.level()), "{typed}");
+        }
+        assert!(found("level 90", "Everything").iter().all(|i| i.level() == 90));
+        assert!(found("<50", "Everything")[0].level() == 49);
         assert!(found("zzzzqq", "Everything").is_empty());
     }
 

@@ -59,10 +59,10 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 
 ## Features
 
-- Map and minimap with quests, services, caves, gathering nodes and guild territories
+- Map and minimap with quests, services, caves, gathering nodes and guild territories; towns show the level they are for, and a click on the name marks them
 - Waypoints: editor, manager, markers in the world, waypoints for loot chests
 - Follows the quest Wynncraft tracks in the sidebar
-- Party menu
+- Party menu; the party at the left with health bars (and your mana), a yellow beacon on each member, a blue one on guild members on your world
 - Health and mana bars, effect timers
 - Overlays: class bars, war tower, totem, bomb and stopwatch timers, combat XP, red edge at low health
 - Chat: coordinates you can click, your name highlighted, short notices, death coordinates, prices such as `2stx 5le`
@@ -136,7 +136,7 @@ The seaskipper (map and prices), the guild log, the trade market's results and t
 
 ## Network
 
-The mod asks `api.wynncraft.com` when you look something up, and `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
+The mod asks `api.wynncraft.com` when you look something up. While you play on Wynncraft it also asks there every 15 seconds where the party and guild members are who share their place with you; Wynncraft knows you by your address. Turn off the party and guild beacons and the party bars (Settings, Overlays) and it stops. It asks `api.wynnpool.com` for item weights if you turn those on (off by default). With **Voices** on (Settings, Chat; on by default since 0.18.0) it fetches each line of dialogue's recording from `audio.voicesofwynn.com` as an NPC says it, so that server sees your address and which lines you hear. It sends nothing else. For this it is a native mod: it is compiled on your computer and runs without a sandbox.
 
 ## Build
 

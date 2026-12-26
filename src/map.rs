@@ -1,6 +1,7 @@
 //! Everything drawn from the map: the ground, icons, labels, territories, the minimap and the
 //! markers in the world. Follows Wynntils' MainMapScreen, MinimapOverlay, MapRenderer,
 //! WorldWaypointDistanceFeature and BeaconBeamFeature (LGPL-3.0).
+use crate::mates::{GUILD, Mate};
 use crate::paint::{GOLD, GREEN, Paint, Picture, WHITE, faded, outlined};
 use crate::settings::{chosen, number, on};
 use crate::waypoints::{Marker, Waypoint};
@@ -15,8 +16,8 @@ pub struct Scene<'a> {
     pub markers: &'a [Marker],
     /// Indices of the gathering resources to show.
     pub gather: &'a BTreeSet<usize>,
-    /// Party members close enough for the game to know where they are.
-    pub friends: &'a [([f64; 3], String)],
+    /// Party and guild members whose place is known.
+    pub friends: &'a [Mate],
     /// The tracked quest's name.
     pub tracked: Option<&'a str>,
     /// What the content book last said of each quest: whether it can be started or goes on.
@@ -189,14 +190,37 @@ fn node_dots(draw: &mut dyn DrawContext, view: &View, scene: &Scene<'_>) {
     draw.triangles(&triangles);
 }
 
-fn labels(draw: &mut dyn DrawContext, view: &View) {
+/// The names of places, with the level each is for. Answers the one under the mouse, if any.
+fn labels(draw: &mut dyn DrawContext, view: &View, scene: &Scene<'_>, mouse: Option<[f32; 2]>) -> Option<Spot> {
+    /// A name fainter than this can't be pressed.
+    const CLEAR: f32 = 0.3;
+    let mut hovered = None;
     for place in world::places() {
         let alpha = place.layer.alpha(view.zoom);
         let at = view.to_screen(f64::from(place.at[0]), f64::from(place.at[1]));
         if view.contains(at) {
-            outlined(draw, place.name, at, 1.0, place.layer.colour(), alpha);
+            let level = (!place.level.is_empty()).then(|| {
+                let open = if place.level.bytes().all(|b| b.is_ascii_digit()) { "+" } else { "" };
+                format!("[Lvl {}{open}]", place.level)
+            });
+            let wide = draw.text_width(place.name) / 2.0 + 2.0;
+            let tall = if level.is_some() { 14.0 } else { 5.0 };
+            let under = place.layer != world::Layer::Province
+                && alpha > CLEAR
+                && mouse.is_some_and(|m| (m[0] - at[0]).abs() <= wide && (-5.0..=tall).contains(&(m[1] - at[1])));
+            let colour = if under { GREEN & 0xFF_FFFF } else { place.layer.colour() };
+            outlined(draw, place.name, at, 1.0, colour, alpha);
+            if let Some(level) = level {
+                outlined(draw, &level, [at[0], at[1] + 9.0], 0.8, colour, alpha);
+            }
+            if under {
+                let at = [place.at[0], 0, place.at[1]];
+                let target = scene.markers.iter().position(|m| m.at == at).map_or(Target::Place, Target::Marker);
+                hovered = Some(Spot { target, at, icon: world::icon("waypoint"), rgb: 0xFF_FFFF, name: place.name.to_owned(), level: 0 });
+            }
         }
     }
+    hovered
 }
 
 fn territories(draw: &mut dyn DrawContext, view: &View, mouse: [f32; 2]) -> Option<&'static world::Territory> {
@@ -304,7 +328,8 @@ pub fn draw_map(host: &dyn ClientHost, draw: &mut dyn DrawContext, view: &View, 
     }
     paint.draw(draw);
     if on(host, "map_labels") {
-        labels(draw, view);
+        let free = hovered.is_none() && view.contains(mouse);
+        shown.hovered = labels(draw, view, scene, free.then_some(mouse));
     }
     if let Some((spot, at, _)) = hovered {
         let mut paint = Paint::new();
@@ -316,11 +341,11 @@ pub fn draw_map(host: &dyn ClientHost, draw: &mut dyn DrawContext, view: &View, 
         }
         shown.hovered = Some(spot);
     }
-    for (place, name) in scene.friends {
-        let at = view.to_screen(place[0], place[2]);
+    for mate in scene.friends {
+        let at = view.to_screen(mate.at[0], mate.at[2]);
         draw.fill([at[0] - 3.0, at[1] - 3.0, 6.0, 6.0], 0xFF00_0000);
-        draw.fill([at[0] - 2.0, at[1] - 2.0, 4.0, 4.0], 0xFFFF_FF55);
-        outlined(draw, name, [at[0], at[1] + 9.0], 1.0, 0xFF_FF55, 1.0);
+        draw.fill([at[0] - 2.0, at[1] - 2.0, 4.0, 4.0], faded(mate.colour(), 1.0));
+        outlined(draw, &mate.name, [at[0], at[1] + 9.0], 1.0, mate.colour(), 1.0);
     }
     draw_pointer(host, draw, view, scene.at, scene.yaw);
     let _ = draw.pop_clip();
@@ -380,11 +405,11 @@ pub fn draw_minimap(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &S
             }
         }
         paint.draw(draw);
-        for (place, _) in scene.friends {
-            let at = view.to_screen(place[0], place[2]);
+        for mate in scene.friends {
+            let at = view.to_screen(mate.at[0], mate.at[2]);
             if visible(at) {
                 draw.fill([at[0] - 2.0, at[1] - 2.0, 4.0, 4.0], 0xFF00_0000);
-                draw.fill([at[0] - 1.0, at[1] - 1.0, 2.0, 2.0], 0xFFFF_FF55);
+                draw.fill([at[0] - 1.0, at[1] - 1.0, 2.0, 2.0], faded(mate.colour(), 1.0));
             }
         }
         let mut distances = Vec::new();
@@ -507,12 +532,22 @@ pub fn draw_world(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &Sce
     };
     let scale = number(host, "beacon_scale") as f32;
     let reach = number(host, "beacon_reach");
-    for marker in scene.markers {
+    let beams = on(host, "beams");
+    let stands = scene.markers.iter().map(|marker| {
         let [x, y, z] = marker.at.map(|v| f64::from(v) + 0.5);
         // A spot picked on the map has no height: show it level with the eye.
         let y = if marker.at[1] <= 0 || marker.at[1] > 255 { eye[1] } else { y };
-        let away = world::distance(marker.at, scene.at);
-        if on(host, "beams")
+        let rgb = if marker.colour == 0xFF_FFFF { 0xFF_4040 } else { marker.colour };
+        (marker.clone(), [x, y, z], world::distance(marker.at, scene.at), rgb, false)
+    });
+    let shown = [on(host, "party_beacon"), on(host, "guild_beacon")];
+    let icon = world::icon("waypoint");
+    let mates = scene.friends.iter().filter(|mate| shown[usize::from(mate.guild)]).map(|mate| {
+        let marker = Marker { at: mate.at.map(|v| v.floor() as i32), name: mate.name.clone(), icon, colour: mate.colour() };
+        (marker, mate.at, mate.away(scene.at), mate.colour(), true)
+    });
+    for (marker, [x, y, z], away, rgb, mate) in stands.chain(mates) {
+        if (beams || mate)
             && let Some([low, high]) = in_front(
                 [y - 0.5, y + 200.0].map(|y| from_camera([x - eye[0], y - eye[1], z - eye[2]], camera.yaw, camera.pitch)[2]),
             )
@@ -521,11 +556,10 @@ pub fn draw_world(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &Sce
         {
             let block = height / (2.0 * (camera.fov_degrees.to_radians() / 2.0).tan() * away.max(1.0) as f32);
             let alpha = ((away - 2.0) / 5.0).clamp(0.0, 1.0) as f32;
-            let rgb = if marker.colour == 0xFF_FFFF { 0xFF_4040 } else { marker.colour };
             line(draw, foot, top, (block * 0.66).max(3.0), faded(rgb, alpha * 0.25));
             line(draw, foot, top, (block * 0.33).max(1.0), faded(rgb, alpha * 0.8));
         }
-        if !on(host, "beacons") || reach > 0.0 && away > reach {
+        if !mate && (!on(host, "beacons") || reach > 0.0 && away > reach) {
             continue;
         }
         const SIDE: f32 = 30.0;
@@ -537,18 +571,22 @@ pub fn draw_world(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &Sce
         let [_, icon_height] = world::icons()[marker.icon].size.map(|n| n as f32);
         let mut paint = Paint::new();
         if let Some(at) = seen {
-            paint.icon(marker.icon, [at[0], at[1] - scale * (icon_height / 2.0 + 7.5)], scale, 0.0, faded(marker.colour, 1.0));
-            paint.draw(draw);
+            // The pin is red, which no tint turns yellow; the beam is their mark.
+            if !mate {
+                paint.icon(marker.icon, [at[0], at[1] - scale * (icon_height / 2.0 + 7.5)], scale, 0.0, faded(marker.colour, 1.0));
+                paint.draw(draw);
+            }
+            let shade = if mate { faded(rgb, 1.0) } else { WHITE };
             let mut y = at[1];
             let distance = format!("{away:.0}m");
-            let name = on(host, "beacon_names").then_some(marker.name.as_str()).filter(|n| !n.is_empty());
+            let name = (mate || on(host, "beacon_names")).then_some(marker.name.as_str()).filter(|n| !n.is_empty());
             for label in name.into_iter().chain([distance.as_str()]) {
                 let wide = draw.text_width(label) * scale;
                 draw.fill([at[0] - wide / 2.0 - 2.0, y - 4.5 * scale, wide + 3.0, 11.0 * scale], 0x3300_0000);
-                draw.text_scaled(label, [at[0] - wide / 2.0, y - 3.0 * scale], WHITE, true, scale);
+                draw.text_scaled(label, [at[0] - wide / 2.0, y - 3.0 * scale], shade, true, scale);
                 y += 11.0 * scale;
             }
-        } else {
+        } else if !(mate && marker.colour == GUILD) {
             let [right, up, _] = from_camera([x - eye[0], y - eye[1], z - eye[2]], camera.yaw, camera.pitch);
             let long = right.hypot(up).max(0.001);
             let (dx, dy) = ((right / long) as f32, (-up / long) as f32);
@@ -557,7 +595,13 @@ pub fn draw_world(host: &dyn ClientHost, draw: &mut dyn DrawContext, scene: &Sce
             let far = ((cx - SIDE) / dx.abs().max(0.001)).min(room / dy.abs().max(0.001));
             let at = [cx + dx * far, cy + dy * far];
             let turn = dy.atan2(dx) + std::f32::consts::FRAC_PI_2;
-            paint.icon(marker.icon, at, scale, 0.0, faded(marker.colour, 1.0));
+            if mate {
+                let wide = draw.text_width(&marker.name) * scale;
+                let left = (at[0] - wide / 2.0).clamp(4.0, width - wide - 4.0);
+                draw.text_scaled(&marker.name, [left, at[1] + 14.0 * scale], faded(rgb, 1.0), true, scale);
+            } else {
+                paint.icon(marker.icon, at, scale, 0.0, faded(marker.colour, 1.0));
+            }
             paint.icon(world::icon("pointer"), [at[0] + dx * 17.0, at[1] + dy * 17.0], scale, turn, WHITE);
             paint.draw(draw);
         }

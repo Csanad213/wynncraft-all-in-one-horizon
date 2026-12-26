@@ -11,6 +11,7 @@ mod json;
 mod live;
 mod lootrun;
 mod map;
+mod mates;
 mod market;
 mod menu;
 mod mount;
@@ -193,7 +194,11 @@ struct State {
     chest: Option<[i32; 3]>,
     unsaved: bool,
     party: Party,
-    friends: Vec<([f64; 3], String)>,
+    friends: Vec<mates::Mate>,
+    /// Where the API last said they are, the question that waits, and the tick of the next.
+    told_places: Vec<mates::Mate>,
+    places_asked: Option<u64>,
+    next_places: u32,
     own: String,
     party_asked: bool,
     orders: VecDeque<Order>,
@@ -301,10 +306,17 @@ impl Wynntils {
             state.party_asked = true;
             state.orders.push_back(Order::List);
         }
-        if state.ticks % 10 == 0 {
+        // A beacon moves with them.
+        if state.ticks % 10 == 0 || !state.friends.is_empty() {
             let near = nearby_players(host);
-            let members = state.party.members.as_deref().unwrap_or_default();
-            state.friends = near.iter().filter(|(_, name)| members.contains(name)).cloned().collect();
+            let mut members = state.party.members.clone().unwrap_or_default();
+            members.extend(state.board.party().into_iter().flatten().map(|fellow| fellow.name));
+            state.friends = mates::joined(&near, &state.told_places, &members);
+            let alone = members.len() < 2 || !on(host, "party_beacon") && !on(host, "party_bars");
+            if state.on_wynncraft && state.ticks >= state.next_places && (!alone || on(host, "guild_beacon")) {
+                state.next_places = state.ticks + mates::ASK_TICKS;
+                state.places_asked = state.menu.web.send(host, mates::PLACES);
+            }
             state.menu.nearby = near.into_iter().map(|(_, name)| name).collect();
             state.own = host.local_player().and_then(|p| p.entity().name(host)).unwrap_or_default();
         }
@@ -1069,7 +1081,7 @@ impl Hooks for Wynntils {
         if event.layer == "minecraft:scoreboard_sidebar" {
             let state = self.state();
             // The mod then draws what else the sidebar says.
-            let replaced = || state.board.rest(on(host, "tracker"), on(host, "goals")).is_some();
+            let replaced = || state.board.rest(on(host, "tracker"), on(host, "goals"), on(host, "party_bars")).is_some();
             event.cancelled |= (state.on_wynncraft || testing(host)) && (on(host, "hide_sidebar") || replaced());
         }
         Flow::Continue
@@ -1094,6 +1106,15 @@ impl Hooks for Wynntils {
             }
         } else if state.menu.tools.trees.waiting.as_ref().is_some_and(|(token, _)| *token == event.token) {
             state.menu.tools.trees.answer(event.token, web::parsed(event.outcome));
+        } else if state.places_asked == Some(event.token) {
+            state.places_asked = None;
+            match web::parsed(event.outcome) {
+                Ok(json) => state.told_places = mates::places(&json, &state.own),
+                Err(_) => {
+                    state.told_places.clear();
+                    state.next_places = state.ticks + mates::TROUBLE_TICKS;
+                }
+            }
         } else {
             state.menu.web.answer(event.token, event.outcome);
         }
@@ -1312,6 +1333,9 @@ impl Hooks for Wynntils {
                 .client_server()
                 .and_then(|server| server.address)
                 .is_some_and(|address| rules::is_wynncraft(&address));
+            if !state.on_wynncraft {
+                state.told_places.clear();
+            }
             state.effects = if state.on_wynncraft {
                 session
                     .client_tab_list()
@@ -1670,7 +1694,20 @@ impl Hooks for Wynntils {
                 y = y.max(below + 4.0);
             }
         }
-        if on(host, "bars") && state.bar_age < STALE_TICKS {
+        let fresh = state.bar_age < STALE_TICKS;
+        let mut in_rows = false;
+        if on(host, "party_bars")
+            && let Some((at, _)) = player(host)
+        {
+            let members = state.party.members.as_deref().unwrap_or_default();
+            let fellows = mates::fellows(state.board.party(), members);
+            in_rows = fresh && fellows.iter().any(|fellow| fellow.name == state.own);
+            let bar = if fresh { state.bar.clone() } else { ActionBar::default() };
+            let guild = on(host, "guild_beacon");
+            let mates: Vec<_> = state.friends.iter().filter(|mate| guild || !mate.guild).cloned().collect();
+            y = mates::draw_rows(event.draw, y, &fellows, &mates, &state.own, &bar, at);
+        }
+        if on(host, "bars") && fresh && !in_rows {
             for (stat, colour) in [(state.bar.health, 0xFFD8_3A3A), (state.bar.mana, 0xFF2F_9FE0)] {
                 if let Some(stat) = stat {
                     stat_bar(event.draw, y, stat, colour);
@@ -1696,7 +1733,7 @@ impl Hooks for Wynntils {
             live::draw_goals(event.draw, &state.board.goals());
         }
         if !on(host, "hide_sidebar")
-            && let Some(rest) = state.board.rest(on(host, "tracker"), on(host, "goals"))
+            && let Some(rest) = state.board.rest(on(host, "tracker"), on(host, "goals"), on(host, "party_bars"))
         {
             live::draw_sidebar(event.draw, &rest);
         }
@@ -1744,10 +1781,13 @@ impl Hooks for Wynntils {
 }
 
 fn stat_bar(draw: &mut dyn DrawContext, y: f32, stat: Stat, colour: u32) {
+    share_bar(draw, y, &format!("{} / {} ({:.0}%)", stat.now, stat.max, stat.fraction() * 100.0), stat.fraction(), colour);
+}
+
+fn share_bar(draw: &mut dyn DrawContext, y: f32, label: &str, share: f32, colour: u32) {
     const WIDTH: f32 = 100.0;
     draw.fill([4.0, y, WIDTH + 2.0, 12.0], 0xA000_0000);
-    draw.fill([5.0, y + 1.0, WIDTH * stat.fraction(), 10.0], colour);
-    let label = format!("{} / {} ({:.0}%)", stat.now, stat.max, stat.fraction() * 100.0);
-    let x = 5.0 + (WIDTH - draw.text_width(&label)) / 2.0;
-    draw.text(&label, [x, y + 2.0], 0xFFFF_FFFF, true);
+    draw.fill([5.0, y + 1.0, WIDTH * share.clamp(0.0, 1.0), 10.0], colour);
+    let x = 5.0 + (WIDTH - draw.text_width(label)) / 2.0;
+    draw.text(label, [x, y + 2.0], 0xFFFF_FFFF, true);
 }

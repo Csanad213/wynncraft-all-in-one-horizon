@@ -1,4 +1,5 @@
 //! The quest Wynncraft tracks, read from the sidebar the server sends, as Wynntils does.
+use crate::mates::Fellow;
 use crate::waypoints::Marker;
 use crate::world;
 use std::collections::HashMap;
@@ -169,10 +170,10 @@ impl Board {
     }
 
     /// The sidebar without what the mod shows elsewhere. None when that is nothing.
-    pub fn rest(&self, tracker: bool, goals: bool) -> Option<Vec<&str>> {
+    pub fn rest(&self, tracker: bool, goals: bool, party: bool) -> Option<Vec<&str>> {
         let parts = self.parts();
         let all = parts.len();
-        let taken = |part: &Vec<&str>| (tracker && is_header(&plain(part[0]))) || (goals && Goal::read(part).is_some());
+        let taken = |part: &Vec<&str>| (tracker && is_header(&plain(part[0]))) || (goals && Goal::read(part).is_some()) || (party && fellows(part).is_some_and(|all| all.len() > 1));
         let rest: Vec<_> = parts.into_iter().filter(|part| !taken(part)).collect();
         (rest.len() < all).then(|| rest.join(&""))
     }
@@ -182,6 +183,11 @@ impl Board {
         self.parts().iter().filter_map(|part| Goal::read(part)).flatten().collect()
     }
 
+    /// The party members. None when the sidebar doesn't show them in a way that can be read.
+    pub fn party(&self) -> Option<Vec<Fellow>> {
+        self.parts().iter().find_map(|part| fellows(part))
+    }
+
     pub fn tracked(&self) -> Option<Tracked> {
         let mut lines: Vec<(&String, &i32)> = self.objectives.get(&self.shown)?.iter().collect();
         lines.sort_by_key(|(_, score)| std::cmp::Reverse(**score));
@@ -189,7 +195,12 @@ impl Board {
     }
 }
 
-fn plain(line: &str) -> String {
+fn fellows(part: &[&str]) -> Option<Vec<Fellow>> {
+    let (header, lines) = part.split_first()?;
+    plain(header).starts_with("Party:").then(|| lines.iter().map(|line| Fellow::read(line)).collect())?
+}
+
+pub fn plain(line: &str) -> String {
     let mut out = String::new();
     let mut chars = line.chars();
     while let Some(c) = chars.next() {
@@ -304,7 +315,7 @@ mod tests {
         assert_eq!(found.marker.as_ref().unwrap().at, [-805, 67, -1590]);
         assert_eq!((found.kind.as_str(), found.icon()), ("Quest", "quest_icon"));
         assert_eq!(found.task, "§fTalk to§b Aledar §fat §b[-805, 67, §b-1590]");
-        assert_eq!(board.rest(true, true).unwrap(), ["§6Objective [1, 2, 3]"]);
+        assert_eq!(board.rest(true, true, true).unwrap(), ["§6Objective [1, 2, 3]"]);
 
         board.hear("minecraft:reset_score", &[string("§7at §f[-805, 67,"), vec![0]].concat());
         board.hear("minecraft:reset_score", &[string("§f-1590]"), vec![1], string("sb")].concat());
@@ -326,8 +337,8 @@ mod tests {
             ("Daily Objective", true, "Craft Items: 0/5".into(), 0, 5),
             ("Weekly Guild Objective", false, "Loot Chests in the world: 3/15".into(), 3, 15),
         ]);
-        assert_eq!(board.rest(false, true).unwrap(), ["§e§lParty: §6[1]"]);
-        assert_eq!(board.rest(true, false), None);
+        assert_eq!(board.rest(false, true, true).unwrap(), ["§e§lParty: §6[1]"]);
+        assert_eq!(board.rest(true, false, true), None);
         assert!(Goal::read(&["§c§lDaily Objective:", "§c- §7All done"]).is_none());
     }
 
