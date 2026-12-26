@@ -76,10 +76,15 @@ pub fn recording_in_chat(line: &str) -> Option<&'static str> {
     }
 }
 
+/// The sign before the first word in the dialogue box. A key hint (`to continue`) or a spell's name
+/// can stand further ahead in the action bar.
+const BOX: char = '\u{CFF8C}';
+
 /// The speaker and the words in the dialogue box, from the whole action bar. Around them are only
 /// signs of Wynncraft's own fonts: one between the lines of the box, more before the speaker.
 fn dialogue(bar: &str) -> (Option<String>, String) {
     let sign = |c: char| c.is_control() || ('\u{E000}'..='\u{F8FF}').contains(&c) || c >= '\u{F0000}' || ('\u{CF000}'..='\u{D0FFF}').contains(&c);
+    let Some((_, bar)) = bar.split_once(BOX) else { return (None, String::new()) };
     let mut parts: Vec<(usize, String)> = Vec::new();
     let mut signs = 0;
     for c in bar.chars() {
@@ -93,9 +98,7 @@ fn dialogue(bar: &str) -> (Option<String>, String) {
         signs = 0;
         parts.last_mut().unwrap().1.push(c);
     }
-    // `Uppercut Cast! -26` stands before the box for a moment.
-    let other = |text: &str| !text.chars().any(char::is_alphabetic) || text.trim_end().ends_with(" Cast!");
-    let mut parts = parts.into_iter().skip_while(|(_, text)| other(text)).peekable();
+    let mut parts = parts.into_iter().skip_while(|(_, text)| !text.chars().any(char::is_alphabetic)).peekable();
     let Some((_, mut body)) = parts.next() else { return (None, String::new()) };
     while let Some((_, more)) = parts.next_if(|(signs, _)| *signs == 1) {
         body = format!("{body} {more}");
@@ -263,6 +266,9 @@ mod tests {
     /// The action bar as Wynncraft sent it on 2026-12-26, with Doan speaking.
     const REAL: &str = "\u{CFF91}\u{1}\u{E060}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E022}\u{CFFFF}\u{E026}\u{CFFFF}\u{E020}\u{CFFFF}\u{E061}\u{CFFFF}\u{E00D}\u{CFFFF}\u{E004}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E024}\u{CFFFF}\u{E029}\u{CFFFF}\u{E024}\u{CFFFF}\u{E029}\u{CFFFF}\u{E061}\u{CFFFF}\u{E064}\u{D000A}\u{CFF98}\u{E00A}\u{CFFFF}\u{CFF98}\u{CFFF4}\u{E090}\u{CFFF3}\u{CFFA7}\u{E138}\u{CFFA5}\u{CFFFA}\u{E007}\u{CFFFE}\u{E006}\u{CFFFA}\u{CFF90}\u{E054}\u{CFF8F}\u{CFF80}\u{E003}\u{CFF7F}\u{CFFA0}\u{E000}\u{CFFEF}\u{CFF8C}Excuse me, sir... You, uh...wouldn't happen to know\u{CFF25}any really cheap stores around here, would you?\u{CFF99}\u{CFFCE}Doan\u{D001E}\u{D005A}\u{F002}\u{CFF75}\u{D0051}\u{F001}\u{CFF7E}\u{CFF9C}\u{E029}\u{CFFC2}\u{E020}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E021}\u{CFFFF}\u{E022}\u{D0020}\u{D001C}\u{E089}\u{CFFBC}\u{E080}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E081}\u{CFFFF}\u{E082}\u{CFFA6}\u{CFFA7}\u{E017}\u{CFFFF}\u{E013}\u{CFFFF}\u{E018}\u{CFFFF}\u{E015}\u{D0002}\u{E01F}\u{D0002}\u{E017}\u{CFFFF}\u{E013}\u{CFFFF}\u{E018}\u{CFFFF}\u{E015}\u{D0026}\u{D002D}\u{E011}\u{CFFFF}\u{E016}\u{CFFFF}\u{E015}\u{D0002}\u{E01F}\u{D0002}\u{E011}\u{CFFFF}\u{E016}\u{CFFFF}\u{E015}\u{CFFAC}";
 
+    /// The same with a key hint ahead of the words.
+    const HINTED: &str = "\u{CFF91}\u{1}\u{E060}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E022}\u{CFFFF}\u{E023}\u{CFFFF}\u{E024}\u{CFFFF}\u{E061}\u{CFFFF}\u{E00D}\u{CFFFF}\u{E016}\u{CFFFF}\u{E061}\u{CFFFF}\u{E063}\u{CFFFF}\u{E025}\u{CFFFF}\u{E022}\u{CFFFF}\u{E022}\u{CFFFF}\u{E022}\u{CFFFF}\u{E061}\u{CFFFF}\u{E064}\u{D000A}\u{CFF98}\u{E00A}\u{CFFFF}\u{CFF98}\u{CFFEF}\u{CFFFF}\u{1}\u{E031}\u{CFFEF}\u{CFFF4}\u{E090}\u{CFFF3}\u{CFFFA}\u{E007}\u{CFFFE}\u{E007}\u{CFFFA}\u{CFFA7}\u{E111}\u{CFFA5}\u{CF800}\u{A7}0\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CFFFF}\u{E003}\u{CF7FF}\u{CFF90}\u{E000}\u{CFF8F}\u{CFFD7}\u{E000} to continue\u{CFFD6}\u{CFF90}\u{E016}\u{CFF8F}\u{CFF80}\u{E003}\u{CFF7F}\u{CFFA0}\u{E000}\u{CFFEF}\u{CFF8C}W-Woah there, short nose! What are you doing,\u{CFF32}barging into my home?!\u{D0011}\u{CFFCC}Korun\u{D001B}\u{D0051}\u{F001}\u{CFF7E}\u{D005A}\u{F002}\u{CFF75}";
+
     fn boxed(speaker: Option<&str>, body: &str) -> String {
         let name = speaker.map(|name| format!("\u{CFF99}\u{CFFCE}{name}")).unwrap_or_default();
         format!("\u{CFF91}\u{1}\u{E060}\u{CFF8C}{body}{name}\u{D001E}\u{F002}")
@@ -278,6 +284,8 @@ mod tests {
         assert_eq!(dialogue("\u{E138}Charge Cast!\u{CFFFF} -17"), (None, String::new()));
         assert_eq!(dialogue(&boxed(None, "A cold wind blows.")), (None, "A cold wind blows.".to_owned()));
         assert_eq!(dialogue("\u{CFF91}\u{1}\u{E060} \u{CFFFF}"), (None, String::new()));
+        let (speaker, body) = dialogue(HINTED);
+        assert_eq!(recording(&format!("{}: {body}", speaker.unwrap())), Some("purpleandblue-korun-1"));
         let mut voice = Voice::default();
         assert_eq!(voice.hear(REAL, "", 9000), Some("acquiringcredentials-doan-6"));
     }
