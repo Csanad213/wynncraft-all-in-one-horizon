@@ -1,6 +1,6 @@
 id = "wynncraft_all_in_one"
 name = "Wynncraft All in One (unofficial)"
-version = "0.26.0"
+version = "0.27.0"
 description = "All-in-one mod for Wynncraft with features of Wynntils, WynnExtras, Voices of Wynn, WynnVista and more: map, quests, item rolls, raids, look up, voiced dialogue, weapon moves. Unofficial."
 authors = ["Csanad213", "Claude"]
 license = "GPL-3.0-only AND LGPL-3.0-only AND AGPL-3.0-only AND MIT"

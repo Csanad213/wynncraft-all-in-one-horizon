@@ -4,6 +4,7 @@ mod bag;
 mod bank;
 mod chat;
 mod craft;
+mod extras;
 mod feeds;
 mod gear;
 mod items;
@@ -407,7 +408,16 @@ impl Wynntils {
             let _ = host.chat_line(line);
         }
         let lines = state.board.lines();
-        state.live.wars(&lines);
+        if state.live.wars(&lines) && on(host, "war_horn") {
+            host.play_local_sound(&SoundPlay::ui("minecraft:item.goat_horn.sound.0").with_volume(0.6), 0);
+        }
+        if on(host, "totem_warning") && state.live.totem_ends(now) {
+            state.live.say("Totem runs out".to_owned(), now);
+            ping(host, "alert_sound");
+        }
+        if state.ticks % 20 == 0 {
+            state.live.gear = if on(host, "gear_wear") { state.bag.wear(host) } else { Vec::new() };
+        }
         if let Some(title) = host.client_session().client_titles().and_then(|t| t.title) {
             let title = feeds::clean(&title.plain());
             state.raids.title(&title, now);
@@ -961,6 +971,7 @@ impl Hooks for Wynntils {
         let world = state.live.world.clone();
         state.live.bombs.hear(&message, &world, now);
         let line = feeds::clean(&message);
+        state.live.banner.hear(&line, now);
         if line.contains("Type the price in emeralds") {
             state.price_asked = true;
         } else if line.contains("your chat input was canceled") {
@@ -1122,6 +1133,21 @@ impl Hooks for Wynntils {
                 event.cancelled = true;
                 return Flow::Continue;
             }
+            if let Some(typed) = order.strip_prefix(" emeralds ") {
+                tell(host, &extras::convert(typed).unwrap_or_else(|| "Write a sum such as 5000 or 2stx 5le".to_owned()));
+                event.cancelled = true;
+                return Flow::Continue;
+            }
+            if order.trim() == "count" {
+                let held = host.local_held_stack(Hand::Main).and_then(|stack| stack.display_name_plain(host));
+                let answer = held.map(|name| items::clean(&feeds::clean(&name))).map(|name| {
+                    let count = state.bag.carried().get(&name).copied().unwrap_or(0);
+                    format!("You carry {count} x {name}")
+                });
+                tell(host, &answer.unwrap_or_else(|| "Hold the item to count".to_owned()));
+                event.cancelled = true;
+                return Flow::Continue;
+            }
             let answer = state.words.order(order).unwrap_or_else(|| words::USAGE.to_owned());
             tell(host, &answer);
             event.cancelled = true;
@@ -1147,6 +1173,12 @@ impl Hooks for Wynntils {
     }
 
     fn gui_layer_pre(&self, host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
+        // In a cutscene the view belongs to another entity.
+        if event.layer == "minecraft:crosshair" && on(host, "cutscene_cross") {
+            let own = host.local_player().map(|player| player.entity());
+            let watching = host.camera_entity().is_some_and(|camera| own.is_some_and(|own| own != camera));
+            event.cancelled |= watching && (self.state().on_wynncraft || testing(host));
+        }
         if event.layer == "minecraft:scoreboard_sidebar" {
             let state = self.state();
             // The mod then draws what else the sidebar says.
@@ -1292,6 +1324,14 @@ impl Hooks for Wynntils {
             event.cancelled = true;
             return Flow::Continue;
         }
+        if event.kind == "minecraft:text_display"
+            && let how @ 1.. = settings::chosen(host, "hide_hits")
+            && let Some(text) = self.state().labels.get(&(event.entity.id as i32))
+            && (how != 2 && trackers::damage(text).is_some() || how != 1 && matches!(feeds::label(text, ""), Some(feeds::Label::Kill { .. })))
+        {
+            event.cancelled = true;
+            return Flow::Continue;
+        }
         if event.kind == "minecraft:item_display" && on(host, "hide_signs") && on(host, "beams") {
             let state = self.state();
             let marked = state.quest.as_ref().is_some_and(|quest| state.dropped != Some(quest.at));
@@ -1379,6 +1419,9 @@ impl Hooks for Wynntils {
         } else if matches!(packet.as_str(), "minecraft:remove_entities" | "minecraft:set_default_spawn_position") {
             let mut state = self.state();
             state.signs.hear(&packet, event.body);
+        } else if packet == "minecraft:set_time" {
+            let now = host.millis();
+            self.state().live.pace.hear(event.body, now);
         } else if packet == "minecraft:set_entity_data" {
             let mut state = self.state();
             state.signs.light(event.body);

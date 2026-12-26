@@ -111,7 +111,7 @@ fn summon(text: &str, own: &str) -> Option<(usize, u32)> {
 }
 
 /// The sum of a hit's damages: numbers and nothing else.
-fn damage(text: &str) -> Option<f64> {
+pub fn damage(text: &str) -> Option<f64> {
     let one = |part: &str| part.starts_with(|c: char| c.is_ascii_digit()).then(|| amount(part))?;
     text.split(BETWEEN).filter(|part| !part.is_empty()).map(one).try_fold(0.0, |sum, n| Some(sum + n?)).filter(|sum| *sum > 0.0)
 }

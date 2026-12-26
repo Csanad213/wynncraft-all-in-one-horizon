@@ -728,6 +728,16 @@ impl Bag {
             .collect()
     }
 
+    /// Worn gear, tools and accessories that wear out: name, what is left and the most.
+    pub fn wear(&self, host: &dyn ClientHost) -> Vec<(String, u32, u32)> {
+        const ACCESSORIES: std::ops::Range<usize> = 9..13;
+        let slots = [EquipmentSlot::Head, EquipmentSlot::Chest, EquipmentSlot::Legs, EquipmentSlot::Feet, EquipmentSlot::MainHand];
+        let worn = slots.into_iter().filter_map(|slot| host.local_equipment(slot));
+        let accessories = host.local_inventory().unwrap_or_default().into_iter().take(ACCESSORIES.end).skip(ACCESSORIES.start).flatten();
+        let looks = worn.chain(accessories).map(|stack| read(host, &stack));
+        looks.filter_map(|look| look.durability.map(|(now, most)| (items::clean(&look.name), now, most))).collect()
+    }
+
     /// The name of an unidentified mythic lying in the open menu.
     pub fn mythic(&self) -> Option<&str> {
         let slots = self.slots.iter().zip(&self.own).filter(|(_, own)| own.is_none());

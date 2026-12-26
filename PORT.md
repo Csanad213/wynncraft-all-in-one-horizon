@@ -87,6 +87,7 @@ Item data is in `src/table_items.rs` and `src/table_ingredients.rs`. After a Wyn
 | Mount feeding helper | WynnExtras source; a made-up stable in a local world | not yet seen live; it only shows what to feed |
 | Tower pace, aura countdown, marker for the next war | WynnExtras source; made-up boss bar and subtitle in a local world | not yet seen live; the marker was only unit-tested as part of the wars list |
 | Tetris | written anew | done |
+| Place names, server speed, worn gear, totem warning, war horn, hidden numbers, cutscene crosshair, `emeralds`, `count` | ideas of WynnWanderer, WynnCurrency and Avomod (MIT), WynnExtras and Wynntils; written anew, sounds are the game's | seen in a local world with made-up lines, except the horn and the crosshair, which are not yet seen |
 | Repeated messages | WynnExtras stacks them with a count | only hiding them is possible: Horizon can't change a line already in chat. Off by default |
 | WynnExtras: class selection and encounter screens | they redraw a menu and click in it | left out |
 | WynnExtras: media preview | it loads pictures from any site named in chat, which tells that site your address | left out |

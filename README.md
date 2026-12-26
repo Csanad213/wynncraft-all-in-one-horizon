@@ -71,6 +71,7 @@ Some features may not be allowed on every server or may trigger an anticheat, so
 - Circles for the reach of Taunt, Saviour's Sacrifice, Altruism and Guardian; token collectors near you; a blue edge when a spell costs mana
 - Chests opened between two mythics
 - Six keys for commands of your own
+- The large name of the place you enter, the server's speed, durability of worn gear, a warning when your totem runs out, a horn when a war is queued, damage and kill numbers hidden if you like, no crosshair in cutscenes
 - Trackers: summons, shaman mask, damage nearby, lootrun missions, rerolls and results, wars in the last 7 days
 - Healing potions are held back while your health is high (off by default)
 - Item rolls: percentages, ranges, reroll chances, the item's average; decimals and colours to choose; what unidentified items can be
@@ -125,6 +126,8 @@ All of them can be changed under Settings in the menu.
 | `/wynntils alert <words> \| <shown>` | Large alert when a message has these words |
 | `/wynntils hide <words>` | Hide messages with these words |
 | `/wynntils hideplayer <name>` | Hide a player |
+| `/wynntils emeralds <sum>` | Converts emeralds, such as `5000` or `2stx 5le` |
+| `/wynntils count` | How many of the held item you carry |
 | `/wynntils lists` | Show the three lists |
 | `/wynntils tab <name>` | Open a chat tab, such as `guild` or `all` |
 | `/wynntils key <1-6> /<command>` | What a command key sends; without a command it does nothing again |

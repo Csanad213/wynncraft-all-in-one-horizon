@@ -1,4 +1,5 @@
 //! The overlays fed by boss bars, labels and chat, and the timers.
+use crate::extras::{Banner, Pace, wear_colour};
 use crate::feeds::{self, Bombs, Gauge, Label, Mob, Tower};
 use crate::paint::{GOLD, GREY, WHITE, faded, outlined};
 use crate::rules::{Effect, Stat};
@@ -47,6 +48,12 @@ pub struct Live {
     spilt: Option<u64>,
     sorrow_heard: Option<u64>,
     sorrow: Option<u64>,
+    pub banner: Banner,
+    pub pace: Pace,
+    /// Worn gear that wears out: name, what is left and the most.
+    pub gear: Vec<(String, u32, u32)>,
+    /// The totem already warned about, by its entity.
+    ending_totem: Option<i32>,
 }
 
 /// How fast a tower falls.
@@ -164,8 +171,21 @@ impl Live {
         self.wars.iter().min_by_key(|(seconds, _)| *seconds).map(|(_, place)| place.as_str())
     }
 
-    pub fn wars(&mut self, lines: &[String]) {
-        self.wars = lines.iter().filter_map(|line| feeds::war(line)).collect();
+    /// Reads the wars to come. True when there is a new one.
+    pub fn wars(&mut self, lines: &[String]) -> bool {
+        let before = std::mem::replace(&mut self.wars, lines.iter().filter_map(|line| feeds::war(line)).collect());
+        self.wars.iter().any(|(_, place)| before.iter().all(|(_, old)| old != place))
+    }
+
+    /// True once when your own totem has two seconds left.
+    pub fn totem_ends(&mut self, now: u64) -> bool {
+        const LAST: u64 = 2000;
+        let ends = |(_, seconds, seen): &(String, u32, u64)| seen + u64::from(*seconds) * 1000;
+        let soon = self.totems.iter().find(|(_, totem)| totem.0 == "Totem" && ends(totem) <= now + LAST && ends(totem) > now);
+        let entity = soon.map(|(entity, _)| *entity);
+        let new = entity.is_some() && entity != self.ending_totem;
+        self.ending_totem = entity.or(self.ending_totem);
+        new
     }
 
     /// Names an effect once when it has few seconds left.
@@ -304,7 +324,13 @@ impl Live {
             let session = host.client_session();
             let fps = session.client_frame_stats().map_or(0, |stats| stats.fps.round() as u32);
             let ping = session.client_latency().unwrap_or(0);
-            line(draw, &format!("{} {fps} FPS {ping} ms", self.world), GREY);
+            let pace = self.pace.ticks().map(|ticks| format!(" {ticks:.1} TPS")).unwrap_or_default();
+            line(draw, &format!("{} {fps} FPS {ping} ms{pace}", self.world), GREY);
+        }
+        if on(host, "gear_wear") {
+            for (name, now, most) in &self.gear {
+                line(draw, &format!("{name} {now}/{most}"), wear_colour(*now, *most));
+            }
         }
         y
     }
@@ -317,6 +343,9 @@ impl Live {
         let mut y = height - 78.0;
         if let Some((word, _)) = self.big.as_ref().filter(|(_, until)| *until > now) {
             outlined(draw, word, [width / 2.0, height * 0.3], 2.5, 0xFF_D35C, 1.0);
+        }
+        if let Some((place, strength)) = self.banner.shown(now).filter(|_| on(host, "place_banner")) {
+            outlined(draw, place, [width / 2.0, height * 0.18], 2.0, 0xFF_F2D0, strength);
         }
         if on(host, "ability_bars") {
             for (gauge, progress) in &self.gauges {
@@ -514,6 +543,15 @@ mod tests {
         live.ending(&[], 10);
         assert!(live.ending(&low, 10).is_some());
         assert_eq!([50, 9, 8, 0, 0, 100, 9].map(|now| live.wearing(Some((now, 100)), 0.1)), [None, Some(false), None, Some(true), None, None, Some(false)]);
+    }
+
+    #[test]
+    fn a_new_war_and_an_ending_totem_are_told_once() {
+        let mut live = Live::default();
+        let war = |time: &str| vec![format!("- {time} Detlas Suburbs")];
+        assert!(live.wars(&war("05:23")) && !live.wars(&war("05:22")));
+        live.totems.insert(7, ("Totem".to_owned(), 5, 1000));
+        assert!(!live.totem_ends(2000) && live.totem_ends(4500) && !live.totem_ends(4600));
     }
 
     #[test]

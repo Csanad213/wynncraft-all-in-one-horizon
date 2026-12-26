@@ -139,7 +139,7 @@
   "wynncraft_all_in_one.setting.bombs": "Bomb timers",
   "wynncraft_all_in_one.setting.bombs_most": "Most bombs shown",
   "wynncraft_all_in_one.setting.combat_xp": "Kills and combat XP a minute",
-  "wynncraft_all_in_one.setting.info": "World, FPS and ping",
+  "wynncraft_all_in_one.setting.info": "World, FPS, ping and server speed",
   "wynncraft_all_in_one.setting.hide_sidebar": "Hide Wynncraft's sidebar",
   "wynncraft_all_in_one.setting.low_health_at": "Red edge below this health (%)",
   "wynncraft_all_in_one.setting.potion_guard": "Don't waste healing potions",
@@ -250,5 +250,15 @@
   "wynncraft_all_in_one.setting.body_attacks": "Body moves when attacking (F5)",
   "wynncraft_all_in_one.setting.body_idle": "Body sways at rest (F5)",
   "wynncraft_all_in_one.setting.voice_from_npc": "Voices come from the speaker",
-  "wynncraft_all_in_one.setting.voice_continue": "Continue the dialogue when the voice is done (presses sneak for you)"
+  "wynncraft_all_in_one.setting.voice_continue": "Continue the dialogue when the voice is done (presses sneak for you)",
+  "wynncraft_all_in_one.setting.place_banner": "Large name of the place you enter",
+  "wynncraft_all_in_one.setting.gear_wear": "Durability of worn gear",
+  "wynncraft_all_in_one.setting.totem_warning": "Warn when your totem runs out",
+  "wynncraft_all_in_one.setting.hide_hits": "Hide damage and kill numbers",
+  "wynncraft_all_in_one.setting.cutscene_cross": "No crosshair in cutscenes",
+  "wynncraft_all_in_one.setting.war_horn": "Horn when a war is queued",
+  "wynncraft_all_in_one.setting.hide_hits.none": "Show all",
+  "wynncraft_all_in_one.setting.hide_hits.damage": "Hide damage",
+  "wynncraft_all_in_one.setting.hide_hits.kills": "Hide kills",
+  "wynncraft_all_in_one.setting.hide_hits.both": "Hide both"
 }
